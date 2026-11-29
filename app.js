@@ -17,6 +17,7 @@ import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, bab
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
 import { ONB_KEY, LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
+import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
 import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pediatra.js';
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -158,28 +159,103 @@ function showLogin(flow, fromWelcome) {
     $('loginDots').innerHTML = dotsHtml(onbSteps(O, { session: false, months: monthsOld(O.birth, Date.now()) }), 'login');
   } else $('loginDots').innerHTML = '';
   $('fEmail').hidden = false; $('fCode').hidden = true; $('fPass').hidden = true;
+  suggestFix(null); stopWait();
   err('errEmail'); err('errSso');
   show('scrLogin');
 }
 // Tocou num botão de entrar: a frase "Ao continuar, você aceita..." vale como aceite, gravado depois do
 // login (a marca sobrevive ao redirecionamento do Google). Nada vai ao banco antes de existir conta.
 const loginMark = () => lsSet(LOGIN_FLAG, '1');
+// Domínio digitado errado (29/11): antes de enviar, a tela sugere o certo. "Sim" envia para o corrigido;
+// "Enviar como digitei" envia o que está no campo. Mexer no campo tira a sugestão.
+let fixEmail = null;
+function suggestFix(email) {
+  fixEmail = email;
+  $('fixQ').hidden = $('fixKeep').hidden = !email;
+  $('fixTo').textContent = email || '';
+  $('sendBtn').textContent = email ? 'Sim, enviar o código' : 'Receber código';
+}
+$('emailIn').addEventListener('input', () => suggestFix(null));
 $('fEmail').addEventListener('submit', async e => {
   e.preventDefault(); err('errEmail'); loginMark();
-  const btn = e.submitter; busy(btn, true);
-  loginEmail = $('emailIn').value.trim().toLowerCase();
+  if (fixEmail) $('emailIn').value = fixEmail;
+  const email = $('emailIn').value.trim().toLowerCase();
+  const fix = !fixEmail && emailFix(email);
+  if (fix) return suggestFix(fix);
+  suggestFix(null);
+  enterEmail(email, $('sendBtn'));
+});
+$('fixKeep').onclick = () => {
+  if (!$('fEmail').reportValidity()) return;
+  err('errEmail'); loginMark(); suggestFix(null);
+  enterEmail($('emailIn').value.trim().toLowerCase(), $('fixKeep'));
+};
+async function enterEmail(email, btn) {
+  busy(btn, true);
+  loginEmail = email;
   if (await isDemoEmail(loginEmail)) {
     busy(btn, false);
     $('passTo').textContent = 'Conta de demonstração (' + loginEmail + '). Digite a senha.';
     $('passIn').value = ''; $('fEmail').hidden = true; $('fPass').hidden = false; $('passIn').focus();
     return;
   }
-  const { error } = await sb.auth.signInWithOtp({ email: loginEmail, options: { shouldCreateUser: true } });
+  // Menos de 2 minutos desde o último código deste e-mail: vai para a tela do código sem pedir outro.
+  if (codeWait()) { busy(btn, false); return showCode(true); }
+  const sent = await sendCode();
   busy(btn, false);
-  if (error) return err('errEmail', 'Não foi possível enviar o código. Confira o e-mail e tente de novo em alguns minutos.');
-  $('sentTo').textContent = 'Código enviado para ' + loginEmail + '. Confira também o spam.';
+  if (!sent) return err('errEmail', SEND_ERR);
+  showCode(sent === 'before');
+}
+
+/* ---------- o código ---------- */
+const SEND_ERR = 'Não foi possível enviar o código. Confira o e-mail e tente de novo em alguns minutos.';
+const codeWait = () => waitLeft(lsGet(CODE_KEY), loginEmail, Date.now());
+// 'now': saiu um código agora. 'before': o Supabase recusou porque saiu um há pouco. null: não enviou.
+async function sendCode() {
+  const email = loginEmail;
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  if (error && !justSent(error)) return null;
+  lsSet(CODE_KEY, markSent(lsGet(CODE_KEY), email, Date.now()));
+  return error ? 'before' : 'now';
+}
+function sentText(again) {
+  $('sentTo').textContent = again ? 'Use o código mais recente enviado para ' + loginEmail + '.'
+    : 'Código enviado para ' + loginEmail + '. Confira também o spam.';
+}
+function showCode(again) {
+  sentText(again); err('errCode');
   $('codeIn').value = ''; $('fEmail').hidden = true; $('fCode').hidden = false; $('codeIn').focus();
-});
+  startWait();
+}
+// "Reenviar código": durante a espera, cinza com a contagem, e o toque abre o aviso. A conta é pela hora do
+// envio, então continua certa se a pessoa sair para ler o e-mail.
+let waitTimer = null;
+function stopWait() { clearInterval(waitTimer); waitTimer = null; }
+function drawWait() {
+  const left = codeWait();
+  $('resendBtn').textContent = left ? 'Reenviar código em ' + mmss(left) : 'Reenviar código';
+  $('resendBtn').classList.toggle('wait', !!left);
+  const t = $('waitLeft');
+  if (t) { if (left) t.textContent = mmss(left); else closeAsk(); }
+  if (!left) stopWait();
+}
+function startWait() { stopWait(); waitTimer = setInterval(drawWait, 500); drawWait(); }
+// Aviso com um botão só, na caixa que o app já usa. Fecha no "Entendi", no Esc ou num toque fora.
+function loginNotice(title, html) {
+  askYes = null; document.activeElement?.blur();
+  $('ask').innerHTML = `<div class="cbox aviso" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askP"><h3 id="askT">${title}</h3><p id="askP">${html}</p><button class="save" data-ask="no">Entendi</button></div>`;
+  $('ask').hidden = false; $('ask').querySelector('[data-ask="no"]').focus();
+}
+$('resendBtn').onclick = async () => {
+  err('errCode');
+  const left = codeWait();
+  if (left) return loginNotice('Aguarde o código', `O e-mail pode demorar alguns minutos para chegar. Você pode pedir outro em <span id="waitLeft">${mmss(left)}</span>.`);
+  busy($('resendBtn'), true);
+  const sent = await sendCode();
+  busy($('resendBtn'), false);
+  if (!sent) return err('errCode', SEND_ERR);
+  sentText(true); $('codeIn').value = ''; startWait();
+};
 $('fCode').addEventListener('submit', async e => {
   e.preventDefault(); err('errCode');
   const token = $('codeIn').value.replace(/\D/g, '');
@@ -187,11 +263,15 @@ $('fCode').addEventListener('submit', async e => {
   const btn = e.submitter; busy(btn, true);
   const { error } = await sb.auth.verifyOtp({ email: loginEmail, token, type: 'email' });
   busy(btn, false);
-  if (error) return err('errCode', 'Código inválido ou vencido. Peça outro.');
+  if (error) {
+    if (badCode(error)) return loginNotice('Código não aceito', 'Use o último código enviado. O e-mail pode demorar alguns minutos para chegar.');
+    return err('errCode', 'Não foi possível entrar. Confira a conexão e tente de novo.');
+  }
+  stopWait(); lsSet(CODE_KEY, null);
   $('fCode').hidden = true; $('fEmail').hidden = false;
   show('scrLoading'); boot();
 });
-$('backEmail').onclick = () => { $('fCode').hidden = true; $('fEmail').hidden = false; };
+$('backEmail').onclick = () => { stopWait(); $('fCode').hidden = true; $('fEmail').hidden = false; };
 // Conta de demonstração da revisão da Apple: o revisor não recebe o código, então entra com senha.
 async function isDemoEmail(email) {
   if (!DEMO_EMAIL_SHA256 || !crypto.subtle) return false;

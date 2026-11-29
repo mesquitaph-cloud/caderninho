@@ -468,6 +468,12 @@ svg .rd-diaper{fill:var(--c-diaper);stroke:var(--surface2);stroke-width:2}
 .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;font-weight:500}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .link{color:var(--link);font-weight:500;padding:8px;align-self:center}
+/* Código por e-mail (29/11): a sugestão do e-mail certo, o "Reenviar código" (cinza durante a espera) e os avisos */
+.screen .fixq{color:var(--ink);text-align:center;overflow-wrap:anywhere}
+.fixq span{font-weight:500}
+.screen .resend{margin-bottom:-8px;font-variant-numeric:tabular-nums}
+.screen .resend.wait{color:var(--muted)}
+.cbox.aviso .save{margin-top:10px}
 .babies{display:flex;gap:6px;flex-wrap:wrap}
 .babies button{padding:7px 14px;border-radius:999px;border:1.5px solid var(--line);font-weight:500;font-size:14px;background:var(--surface)}
 .babies button.on{background:var(--feed);color:var(--feed-ink);border-color:currentColor}
