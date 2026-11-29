@@ -9,6 +9,19 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Login por e-mail: menos perda no cadastro (29/11, no código, falta publicar)
+
+- Prévia v03 aprovada: https://claude.ai/artifact/1QaaJHmReBaP6YoPcajtrk. Sem mudança no banco nem no Supabase.
+- **Domínio digitado errado:** antes de enviar, "Você quis dizer …?" ("Sim, enviar o código" · "Enviar como
+  digitei"). Só sugere quando o domínio quase é Gmail, Hotmail, Outlook, iCloud, Yahoo, Live, UOL, BOL ou Terra:
+  final errado ou faltando e, nos cinco primeiros, uma letra faltando, sobrando, trocada ou invertida.
+- **Novo código só depois de 2 minutos** para o mesmo e-mail, mesmo voltando ou reabrindo o app (`cad-codigo` no
+  celular); outro e-mail é liberado na hora. Tocar antes em "Reenviar código" abre o aviso "Aguarde o código". A
+  espera é só do app; o Supabase continua aceitando depois de 1 minuto.
+- **Código recusado** abre o aviso "Código não aceito". O Supabase responde igual a código errado e vencido.
+- Regras em `login.js`; testes em `testes/login.mjs`. Conferido no navegador com o Supabase de mentira; **falta
+  testar em celular** com código de verdade.
+
 ## Remédios e tarefas: avisos, número no ícone e dose avulsa (29/11, itens 103, 115 e 113, falta publicar)
 
 - **Rodar `supabase/032_dose_avulsa.sql` antes de publicar.** Sem ele, a dose avulsa de remédio com nome digitado
