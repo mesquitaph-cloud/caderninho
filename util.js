@@ -201,12 +201,17 @@ export function label(e, evs, sex) {
   if (CARE[e.kind]) return CARE[e.kind] + (e.duration_min ? ' · ' + dur(e.duration_min * MIN) : '');
   return e.note || 'Outros';
 }
+// O tipo de cada remédio programado, também dos parados (o app preenche ao carregar).
+export const MED_SCHED = new Map();
+// Dose sem horário programado: a de remédio digitado ou de remédio com horário é avulsa; a de remédio
+// "Quando precisar" continua "quando precisou" (o banco não guarda por onde foi anotada).
+const looseDose = e => !e.medicine_id || (MED_SCHED.has(e.medicine_id) && MED_SCHED.get(e.medicine_id) !== 'prn');
 // Linha de baixo do registro: minutos de cada peito, de qual peito saiu a ordenha ou qual dose do remédio.
 export function detail(e) {
   if (e.kind === 'feed' && e.side === 'both' && (e.left_min || e.right_min))
     return 'esquerdo' + (e.left_min ? ' ' + e.left_min + ' min' : '') + ', direito' + (e.right_min ? ' ' + e.right_min + ' min' : '');
   if (e.kind === 'pump' && e.side) return SIDE[e.side];
-  if (e.kind === 'med') return e.dose_at ? 'dose das ' + hm(Date.parse(e.dose_at)) + (e.skipped ? ' pulada' : '') : 'quando precisou';
+  if (e.kind === 'med') return e.dose_at ? 'dose das ' + hm(Date.parse(e.dose_at)) + (e.skipped ? ' pulada' : '') : looseDose(e) ? 'dose avulsa' : 'quando precisou';
   if (e.kind === 'ointment' && e.diaper_id) return 'na troca de fralda';
   return '';
 }

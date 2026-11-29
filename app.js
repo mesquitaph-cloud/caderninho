@@ -1,7 +1,7 @@
 import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
-         sleepIntervals, label, detail, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
+         sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal } from './util.js';
 import { weekHtml, dayLine, zoomHead, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
@@ -788,9 +788,10 @@ async function loadMeds() {
   const b = st.baby;
   if (!b) { st.meds = []; st.routines = []; return; }
   const [{ data, error }] = await Promise.all([
-    sb.from('medicines').select('*').eq('baby_id', b.id).is('stopped_at', null).order('created_at'), loadRoutines()]);
+    sb.from('medicines').select('*').eq('baby_id', b.id).order('created_at'), loadRoutines()]);
   if (error) return toast('Não foi possível carregar os remédios.');
-  if (st.baby?.id === b.id) st.meds = data;
+  data.forEach(m => MED_SCHED.set(m.id, m.schedule));
+  if (st.baby?.id === b.id) st.meds = data.filter(m => !m.stopped_at);
 }
 // Tarefas programadas (023). Sem aviso de erro: antes do 023 a tabela não existe, e o resto funciona.
 async function loadRoutines() {
@@ -839,6 +840,7 @@ function subscribe(fid) {
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'medicines', filter: 'family_id=eq.' + fid }, p => {
       const m = p.new; if (!m?.id || !st.baby || m.baby_id !== st.baby.id) return;
+      MED_SCHED.set(m.id, m.schedule);
       st.meds = st.meds.filter(x => x.id !== m.id);
       if (!m.stopped_at) st.meds = [...st.meds, m].sort((a, b) => a.created_at < b.created_at ? -1 : 1);
       refresh();
@@ -2858,7 +2860,7 @@ function drawMeds() {
   const meds = activeMeds(), today = todayDoses();
   const body = meds.length ? `<div class="tlist">${meds.map(m => rRow('mOpen', m.id, 'med', m.name, [m.amount, medSched(m)].filter(Boolean).join(' · '), rNext(today.filter(d => d.m.id === m.id), 'med'))).join('')}</div>`
     : '<p class="dim tvazio">Nenhum remédio programado.</p>';
-  rPanel(rHead('Remédios', 'de ' + st.baby.name), body, '<button class="save" data-act="newMed">Programar remédio</button>');
+  rPanel(rHead('Remédios', 'de ' + st.baby.name), body, '<button class="save" data-act="newMed">Programar remédio</button><button class="rlink" data-act="looseMed">Anotar dose avulsa</button>');
 }
 // A tela de um remédio: Hoje, últimos dias e o lápis para editar.
 function medItem(id, from) { S = { mode: 'med', id, from }; drawMed(); }
@@ -2873,7 +2875,13 @@ function drawMed() {
       + (next ? `<p class="dim rnone">Pode dar de novo a partir das ${hm(next)}.</p>` : '') + '</div>';
     if (S.prnAsk) body += `<p class="soft">A última foi há ${dur(Date.now() - last.t)}.</p>`;
     foot = rSave('med', S.prnAsk ? 'Marcar mesmo assim' : 'Marcar agora', 'prnNow');
-  } else body = `<div class="rg2"><div class="lbl">Hoje</div><div class="doses">${todayDoses().filter(d => d.m.id === m.id).map(d => doseRow(d, { all: true, inItem: true })).join('') || '<p class="dim rnone">Nenhuma dose hoje.</p>'}</div></div>`;
+  } else {
+    // As doses avulsas de hoje vão embaixo das programadas.
+    const slots = todayDoses().filter(d => d.m.id === m.id).map(d => doseRow(d, { all: true, inItem: true })).join('');
+    const loose = mine.filter(e => e.t >= t0 && !e.dose_at).reverse();
+    body = `<div class="rg2"><div class="lbl">Hoje</div><div class="doses">${slots || (loose.length ? '' : '<p class="dim rnone">Nenhuma dose hoje.</p>')}</div>`
+      + (loose.length ? `<div class="hist2">${loose.map(e => `<div><span>${hm(e.t)} · dose avulsa</span><span>por ${esc(whoGave(e))}</span></div>`).join('')}</div>` : '') + '</div>';
+  }
   body += pastRows(mine.filter(e => e.t < t0 && e.t >= addDays(t0, -7)).slice(-5).reverse().map(e => [cap1(whenText(e.t)), (e.skipped ? 'pulada por ' : 'por ') + whoGave(e)]));
   rPanel(rHead(m.name, [m.amount, prn ? 'quando precisar' : 'todo dia', medUntil(m)].filter(Boolean).join(' · '), { back: fromList(S.from) ? 'toMeds' : '', edit: 'editMed' }), body, foot);
 }
@@ -2942,6 +2950,52 @@ function drawDose() {
 }
 const leaveDose = () => S.back === 'meds' ? medsSheet() : S.back === 'med' ? medItem(S.mid, S.from) : closeSheet();
 
+/* Dose avulsa: um remédio dado fora do programado. Vai sem dose_at, então não marca nem gasta nenhuma dose.
+   Com nome digitado, vai também sem medicine_id (precisa do supabase/032). */
+function looseSheet() {
+  S = { mode: 'loose', k: 'med', pick: activeMeds().length ? null : 'other', name: '', amount: '',
+        base: startOfDay(Date.now()), time: hm(Date.now()), by: null, openT: false, err: '' };
+  drawLoose();
+}
+const looseMed = () => activeMeds().find(m => m.id === S.pick) || null;
+function drawLoose() {
+  const meds = activeMeds(), last = S.prnAsk && lastGiven(looseMed());
+  let h = '';
+  if (meds.length) h += `<div class="g2 k-med rq" style="background:none">${meds.map(m => opt(esc(m.name), S.pick === m.id, 'lPick', esc(m.id), 1)).join('')}${opt('Outro', S.pick === 'other', 'lPick', 'other', 1)}</div>`;
+  if (S.pick) h += `<div class="g2">${S.pick === 'other' ? `<input class="field rf span2" id="mName" maxlength="40" placeholder="Nome do remédio" aria-label="Nome do remédio" value="${esc(S.name)}">` : ''}`
+    + `<input class="field rf span2" id="mAmount" maxlength="30" placeholder="Quanto, ex.: 2 gotas" aria-label="Quanto (opcional)" value="${esc(S.amount)}"></div>`;
+  const tc = timeCells(' tbig span2', 'med');
+  h += `<div class="g2">${tc.cell}<div class="g2 g3 span2">${[5, 10, 30].map(v => `<button class="cell qk" data-act="back" data-val="${v}">−${v} min</button>`).join('')}</div></div>`;
+  if (st.members.length > 1) h += whoRows('med').replace('Quem fez', 'Quem deu');
+  // O aviso fica no pé, junto do botão: no meio da folha ele ficaria escondido embaixo.
+  rPanel(rHead('Dose avulsa', 'de ' + st.baby.name, { back: 'toMeds' }), h, (last ? `<p class="soft">A última foi há ${dur(Date.now() - last.t)}.</p>` : '') + rSave('med', last ? 'Marcar mesmo assim' : 'Salvar', 'looseSave'), tc.rest);
+  fitWho();
+}
+async function saveLoose(btn) {
+  const m = looseMed(), name = m ? m.name : S.name.trim();
+  if (!name) { S.pick = 'other'; S.err = 'Escreva o nome do remédio.'; return drawLoose(); }
+  // Remédio "Quando precisar" com intervalo e dose recente: o mesmo aviso da tela dele.
+  if (m?.schedule === 'prn' && prnNext(m) && !S.prnAsk) { S.prnAsk = true; return drawLoose(); }
+  const s0 = S, conf = startConfirm(btn), t = computeT();
+  const row = await addEntry({ kind: 'med', t, medicine_id: m?.id ?? null, med_name: name, med_amount: S.amount.trim() || null, ...(S.by ? { done_by: S.by } : {}) });
+  if (!row) return stopConfirm(btn, conf);
+  buzz();
+  await conf?.done;
+  if (S === s0) medsSheet();
+  toast('Dose de ' + name + ' marcada às ' + hm(t), async () => { if (await deleteEntry(row.id)) redrawMeds(); });
+}
+function looseAction(a, v, btn) {
+  if (a === 'looseSave') return saveLoose(btn);
+  if (a === 'lPick') { S.pick = v; S.amount = looseMed()?.amount || ''; S.prnAsk = false; }
+  else if (a === 'back') { const t = computeT() - (+v) * MIN; S.base = startOfDay(t); S.time = hm(t); }
+  else if (a === 'by') S.by = S.by === v ? null : v;
+  else if (a === 'openT') { S.openT = true; S.tsnap = { time: S.time, base: S.base, dateSet: S.dateSet }; S.dm = 'h'; }
+  else if (a === 'tok') S.openT = false;
+  else if (a === 'tcancel') { Object.assign(S, S.tsnap || {}); S.openT = false; }
+  else if (a === 'dm') S.dm = v;
+  S.err = ''; drawLoose();
+}
+
 /* Formulário (remédio e tarefa): grade de 2 colunas, horário grande que abre o relógio em janela, Salvar fixo. */
 function formTimes() {
   const cells = S.times.map((t, i) => `<div class="span2 rtime"><button class="cell tm tbig" data-act="openTime" data-val="${i}" aria-haspopup="dialog" aria-label="Horário ${i + 1}: ${t}. Mudar"><span class="v">${t}</span><span class="pen" aria-hidden="true">${ICON.edit}</span></button>${S.times.length > 1 ? `<button class="rmx" data-act="rmTime" data-val="${i}" aria-label="Tirar o horário ${t}">×</button>` : ''}</div>`).join('');
@@ -2998,6 +3052,7 @@ async function saveMed(btn) {
                    : sb.from('medicines').insert({ family_id: st.family.id, baby_id: st.baby.id, start_date: localDate(Date.now()), ...row });
   const { data, error } = await q.select().single();
   if (error) { stopConfirm(btn, conf); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawMedForm(); }
+  MED_SCHED.set(data.id, data.schedule);
   st.meds = [...st.meds.filter(x => x.id !== data.id), data].sort((a, b) => a.created_at < b.created_at ? -1 : 1);
   avFam.remedio = true;
   await conf?.done;
@@ -3148,8 +3203,10 @@ function medInput(el) {
 }
 async function medAction(a, v, btn) {
   if (a === 'toMeds') return medsSheet();
+  if (S.mode === 'loose') return looseAction(a, v, btn);
   if (S.mode === 'meds') {
     if (a === 'newMed') return medForm(null);
+    if (a === 'looseMed') return looseSheet();
     if (a === 'mOpen') return medItem(v, 'meds');
     return;
   }
@@ -4438,7 +4495,7 @@ $('sheetIn').addEventListener('input', e => {
     if (FB.err) { FB.err = ''; $('fbErr')?.remove(); }
     return;
   }
-  if (S?.mode === 'medform' || S?.mode === 'dose') return medInput(e.target);
+  if (S?.mode === 'medform' || S?.mode === 'dose' || S?.mode === 'loose') return medInput(e.target);
   if (S?.mode === 'taskform') return taskInput(e.target);
   if (S?.mode === 'weight' || S?.mode === 'milestone') return logInput(e.target);
   if (S?.mode === 'question') return questionInput(e.target);
@@ -4470,7 +4527,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (S.mode === 'night') return nightAction(a, b);
   if (S.mode === 'nov60') return novAction(a);
   if (S.mode === 'cal') return calAction(a, v);
-  if (S.mode === 'meds' || S.mode === 'med' || S.mode === 'medform' || S.mode === 'dose') return medAction(a, v, b);
+  if (S.mode === 'meds' || S.mode === 'med' || S.mode === 'medform' || S.mode === 'dose' || S.mode === 'loose') return medAction(a, v, b);
   if (S.mode === 'tasks' || S.mode === 'taskpick' || S.mode === 'task' || S.mode === 'taskform') return taskAction(a, v, b);
   if (S.mode === 'milestones') return milestonesAction(a, v);
   if (S.mode === 'duv') { if (a === 'duvAdd') return duvAdd(); if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'duv'); return; }
@@ -4807,4 +4864,4 @@ boot().catch(() => { show('scrLogin'); err('errEmail', 'Não foi possível abrir
 // iPhone ou iPad (o iPad se apresenta como Mac): vai junto das sugestões.
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-document.addEventListener('change', e => { if (e.target.id !== 'dayNative' || !e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); S.base = new Date(y, m - 1, d).getTime(); S.dateSet = true; drawEntry(); });
+document.addEventListener('change', e => { if (e.target.id !== 'dayNative' || !e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); S.base = new Date(y, m - 1, d).getTime(); S.dateSet = true; if (S.mode === 'loose') drawLoose(); else if (S.mode === 'dose') drawDose(); else drawEntry(); });
