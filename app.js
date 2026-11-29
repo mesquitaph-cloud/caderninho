@@ -2621,7 +2621,8 @@ function drawEntry() {
   // Sono, Mamada e Ordenha não têm Observação (07/11), nem ao editar; a que já existe continua salva.
   if (!['other', 'sleep', 'feed', 'pump'].includes(k)) h += noteField((k === 'symptom' && S.sym === 'outro') || (k === 'care' && S.ck === 'care') ? 'O que foi feito' : 'Observação (opcional)');
   if (S.err) h += `<div class="err">${esc(S.err)}</div>`;
-  h += `<button class="save" data-act="save">Salvar</button>`;
+  // Na tarefa avulsa o mesmo botão confirma ao salvar (item 87).
+  h += k === 'care' ? `<button class="save sgo" data-act="save"><span class="sgi">Salvar</span></button>` : `<button class="save" data-act="save">Salvar</button>`;
   if (k === 'symptom') h += '<p class="dim">O Soneca só anota o que a família marcar; não avalia nem orienta.</p>';
   if (S.edit) h += '<button class="del" data-act="del">Apagar registro</button>';
   openPanel(h);
@@ -2736,13 +2737,13 @@ async function saveEntry(btn) {
   busy(btn, true);
   if (S.edit) {
     const id = S.edit.id;
-    const conf0 = S.compact && (k === 'feed' || k === 'sleep' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
+    const conf0 = k === 'care' || S.compact && (k === 'feed' || k === 'sleep' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
     if (await updateEntry(id, ev)) { if (oint) await setDiaperOint(id, ev, oint); await conf0?.done; closeSheet(); toast(savedText(ev)); } else { conf0?.cancel(); busy(btn, false); }
     return;
   }
   const fromTimer = S.fromTimer && ev.kind === 'feed' && ev.src === 'breast';
-  // Na tela curta do Sono, da Mamada, da Fralda e da Ordenha, o botão confirma enquanto o registro salva.
-  const conf = S.compact && (k === 'sleep' || k === 'feed' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
+  // Na tarefa avulsa e na tela curta do Sono, da Mamada, da Fralda e da Ordenha, o botão confirma enquanto o registro salva.
+  const conf = k === 'care' || S.compact && (k === 'sleep' || k === 'feed' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
   const row = await addEntry(ev);
   if (!row) { conf?.cancel(); return busy(btn, false); }
   if (oint?.length) await setDiaperOint(row.id, { ...ev, t: Date.parse(row.at) }, oint);
