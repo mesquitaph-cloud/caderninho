@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Plugin do próprio app (a mamada na tela de bloqueio); registra antes de a ponte subir.
         registerPlugin(MamadaPlugin.class);
+        registerPlugin(SonoPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

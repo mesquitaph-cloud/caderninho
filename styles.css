@@ -585,6 +585,8 @@ textarea.field.short{min-height:76px}
 .opt small{display:block;font-size:12px;font-weight:500;opacity:.8}
 .tgl{display:flex;flex-direction:column;gap:6px}
 .li .tsub{display:block;font-size:12.5px}
+/* Sono na tela de bloqueio (item 116): a linha do Perfil, com o i e a chave */
+.sono-li>span:first-child{flex:1;min-width:0}.sono-li .tri{margin:0}.li .swb{display:flex;padding:4px 0 4px 8px}
 /* ---------- Relatório para pediatra: Ver antes ---------- */
 .rpview{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--surface2);padding:0 12px calc(24px + env(safe-area-inset-bottom,0px))}
 .rp-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:794px;margin:0 auto 12px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;background:var(--surface2)}

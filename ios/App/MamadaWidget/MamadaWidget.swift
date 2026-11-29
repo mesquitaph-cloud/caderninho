@@ -8,7 +8,10 @@ import AppIntents
 
 @main
 struct MamadaWidgets: WidgetBundle {
-    var body: some Widget { MamadaLiveActivity() }
+    var body: some Widget {
+        MamadaLiveActivity()
+        SonoLiveActivity()   // o sono (item 116), em SonoWidget.swift
+    }
 }
 
 // Cores do Soneca (styles.css): menta da mamada e o fundo e o número da tela de bloqueio.

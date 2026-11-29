@@ -241,6 +241,23 @@ if (CEN === 'app-avaliacao') {
       : new Proxy({}, { get: () => async () => ({}) }) };
 }
 
+// "app-sono" (item 116): finge o app do iPhone com o plugin do sono na tela de bloqueio. O que o app mandou
+// mostrar fica em window.sono.state; window.tocarAcordou({sent, failed}) finge o botão. ?sem033=1: sem a chave.
+if (CEN === 'app-sono') {
+  const real = window.Capacitor, ouvintes = [];
+  window.sono = { state: null, mudou: [] };
+  window.tocarAcordou = (extra = {}) => { window.sono.state = JSON.stringify({ ...JSON.parse(window.sono.state), woke: Date.now(), ...extra }); ouvintes.forEach(f => f({})); };
+  const Sono = {
+    get: async () => ({ state: window.sono.state }),
+    update: async ({ state }) => { if (state !== window.sono.state) window.sono.mudou.push(state); window.sono.state = state; },
+    addListener: (ev, f) => { ouvintes.push(f); return { remove() {} }; },
+  };
+  if (!new URLSearchParams(location.search).get('sem033')) RPC.create_wake_key = () => ({ data: 'chave-de-teste' });
+  window.Capacitor = { ...real, isNativePlatform: () => true, getPlatform: () => 'ios',
+    registerPlugin: name => name === 'Sono' ? Sono : name === 'App' ? { getLaunchUrl: async () => ({}), addListener: () => ({ remove() {} }), getInfo: async () => ({ version: '1.0.5', build: '1' }) }
+      : new Proxy({}, { get: () => async () => ({}) }) };
+}
+
 if (CEN === 'sem-familia' || CEN === 'app-convite') {
   // A Ca: conta nova, nome e Termos aceitos, nenhuma família. O convite "teste-convite" vale.
   ME = 'u-ca';

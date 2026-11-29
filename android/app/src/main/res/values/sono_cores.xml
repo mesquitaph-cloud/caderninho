@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sono na tela de bloqueio (item 116): cores do styles.css; o fundo é o do sistema. -->
+<resources>
+    <color name="sono_capi">#7A5A3C</color>
+    <color name="sono_time">#1F4E80</color>
+    <color name="sono_botao_fundo">#9CC8F0</color>
+    <color name="sono_botao_texto">#1F4E80</color>
+</resources>

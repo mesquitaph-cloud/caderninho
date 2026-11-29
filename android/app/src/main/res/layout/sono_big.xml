@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aberta: 2 colunas (capivara | tempo), vão 8; o botão na largura toda, 8 abaixo. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp">
+        <ViewFlipper android:layout_width="104dp" android:layout_height="54dp" android:autoStart="true" android:flipInterval="800">
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_0" android:contentDescription="@string/sono_capivara"/>
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_1" android:contentDescription="@string/sono_capivara"/>
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_2" android:contentDescription="@string/sono_capivara"/>
+            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_3" android:contentDescription="@string/sono_capivara"/>
+        </ViewFlipper>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="end">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sono_ha" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
+            <Chronometer android:id="@+id/sono_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/sono_time" android:textSize="32sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
+        </LinearLayout>
+    </LinearLayout>
+    <TextView android:id="@+id/sono_wake" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center"
+        android:background="@drawable/sono_botao" android:text="@string/sono_acordou" android:textColor="@color/sono_botao_texto" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:layout_marginTop="8dp"/>
+</LinearLayout>

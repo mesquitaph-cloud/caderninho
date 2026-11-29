@@ -21,6 +21,11 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
+		AB50ECA0000000000000010B /* SonoShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB50ECA00000000000000101 /* SonoShared.swift */; };
+		AB50ECA0000000000000010C /* SonoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB50ECA00000000000000102 /* SonoPlugin.swift */; };
+		AB50ECA0000000000000010D /* SonoShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB50ECA00000000000000101 /* SonoShared.swift */; };
+		AB50ECA0000000000000010E /* SonoWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB50ECA00000000000000103 /* SonoWidget.swift */; };
+		AB50ECA0000000000000010F /* SonoZZ.ttf in Resources */ = {isa = PBXBuildFile; fileRef = AB50ECA00000000000000104 /* SonoZZ.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,6 +71,10 @@
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		AB50ECA00000000000000101 /* SonoShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonoShared.swift; sourceTree = "<group>"; };
+		AB50ECA00000000000000102 /* SonoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonoPlugin.swift; sourceTree = "<group>"; };
+		AB50ECA00000000000000103 /* SonoWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonoWidget.swift; sourceTree = "<group>"; };
+		AB50ECA00000000000000104 /* SonoZZ.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = SonoZZ.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -112,6 +121,8 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				AB50ECA00000000000000001 /* MamadaShared.swift */,
 				AB50ECA00000000000000002 /* MamadaPlugin.swift */,
+				AB50ECA00000000000000101 /* SonoShared.swift */,
+				AB50ECA00000000000000102 /* SonoPlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -129,6 +140,8 @@
 			isa = PBXGroup;
 			children = (
 				AB50ECA00000000000000003 /* MamadaWidget.swift */,
+				AB50ECA00000000000000103 /* SonoWidget.swift */,
+				AB50ECA00000000000000104 /* SonoZZ.ttf */,
 				AB50ECA00000000000000004 /* Info.plist */,
 				AB50ECA00000000000000005 /* MamadaWidget.entitlements */,
 			);
@@ -237,6 +250,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB50ECA0000000000000010F /* SonoZZ.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -251,6 +265,8 @@
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				AB50ECA0000000000000000B /* MamadaShared.swift in Sources */,
 				AB50ECA0000000000000000C /* MamadaPlugin.swift in Sources */,
+				AB50ECA0000000000000010B /* SonoShared.swift in Sources */,
+				AB50ECA0000000000000010C /* SonoPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -260,6 +276,8 @@
 			files = (
 				AB50ECA0000000000000000E /* MamadaWidget.swift in Sources */,
 				AB50ECA0000000000000000D /* MamadaShared.swift in Sources */,
+				AB50ECA0000000000000010D /* SonoShared.swift in Sources */,
+				AB50ECA0000000000000010E /* SonoWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
