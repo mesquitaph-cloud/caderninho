@@ -221,6 +221,15 @@ button.ck::before{content:"";position:absolute;inset:-8px;border-radius:50%}
 .bmpick .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
 .bmpick .sgok svg{width:28px;height:28px}
 .bm98>.link{align-self:center}
+/* Item 104: o botão do passo confirma com o check; no primeiro passo, a janela com a lua */
+.n82 .n82t{position:relative;overflow:hidden}
+.n82 .n82t .sgi{display:flex;align-items:center;gap:10px;width:100%}
+.n82 .n82t:disabled{opacity:1}
+.n82 .n82t .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.n82 .n82t .sgok svg{width:24px;height:24px}
+.cbox.n82pop{align-items:center;text-align:center;gap:16px;padding:24px 16px}
+.n82pop .n82moon{width:64px;height:64px;border-radius:50%;background:var(--sleep);color:var(--c-sleep);display:grid;place-items:center}
+.n82pop .n82moon svg{width:34px;height:34px}
 /* Cartão da rotina da noite (item 82): cor de sono, dois grupos de ações para marcar; feito em menta */
 .card.bv.n82{background:var(--sleep-soft);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .n82 .bvtop .capi{width:52px}

@@ -794,6 +794,20 @@ mesmos, porque o texto cita os itens pelo número.
   (`cad-noite82-off`, só neste celular, vem ligada). Não aparece com "Acompanhar o sono" desligado nem sem
   bebê. Sem notificação (item à parte). Sem SQL. Cenário de teste: `?cenario=noite82` (`&hora=17:10`,
   `&inicio=H`, `&semnome=1`, `&banho=1`). **Textos aprovados na prévia, palavra por palavra.**
+  **Mudou no item 104** (29/11): textos do cartão, quando os passos são gravados e como aparecem no Diário.
+- **104 · Rotina da noite numa linha só** (Patrick, 24/11; decidido e prévia v04 aprovada em 29/11:
+  https://claude.ai/artifact/NDqrV8zM2mQqxgC9Ff9PGR; no código, ramo `claude/rotina-noite-um-item-104`). Cartão
+  com o título "Hora de começar a rotina de sono da {nome}" e o texto "Essa rotina, repetida todas as noites,
+  pode ajudar o bebê a dormir melhor." A rotina **só conta como iniciada com os 4 passos**: até lá nada vai
+  para o banco, e as marcas ficam só no celular, no dia (`cad-noite82-marcas`); tocar de novo desmarca e o ×
+  apaga tudo. No 4º passo os que faltam são gravados no mesmo horário (se um falhar, os outros são desfeitos),
+  sem o aviso com Desfazer, e abre a janela "Rotina da noite iniciada" com a lua, que fecha sozinha. Se o 4º
+  passo vier de fora do cartão (banho em Tarefas ou por outra pessoa), a rotina fecha sozinha. No Diário, os 4
+  viram uma linha só, com a lua na cor do sono; tocar abre "Rotina da noite" com os 4 passos, e cada um pode
+  ser editado ou apagado (sem um deles, a linha se desfaz). O banho conta se foi marcado pelo cartão (leva a
+  observação "Rotina da noite") ou anotado perto: no cartão, a partir de 2 h antes da noite; no Diário, até
+  2 h de outro passo. O de manhã deixou de aparecer marcado. Dias antigos com os 4 também se juntam. Gráficos,
+  relatório e Tarefas continuam contando cada passo. Sem SQL.
 - **48 · Expandir o SEO do Soneca** (Patrick, 07/11): fazer o Soneca aparecer mais nas buscas. Primeiro
   entender como funciona, depois ver como automatizar a otimização. A decidir: onde vale o esforço, já
   que o Soneca agora é só app. As opções são a busca dentro da App Store e da Play Store (ASO: nome,
