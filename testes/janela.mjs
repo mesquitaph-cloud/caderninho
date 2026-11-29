@@ -1,7 +1,7 @@
 // Testes da janela de sono do próprio bebê (item 60, 2ª etapa, e contador do item 73; regra aprovada pelo
 // Patrick em 16/11, prévia 13: https://claude.ai/artifact/3q6Hzf8QKppDALfn8DBthA). Sem navegador nem banco:
 // `node --no-warnings testes/janela.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { ownWindow, babyWin, dayWindows, mergeShort, nearNight, winNotice, winText, counterHtml, novTitle, novText, swapTitle, swapText, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
+import { ownWindow, babyWin, dayWindows, mergeShort, nearNight, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
 import { nightRule } from '../noite.js';
 import { addDays, localDate, HOUR, MIN } from '../util.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
@@ -74,8 +74,10 @@ ok(novTitle(ana) === 'Novidade: a janela de sono da Ana', 'novidade: título');
 ok(novText(ana, true) === 'Agora o Soneca mostra a janela de sono a partir dos registros da própria Ana. Para desligar, vá em Família > Sono.', 'novidade com os 5 dias');
 ok(novText(caio, true) === 'Agora o Soneca mostra a janela de sono a partir dos registros do próprio Caio. Para desligar, vá em Família > Sono.', 'novidade, masculino');
 ok(novText(ana, false) === 'Agora o Soneca vai passar a mostrar a janela de sono a partir dos registros da Ana quando houver 5 dias de sono anotados. Para desligar, vá em Família > Sono.', 'novidade antes dos 5 dias');
-ok(swapTitle(ana) === 'A janela de sono da Ana mudou' && swapText(ana, [30 * MIN, 80 * MIN]) === 'Agora ela vem dos registros dela: 30 min a 1h20 acordada. Antes, era a referência para a idade.', 'troca de faixa');
-ok(swapText(caio, ref) === 'Agora ela vem dos registros dele: 1h a 1h45 acordado. Antes, era a referência para a idade.', 'troca de faixa, masculino');
+const limpo = h => h.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+ok(limpo(newWinHtml('primeira', ana, [30 * MIN, 80 * MIN])) === '|Parabéns, com os registros de sono da Ana, agora o Soneca conseguiu calcular a janela de sono dela.|i|30 min a 1h20|acordada|Entendi|', 'popup da primeira janela do bebê');
+ok(limpo(newWinHtml('nova', caio, ref, [55 * MIN, 100 * MIN])) === '|Nova janela de sono do Caio|i|Agora:|1h a 1h45|acordado|Antes: 55 min a 1h40.|Entendi|', 'popup da janela recalculada, masculino');
+ok(limpo(whenHtml(caio)) === '|A janela de sono é o tempo que o Caio costuma ficar acordado entre um sono e outro, durante o dia.|O Soneca revê a janela uma vez por semana, com as sonecas anotadas nos últimos 7 dias.|', 'i do popup');
 
 // 8. Despertar curto (16/11): menos de 15 min acordado entre dois sonos é interrupção do sono, não janela.
 const h = (x, m = 0) => d + x * HOUR + m * MIN, noite = [addDays(d, -1) + 19 * HOUR, d + 7 * HOUR];
@@ -142,3 +144,35 @@ const dorme = (ini, now) => asleepNearNight(ini, r95, nightRule({ night: [{ from
 ok(!dorme(em(17, 15), em(17, 45)) && dorme(em(17, 15), em(17, 46)) && dorme(em(17, 55), em(18, 59)), 'item 95, dormindo: a frase entra quando falta menos que o começo da janela');
 ok(NAP_ASLEEP_TEXT === 'Uma soneca longa agora pode atrapalhar a noite.' && NAP_LATE_TEXT === 'Uma soneca agora pode atrapalhar o sono da noite.', 'textos aprovados do item 95');
 ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(22, 0), em(22, 30)) && !dorme(em(18, 50), em(24, 30)), 'item 95, dormindo: some no começo da noite e não volta');
+
+// Item 119: a janela vale a semana. NOW é segunda, 16/11/2026; o bebê de 2 meses nasceu 65 dias antes.
+{
+  const R = reviewDay(birth, NOW), range = (a, z, w) => { const out = []; for (let d = a; d <= z; d = addDays(d, 1)) out.push(...dia(d, w)); return out; };
+  ok(new Date(R).getDay() === new Date(birth + 'T00:00').getDay() && R <= T && T - R < 7 * 24 * HOUR, 'revisão no dia da semana do nascimento');
+  const ate = (lista, t) => lista.filter(s => s[1] <= t);
+  const base = range(addDays(R, -20), addDays(R, -1), 90);
+  const todos = [...base, ...range(R, addDays(R, 6), 150)].sort((a, b) => a[0] - b[0]);
+  const emR = weekWin(base, rule0, birth, R + 12 * HOUR);
+  const semana = [0, 1, 2, 3, 4, 5, 6].map(k => weekWin(ate(todos, addDays(R, k) + 20 * HOUR), rule0, birth, addDays(R, k) + 20 * HOUR));
+  ok(emR.own && semana.every(w => faixa(w.ref) === faixa(emR.ref)), `a semana inteira com a mesma faixa (${faixa(emR.ref)}), mesmo com janelas novas de 2h30`);
+  const virou = weekWin(todos, rule0, birth, addDays(R, 7) + 8 * HOUR);
+  ok(faixa(virou.ref) !== faixa(emR.ref), `na revisão seguinte a faixa muda (${faixa(virou.ref)})`);
+  // A primeira janela do bebê: o 5º dia anotado cai 2 dias antes da revisão R.
+  const ini = addDays(R, -6), quinto = addDays(ini, 4), cinco = range(ini, quinto, 90);
+  const noQuinto = weekWin(cinco, rule0, birth, quinto + 20 * HOUR);
+  ok(!noQuinto.own && noQuinto.valid === 5, 'no 5º dia ainda a da idade');
+  const seguinte = weekWin(cinco, rule0, birth, addDays(quinto, 1) + 8 * HOUR);
+  ok(seguinte.own, 'no dia seguinte ao 5º, a janela do bebê');
+  const novos = [...cinco, ...range(addDays(ini, 5), addDays(R, 6), 150)].sort((a, b) => a[0] - b[0]);
+  const ficou = [0, 3, 6].map(k => weekWin(ate(novos, addDays(R, k) + 20 * HOUR), rule0, birth, addDays(R, k) + 20 * HOUR));
+  ok(ficou.every(w => w.own && faixa(w.ref) === faixa(seguinte.ref)), 'a primeira fica na revisão logo depois (pelo menos 7 dias)');
+  ok(faixa(weekWin(novos, rule0, birth, addDays(R, 7) + 8 * HOUR).ref) !== faixa(seguinte.ref), 'e muda na revisão seguinte');
+  ok(!weekWin([], rule0, null, NOW).ref && !weekWin([], rule0, localDate(T), NOW).own, 'sem nascimento e recém-nascido');
+
+  const idade = { ref: [60 * MIN, 120 * MIN], own: false }, minha = { ref: [75 * MIN, 165 * MIN], own: true }, outra = { ref: [80 * MIN, 170 * MIN], own: true };
+  const a = winChange(null, idade), b = winChange(a.save, minha), c = winChange(b.save, minha), d = winChange(c.save, outra);
+  ok(a.show === null && b.show === 'primeira' && c.show === null && d.show === 'nova', 'popup: só guarda, parabéns, nada, janela nova');
+  const e = winChange(d.save, idade), f = winChange(e.save, minha);
+  ok(e.show === 'nova' && f.show === 'nova', 'voltar à idade e ao bebê não repete o parabéns');
+  ok(winChange({ r: null, own: false, ever: false }, minha).show === 'primeira' && winChange(null, minha).show === null, 'quem vinha da versão anterior e quem já abre com a janela do bebê');
+}

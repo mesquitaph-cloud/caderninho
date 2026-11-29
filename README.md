@@ -606,6 +606,19 @@ mesmos, porque o texto cita os itens pelo número.
   passa da idade para a do bebê: "A janela de sono da Ana mudou" · "Agora ela vem dos registros dela: 30
   min a 1h20 acordada. Antes, era a referência para a idade."; se o bebê já tem os dados quando a pessoa
   vê a novidade, a novidade fica no lugar dela.
+- **119 · Janela de sono muda uma vez por semana, com aviso** (Patrick, 29/11; prévia v04 e textos aprovados
+  no quadro "Jornada - Janela de sono", https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v). Substitui, no
+  item 60, a conta refeita a cada tela, e no item 73, a mensagem da troca de faixa. A janela é revista no
+  **dia da semana em que o bebê nasceu**, com os dias completos de antes (7, ou 14 quando faltam registros;
+  vale também para a referência da idade). A primeira janela do próprio bebê entra no dia seguinte ao 5º
+  dia anotado e fica pelo menos 7 dias. Sem banco: sai dos registros, igual nos celulares da família
+  (`weekWin` em `janela.js`); corrigir um registro antigo refaz a conta, e a janela pode mudar no meio da
+  semana. A frase de perto da noite segue pela hora. **Popup** quando a janela muda, sem chave própria (quem
+  usa a janela de sono vê): na primeira do bebê, "Parabéns, com os registros de sono da Ana, agora o Soneca
+  conseguiu calcular a janela de sono dela."; nas outras, "Nova janela de sono da Ana", "Agora:" e "Antes:".
+  O i do popup abre "Quando a janela muda?". Neste celular fica só a última janela mostrada
+  (`cad-janela-vista-<bebê>`). O popup fala em 7 dias; a conta ainda usa 14 quando faltam registros
+  (decisão de texto, 29/11).
 - **74 · Botão i na faixa da janela de sono** (Patrick, 16/11; texto B aprovado palavra por palavra em
   16/11; prévia https://claude.ai/artifact/CwMbW5wBXU16qahyEjvv8G; programado em 17/11). No cartão do
   bebê, no fim da primeira linha da faixa acordada, um "i" na tinta do sono (alvo de 44 px). Aparece sempre
