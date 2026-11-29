@@ -158,7 +158,8 @@ export const SYMPTOM = { febre: 'Febre', colica: 'Cólica', choro: 'Choro incons
                          tosse: 'Tosse', assadura: 'Assadura', urticaria: 'Urticária', vacina: 'Reação à vacina',
                          dentes: 'Incômodo dos dentes', outro: 'Outro' };
 // Tamanho do cocô, opcional, na fralda com cocô. O alerta marrom (vazou da fralda) é à parte.
-export const POO_SIZE = { pequeno: 'pequeno', medio: 'médio', grande: 'grande', gigante: 'gigante' };
+// O 'gigante' do banco aparece como Cocolossal (29/11): é o nome inteiro, sem "cocô" na frente.
+export const POO_SIZE = { pequeno: 'pequeno', medio: 'médio', grande: 'grande', gigante: 'cocolossal' };
 // Tarefas (antes Cuidados, 08/11): o que a família escolhe ao anotar uma tarefa avulsa, na ordem da tela.
 // Tummy time e banho de sol podem ter os minutos; a pomada leva quais foram passadas; "Outra tarefa"
 // leva o que foi feito na observação.
@@ -188,7 +189,7 @@ export function label(e, evs, sex) {
   if (e.kind === 'sleep') return 'Dormiu' + (e.self_settled ? ' · ' + aloneText(sex) : lap ? ' · ' + lap : '');
   if (e.kind === 'wake') { const s = sleepBefore(evs, e); return s !== null ? 'Acordou · dormiu ' + dur(e.t - s) + (lap ? ', ' + lap : '') : 'Acordou' + (lap ? ' · ' + lap : ''); }
   if (e.kind === 'diaper') {
-    const poo = 'cocô' + (e.poo_size ? ' ' + POO_SIZE[e.poo_size] : '');
+    const poo = e.poo_size === 'gigante' ? POO_SIZE.gigante : 'cocô' + (e.poo_size ? ' ' + POO_SIZE[e.poo_size] : '');
     return e.pee && e.poo ? 'Xixi + ' + poo : e.poo ? cap(poo) : 'Xixi';
   }
   if (e.kind === 'vomit') return 'Vômito';

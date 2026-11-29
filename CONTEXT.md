@@ -131,12 +131,12 @@ _Evite_: dormiu sozinha (parece onde dormiu), autoacalmar, treinamento do sono
 
 **Fralda**:
 Registro de uma troca de fralda, com xixi, cocô ou os dois. Com cocô, pode dizer o tamanho (pequeno,
-médio, grande, gigante) e marcar o alerta marrom.
+médio, grande, Cocolossal) e marcar o alerta marrom.
 _Evite_: troca, evacuação, diurese
 
 **Alerta marrom**:
 Na fralda com cocô, a marca de que vazou da fralda. É um dos poucos toques de humor do Soneca,
-com a mensagem de salvo do cocô gigante e os títulos da divisão de tarefas; não avalia o bebê.
+com a mensagem de salvo do Cocolossal e os títulos da divisão de tarefas; não avalia o bebê.
 _Evite_: vazamento, acidente
 
 **Vômito**:

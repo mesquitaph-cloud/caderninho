@@ -2628,7 +2628,7 @@ function drawEntry() {
   if (S.edit) h += '<button class="del" data-act="del">Apagar registro</button>';
   openPanel(h);
 }
-// Um pouco de humor só na rotina. O cocô gigante e o alerta marrom têm frase sempre; nos outros registros
+// Um pouco de humor só na rotina. O Cocolossal e o alerta marrom têm frase sempre; nos outros registros
 // novos da rotina, uma frase sorteada a cada 3 (nunca a mesma duas vezes seguidas). Remédio, sintomas,
 // vômito, peso e os cuidados fora o banho ficam só com "Salvo". Editar não ganha frase.
 const CHEER = {
