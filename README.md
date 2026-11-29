@@ -431,7 +431,7 @@ mesmos, porque o texto cita os itens pelo número.
     - Acordou: Tô vivo, gente! · De volta ao mundo.
     - Fralda com xixi: Bebê sequinho. · Troca feita. Com cocô: Missão cumprida.
     - Banho: Cheirinho de bebê.
-    - Cocô gigante e alerta marrom continuam sempre com "Que fralda!" e "Coragem!".
+    - Cocolossal e alerta marrom continuam sempre com "Que fralda!" e "Coragem!".
     - Sem frase: remédio, febre, sintomas, vômito, peso e os outros cuidados.
   Frases com "papai" ou "mamãe" ficam para depois do item 47.
 - **45 · Remédio dado tira a notificação** (Patrick, 07/11): ao marcar a dose como dada, o aviso que já
@@ -1413,16 +1413,16 @@ salvar"). Conferir pelo conector: colunas `poo_size` e `poo_alert` em `entries` 
   mais, no botão e na linha do tempo.
 - **−5 min** no horário de todos os registros e em "Horário que deu" do remédio. Os quatro atalhos
   dividem a linha por igual e cabem em 320 px.
-- **Tamanho do cocô:** ao marcar Cocô na fralda, pequeno, médio, grande ou gigante (opcional; tocar de
+- **Tamanho do cocô:** ao marcar Cocô na fralda, pequeno, médio, grande ou Cocolossal (opcional; tocar de
   novo desmarca) e, em destaque marrom, o **alerta marrom** ("vazou da fralda"). Desmarcar Cocô limpa
-  os dois. Na linha do tempo: "Xixi + cocô gigante", e o alerta ganha uma etiqueta marrom. Não entra
+  os dois. Na linha do tempo: "Xixi + cocolossal", e o alerta ganha uma etiqueta marrom. Não entra
   nos gráficos, no painel da semana nem no resumo para mandar.
-- **Humor leve, só aí:** "Salvo às 14:32. Que fralda!" no gigante e "Alerta marrom às 14:32. Coragem!"
+- **Humor leve, só aí:** "Salvo às 14:32. Que fralda!" no Cocolossal e "Alerta marrom às 14:32. Coragem!"
   no alerta. O aviso de salvo agora quebra a linha em vez de sair da tela.
 - **Banco (009):** em `entries`, `poo_size` ('pequeno', 'medio', 'grande', 'gigante') e `poo_alert`
   (só true ou vazio), os dois só na fralda com cocô. O app só manda essas colunas quando há tamanho ou
   alerta (ou para apagar ao editar).
-- **Conferir no celular:** anotar uma fralda com cocô gigante e alerta marrom, ver a mensagem e a
+- **Conferir no celular:** anotar uma fralda com Cocolossal e alerta marrom, ver a mensagem e a
   etiqueta; editar e desmarcar Cocô; tocar em −5 min; ver o lápis no Editar no modo noturno.
 
 Testado em 28/09 no navegador com um Supabase de mentira (19 checagens, claro e escuro, 320 e 360 px,
