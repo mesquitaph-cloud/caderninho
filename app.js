@@ -2622,7 +2622,8 @@ function drawEntry() {
   // Sono, Mamada e Ordenha não têm Observação (07/11), nem ao editar; a que já existe continua salva.
   if (!['other', 'sleep', 'feed', 'pump'].includes(k)) h += noteField((k === 'symptom' && S.sym === 'outro') || (k === 'care' && S.ck === 'care') ? 'O que foi feito' : 'Observação (opcional)');
   if (S.err) h += `<div class="err">${esc(S.err)}</div>`;
-  h += `<button class="save" data-act="save">Salvar</button>`;
+  // Na tarefa avulsa o mesmo botão confirma ao salvar (item 87).
+  h += k === 'care' ? `<button class="save sgo" data-act="save"><span class="sgi">Salvar</span></button>` : `<button class="save" data-act="save">Salvar</button>`;
   if (k === 'symptom') h += '<p class="dim">O Soneca só anota o que a família marcar; não avalia nem orienta.</p>';
   if (S.edit) h += '<button class="del" data-act="del">Apagar registro</button>';
   openPanel(h);
@@ -2737,13 +2738,13 @@ async function saveEntry(btn) {
   busy(btn, true);
   if (S.edit) {
     const id = S.edit.id;
-    const conf0 = S.compact && (k === 'feed' || k === 'sleep' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
+    const conf0 = k === 'care' || S.compact && (k === 'feed' || k === 'sleep' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
     if (await updateEntry(id, ev)) { if (oint) await setDiaperOint(id, ev, oint); await conf0?.done; closeSheet(); toast(savedText(ev)); } else { conf0?.cancel(); busy(btn, false); }
     return;
   }
   const fromTimer = S.fromTimer && ev.kind === 'feed' && ev.src === 'breast';
-  // Na tela curta do Sono, da Mamada, da Fralda e da Ordenha, o botão confirma enquanto o registro salva.
-  const conf = S.compact && (k === 'sleep' || k === 'feed' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
+  // Na tarefa avulsa e na tela curta do Sono, da Mamada, da Fralda e da Ordenha, o botão confirma enquanto o registro salva.
+  const conf = k === 'care' || S.compact && (k === 'sleep' || k === 'feed' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
   const row = await addEntry(ev);
   if (!row) { conf?.cancel(); return busy(btn, false); }
   if (oint?.length) await setDiaperOint(row.id, { ...ev, t: Date.parse(row.at) }, oint);
@@ -3605,12 +3606,16 @@ async function taskAction(a, v, btn) {
   if (S.mode === 'task') {
     if (a === 'tEdit') return taskForm(S.r, S.from);
     if (a === 'tTick' || a === 'tMark') {
-      // A caixinha de um horário (tTick sem .sgi) tem a animação dela; confirmSave só age no botão grande.
-      const s0 = S, o = a === 'tMark' ? [...S.oint] : undefined, conf = startConfirm(btn);
-      if (!await doTask(S.r, o)) return stopConfirm(btn, conf);
+      // Marcou, fecha a folha inteira e volta ao Diário (item 87). O botão grande confirma como todo salvar; a
+      // caixinha de um horário (sem .sgi) mostra o check por um instante, como na tela inicial.
+      const s0 = S, o = a === 'tMark' ? [...S.oint] : undefined, row = btn.closest('.dose'), conf = startConfirm(btn);
+      row?.classList.add('ticking', 'done'); if (row) btn.setAttribute('aria-checked', 'true');
+      const [saved] = await Promise.all([doTask(S.r, o), pause(row ? 550 : 0)]);
+      if (!saved) { row?.classList.remove('ticking', 'done'); if (row) btn.setAttribute('aria-checked', 'false'); return stopConfirm(btn, conf); }
       await conf?.done;
-      if (o) s0.oint.clear();
-      return S?.mode === 'task' && drawTask();
+      if (S !== s0) return;   // a pessoa já saiu daqui enquanto salvava
+      closeSheet(); if (st.tab !== 'home') goTab('home');
+      return;
     }
     if (a === 'tOint') { if (S.oint.has(v)) S.oint.delete(v); else S.oint.add(v); }
     return drawTask();

@@ -120,6 +120,9 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
 - **Noite de cada bebê (item 65, no `main` pelo #97 em 13/11; SQL 025 rodado em 13/11):** cada família
   escolhe a noite de cada bebê e liga ou desliga "Acompanhar o sono". Falta publicar: no site, com o
   próximo deploy; no iPhone e no Android, só com a próxima compilação. Detalhes no item 65.
+- **Marcar tarefa volta ao Diário (item 87, 29/11):** na tela de uma tarefa programada, "Marcar agora", "Marcar"
+  (pomada) e a caixinha do horário gravam, mostram a confirmação, fecham a folha inteira e voltam ao Diário. A
+  tarefa avulsa já voltava. O "Salvar" dela agora também confirma (o texto gira e some e entra o check). Programar ou editar a rotina continua como antes. Sem mudança no banco.
 - **Tarefas e Pomada para assadura (08–09/11, PR `claude/tarefas-0811`):** o botão Cuidados vira
   **Tarefas** e abre a lista da rotina logo abaixo do título (sem nada programado, só a capivara dormindo, com
   "Programar tarefa" e "Anotar uma tarefa avulsa"). Programar começa escolhendo a tarefa (Banho de sol, Tummy
