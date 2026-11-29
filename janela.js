@@ -150,8 +150,8 @@ export function ownWindow(ws) {
 // "direto até a noite" de 3 meses em diante (a mediana do bebê, ou o meio da faixa da idade; null abaixo
 // de 3 meses). Os sonos entram com os despertares curtos juntados (mergeShort).
 export const NEED_DAYS = 5, MID_MONTHS = 3;
-export function babyWin(sleeps, rule, birth, now) {
-  const age = wakeRef(birth, now);
+export function babyWin(sleeps, rule, birth, now, ageAt = now) {
+  const age = wakeRef(birth, ageAt);
   if (!age) return { ref: null, own: false, days: 0, n: 0, valid: 0, nap: null, mid: null };
   sleeps = mergeShort(sleeps);
   const today = startOfDay(now), per = [];
@@ -165,9 +165,37 @@ export function babyWin(sleeps, rule, birth, now) {
   const use = late.length >= 5 ? late : naps;
   const nap = use.length ? Math.min(pct(use.map(([x, y]) => y - x), .5), HOUR) : null;
   const ref = days ? ownWindow(ws) : age;
-  const mid = monthsOld(birth, now) < MID_MONTHS ? null : days ? ref.med : (age[0] + age[1]) / 2;
+  const mid = monthsOld(birth, ageAt) < MID_MONTHS ? null : days ? ref.med : (age[0] + age[1]) / 2;
   return { ref, own: !!days, days, n: ws.length, valid, nap, mid };
 }
+/* ---------- a janela vale a semana inteira (item 119, aprovado em 29/11) ---------- */
+// Revista uma vez por semana, no dia da semana em que o bebê nasceu, só com os dias completos de antes. A
+// primeira janela do próprio bebê (ou a volta a ela, se na revisão passada era a da idade) entra no dia
+// seguinte ao 5º dia anotado, sem esperar a revisão, e fica pelo menos 7 dias: a conta daquele dia vale até a
+// segunda revisão depois da anterior. Nada é guardado: sai dos registros, igual em todos os celulares da
+// família. Corrigir um registro antigo refaz a conta. Perto da noite segue pela hora (nearNight).
+// A conta feita na virada para o dia d: os sonos já terminados e a idade em d.
+const winAt = (sleeps, rule, birth, d) => babyWin(sleeps.filter(s => s[1] <= d), rule, birth, addDays(d, -1), d);
+// O dia da última revisão até hoje.
+export function reviewDay(birth, now) {
+  const today = startOfDay(now);
+  return addDays(today, -((new Date(today).getDay() - new Date(birth + 'T00:00').getDay() + 7) % 7));
+}
+// Como o babyWin, mas parado na semana. valid (o contador do item 73) continua sendo o de agora.
+export function weekWin(sleeps, rule, birth, now) {
+  const live = babyWin(sleeps, rule, birth, now);
+  if (!birth) return live;
+  const today = startOfDay(now), last = reviewDay(birth, now), prev = addDays(last, -7);
+  let w = null;
+  if (!winAt(sleeps, rule, birth, prev).own) {
+    for (let d = addDays(prev, 1); d <= today && !w; d = addDays(d, 1)) {
+      const x = winAt(sleeps, rule, birth, d);
+      if (x.own) w = x;
+    }
+  }
+  return { ...(w || winAt(sleeps, rule, birth, last)), valid: live.valid };
+}
+
 // Perto da noite (A = hora do "Acordou", N = começo da noite daquele dia, nap = soneca típica, mid = o
 // centro do babyWin, now = a hora de agora; sem ela, vale a do "Acordou"). Duas entradas: 'direto' se dá para
 // ir até a noite dentro da janela (N − A ≤ até; de 3 meses em diante, até o maior entre o fim da janela e
@@ -225,15 +253,38 @@ export function novText(b, own) {
     + ' Para desligar, vá em Família > Sono.';
 }
 export const NOV_ASK = 'Avisar no celular quando a janela de sono estiver chegando?';
-export const swapTitle = b => 'A janela de sono ' + forms(b.sex).da + ' ' + b.name + ' mudou';
-export function swapText(b, ref) {
-  const f = forms(b.sex);
-  return 'Agora ela vem dos registros ' + f.dela + ': ' + fmtDur(ref[0]) + ' a ' + fmtDur(ref[1]) + ' ' + f.ac + '. Antes, era a referência para a idade.';
+
+/* ---------- o aviso de janela nova (item 119, textos aprovados em 29/11) ---------- */
+const range = r => fmtDur(r[0]) + ' a ' + fmtDur(r[1]);
+// O celular guarda por bebê só a última janela mostrada: { r: [de, até], own, ever }. Devolve
+// { show: 'primeira' | 'nova' | null, save }. Sem nada guardado, só guarda (não há "antes" para comparar).
+export function winChange(seen, w) {
+  const own = !!w.own, save = { r: [w.ref[0], w.ref[1]], own, ever: own || !!seen?.ever };
+  if (!seen) return { show: null, save };
+  if (own && !seen.ever) return { show: 'primeira', save };
+  return { show: seen.r && (seen.r[0] !== w.ref[0] || seen.r[1] !== w.ref[1]) ? 'nova' : null, save };
+}
+// O meio do popup. before: a faixa mostrada antes ([de, até]), só na janela recalculada.
+export function newWinHtml(kind, baby, ref, before) {
+  const f = forms(baby.sex), nm = esc(baby.name), first = kind === 'primeira';
+  const title = first ? `Parabéns, com os registros de sono ${f.da} ${nm}, agora o Soneca conseguiu calcular a janela de sono ${f.dela}.`
+    : `Nova janela de sono ${f.da} ${nm}`;
+  return `<div class="jwtop"><h3 id="jwT">${title}</h3><button class="tri" data-jw="i" aria-label="${WHEN_TITLE}">i</button></div>`
+    + (first ? '' : '<span class="jwlbl">Agora:</span>')
+    + `<div class="jwnum${first ? '' : ' after'}"><b>${range(ref)}</b><span>${f.ac}</span></div>`
+    + (!first && before ? `<p>Antes: ${range(before)}.</p>` : '')
+    + '<button class="save" data-jw="ok">Entendi</button>';
+}
+export const WHEN_TITLE = 'Quando a janela muda?';
+export function whenHtml(baby) {
+  const f = forms(baby.sex), a = f.art.toLowerCase() + esc(baby.name);
+  return `<p>A janela de sono é o tempo que ${a} costuma ficar ${f.ac} entre um sono e outro, durante o dia.</p>`
+    + '<p>O Soneca revê a janela uma vez por semana, com as sonecas anotadas nos últimos 7 dias.</p>';
 }
 
 /* ---------- o botão i da faixa (item 74, texto B aprovado palavra por palavra em 16/11) ---------- */
 // Prévia: https://claude.ai/artifact/CwMbW5wBXU16qahyEjvv8G. A folha que explica as regras da janela.
-// bw: o babyWin; baby: { name, sex }; months: a idade em meses (monthsOld). Devolve o HTML do meio da folha
+// bw: o weekWin; baby: { name, sex }; months: a idade em meses (monthsOld). Devolve o HTML do meio da folha
 // (o título e o "Entendi" ficam com o app.js). Na janela do próprio bebê, o quadro Hoje e "Como a conta é
 // feita"; ainda pela idade, o quadro com a referência e a fonte.
 export const INFO_TITLE = 'Como funciona a janela de sono';
@@ -247,7 +298,7 @@ export function infoHtml(bw, baby, months) {
       + `<li>Só conta o tempo ${f.ac} antes de uma soneca de dia. O tempo antes do sono da noite fica de fora.</li>`
       + `<li>Se ${a} acorda e volta a dormir em menos de 15 min, conta como o mesmo sono.</li>`
       + `<li>A janela fica em volta do tempo mais comum ${da}, com 45 min a 1h30 de largura, e nunca começa antes de 30 min ${f.ac}.</li>`
-      + `<li>A conta é refeita todo dia com os últimos 7 dias (ou 14, quando faltam registros). Por isso a janela acompanha ${a} crescendo.</li></ul>`;
+      + `<li>A janela é revista uma vez por semana, com os últimos 7 dias (ou 14, quando faltam registros). Por isso ela acompanha ${a} crescendo.</li></ul>`;
   } else {
     const n = Math.max(1, NEED_DAYS - bw.valid), idade = months === 1 ? '1 mês' : months + ' meses';
     h += `<div class="wtoday"><span class="wsub">Hoje</span><b>${faixa}</b><span class="wsm">Referência para ${idade}. `

@@ -195,6 +195,9 @@ Some com o bebê dormindo. Perto da noite, no lugar da faixa vai a frase de que 
 atrapalhar o sono da noite (só antes de a noite começar); dormindo perto da noite, a frase vai na faixa
 "Dormindo há". **Aviso da janela**: um por soneca no celular de quem pediu, 15 min antes do
 começo da faixa, só entre 6h e 18h. Só aparece com **Acompanhar o sono** ligado na família.
+**A janela vale a semana** (29/11, item 119): é revista no dia da semana em que o bebê nasceu; a primeira
+do próprio bebê entra no dia seguinte ao 5º dia anotado. **Aviso de janela nova**: popup quando ela muda,
+sem chave própria.
 _Evite_: hora de dormir, hora ideal, previsão, sono atrasado, passou do ponto
 
 **Noite do bebê** (13/11, item 65):

@@ -1522,6 +1522,15 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 .cbox.finfo h4{margin:12px 0 0;font-size:15px;font-weight:500;color:var(--link)}
 .cbox.finfo p{color:var(--ink);font-size:15px;line-height:1.45}
 .cbox.finfo .save{margin-top:8px}
+/* Aviso de janela nova (item 119): popup com a faixa grande na cor do sono */
+.cbox.jw{padding:20px 16px 16px;max-height:calc(100dvh - 48px);overflow-y:auto}
+.jwtop{display:flex;align-items:flex-start;gap:8px}.jwtop h3{flex:1;min-width:0}.jwtop .tri{margin:0}
+.jwlbl{margin-top:16px;text-align:center;font-size:15px;color:var(--muted)}
+.jwnum{flex:none;background:var(--sleep);color:var(--sleep-ink);border-radius:16px;min-height:68px;margin-top:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 16px}
+.jwnum.after{margin-top:0}
+.jwnum b{font-weight:500;font-size:30px;line-height:1.15;white-space:nowrap}.jwnum span{font-size:14px}
+.cbox.jw p{color:var(--ink);font-size:15px;line-height:1.45;text-align:center}
+.cbox.jw .save{margin-top:16px}
 .fnew .field{flex:1;min-width:0}
 .fq{gap:8px}
 .fq button{text-align:left;padding:0}

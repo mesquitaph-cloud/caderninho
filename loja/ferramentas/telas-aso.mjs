@@ -40,7 +40,7 @@ const run = async (s) => {
   const page = await ctx.newPage();
   page.on('pageerror', e => console.error('pageerror', s.name, e.message));
   await page.clock.setFixedTime(new Date(s.when || '2026-10-07T14:32:00-03:00'));
-  await page.addInitScript(() => { try { localStorage.setItem('cad-novidades', '1.0.4'); localStorage.setItem('cad-nov60-u-carol', '1'); localStorage.setItem('cad-troca60-b-1', '1'); } catch {} });
+  await page.addInitScript(() => { try { localStorage.setItem('cad-novidades', '1.0.4'); localStorage.setItem('cad-nov60-u-carol', '1'); } catch {} });
   await page.route('http://soneca.test/**', r => {
     let p = new URL(r.request().url()).pathname; if (p === '/') p = '/index.html';
     if (/^\/vendor\/supabase-js-/.test(p)) return r.fulfill({ contentType: 'text/javascript', body: FAKE });
