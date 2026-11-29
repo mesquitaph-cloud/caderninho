@@ -9,6 +9,25 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Remédios e tarefas: avisos, número no ícone e dose avulsa (29/11, itens 103, 115 e 113, falta publicar)
+
+- **Rodar `supabase/032_dose_avulsa.sql` antes de publicar.** Sem ele, a dose avulsa de remédio com nome digitado
+  não salva. Prévia v02 (seções v02b e v02c) aprovada pelo Patrick:
+  https://claude.ai/artifact/453mJZ8RsnMHVT5Gsb4A42
+- Ao salvar remédio ou tarefa com horário com o aviso desligado neste celular, o app pergunta se a pessoa quer a
+  notificação; o "Sim" liga só aquele aviso (e religa "Todas as notificações", se estiver desligada). Conta antiga
+  com a chave nunca mexida: a mesma pergunta, uma vez, ao abrir a lista.
+- Saiu o (i) de Remédios e de Tarefas: exceção, decidida pelo Patrick, à regra do (i) em toda função. Desligar é no
+  Perfil.
+- Número no ícone do app: doses e tarefas atrasadas de hoje, do bebê aberto. Começa ligado; no Perfil, "Número no
+  ícone". Plugin novo `@capawesome/capacitor-badge` (pede `npm install` e `cap sync`). Limites: com o app fechado, só
+  muda quando chega um aviso (não baixa se outra pessoa marcar, nem zera à meia-noite); no Android, só alguns
+  launchers mostram (o Pixel não).
+- **Testar no iPhone antes de publicar:** a documentação do plugin diz que zerar o número também limpa as
+  notificações da central. Nada disso foi testado em celular.
+- "Anotar dose avulsa", no pé da lista de Remédios: remédio cadastrado ou nome digitado, sem marcar nem gastar dose
+  programada. O aviso de dose recente só existe no "Quando precisar" com intervalo.
+
 ## Remédios e tarefas: telas novas (27/11, item 113, no código, falta publicar)
 
 - Remédio e tarefa com a mesma estrutura (lista, tela do item, formulário), linha fina no Diário e contador das
@@ -17,7 +36,6 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - Tarefa ganhou "Quando precisar": **rodar `supabase/031_tarefa_quando_precisar.sql` antes de publicar.** No app
   antigo, essa tarefa aparece como "na troca de fralda" até o celular atualizar.
 - Nos remédios e nas tarefas, o botão de registrar na hora é "Marcar agora".
-- Falta (prévia 2): avisos ligados e o número no ícone do app.
 
 ## Aba Família: um assunto, um lugar (27/11, itens 102 e 31, no código, falta publicar)
 

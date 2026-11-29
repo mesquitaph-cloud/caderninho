@@ -1,7 +1,7 @@
 import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
-         sleepIntervals, label, detail, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
+         sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal } from './util.js';
 import { weekHtml, dayLine, zoomHead, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
@@ -788,9 +788,10 @@ async function loadMeds() {
   const b = st.baby;
   if (!b) { st.meds = []; st.routines = []; return; }
   const [{ data, error }] = await Promise.all([
-    sb.from('medicines').select('*').eq('baby_id', b.id).is('stopped_at', null).order('created_at'), loadRoutines()]);
+    sb.from('medicines').select('*').eq('baby_id', b.id).order('created_at'), loadRoutines()]);
   if (error) return toast('Não foi possível carregar os remédios.');
-  if (st.baby?.id === b.id) st.meds = data;
+  data.forEach(m => MED_SCHED.set(m.id, m.schedule));
+  if (st.baby?.id === b.id) st.meds = data.filter(m => !m.stopped_at);
 }
 // Tarefas programadas (023). Sem aviso de erro: antes do 023 a tabela não existe, e o resto funciona.
 async function loadRoutines() {
@@ -839,6 +840,7 @@ function subscribe(fid) {
     })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'medicines', filter: 'family_id=eq.' + fid }, p => {
       const m = p.new; if (!m?.id || !st.baby || m.baby_id !== st.baby.id) return;
+      MED_SCHED.set(m.id, m.schedule);
       st.meds = st.meds.filter(x => x.id !== m.id);
       if (!m.stopped_at) st.meds = [...st.meds, m].sort((a, b) => a.created_at < b.created_at ? -1 : 1);
       refresh();
@@ -888,7 +890,7 @@ function render() {
   document.querySelectorAll('#tabbar [data-tab]').forEach(x => x.dataset.tab === st.tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   if (st.tab === 'family') drawFamilyPane(); else if (st.tab === 'profile') drawProfilePane();
   else if (st.tab === 'trends') drawTrendsPane();
-  renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); winSyncLater(); dockSize(); winMsgs();
+  renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); badgeLater(); winSyncLater(); dockSize(); winMsgs();
 }
 // Trocar de aba: começa do alto. Tocar na aba aberta volta para o alto dela. "anchor" leva até uma seção.
 function goTab(t, anchor) {
@@ -2017,10 +2019,10 @@ const stopConfirm = (btn, conf) => { conf?.cancel(); busy(btn, false); };
 // Caixa de confirmação para apagar (e sair, remover): o primeiro toque abre a caixa, só o botão de
 // dentro age. Cancelar, Esc ou um toque fora fecham sem fazer nada.
 let askYes = null;
-function askConfirm(title, text, yes, onYes, cls = 'go-del') {
+function askConfirm(title, text, yes, onYes, cls = 'go-del', no = 'Cancelar') {
   askYes = onYes;
-  $('ask').innerHTML = `<div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="askT" aria-describedby="askP"><h3 id="askT">${esc(title)}</h3><p id="askP">${esc(text)}</p>
-    <div class="row2"><button class="ghost" data-ask="no">Cancelar</button><button class="${cls}" data-ask="yes">${esc(yes)}</button></div></div>`;
+  $('ask').innerHTML = `<div class="cbox" role="alertdialog" aria-modal="true" aria-labelledby="askT"${text ? ' aria-describedby="askP"' : ''}><h3 id="askT">${esc(title)}</h3>${text ? `<p id="askP">${esc(text)}</p>` : ''}
+    <div class="row2"><button class="ghost" data-ask="no">${esc(no)}</button><button class="${cls}" data-ask="yes">${esc(yes)}</button></div></div>`;
   $('ask').hidden = false; $('ask').querySelector('[data-ask="no"]').focus();
 }
 function closeAsk() { $('ask').hidden = true; $('ask').innerHTML = ''; askYes = null; }
@@ -2825,9 +2827,8 @@ function medSub() {
 
 /* ---------- Remédio e tarefa: a mesma estrutura (item 113): lista → tela do item → formulário ---------- */
 const fromList = from => from === 'meds' || from === 'tasks';
-function rHead(title, sub, { back, info, edit, trash } = {}) {
+function rHead(title, sub, { back, edit, trash } = {}) {
   return `<div class="grab"></div><div class="shead rhead">${back ? `<button class="rbk" data-act="${back}" aria-label="Voltar">${BACK}</button>` : ''}<h3>${esc(title)}${sub ? `<span class="ps">${esc(sub)}</span>` : ''}</h3><div class="rt">`
-    + (info ? '<button class="tr ib" data-act="rInfo" aria-label="Como funciona">i</button>' : '')
     + (edit ? `<button class="tr" data-act="${edit}" aria-label="Editar">${ICON.edit}</button>` : '')
     + (trash ? `<button class="tr" data-act="${trash}" aria-label="Tirar da rotina">${TRASH}</button>` : '')
     + '<button class="x" data-act="close" aria-label="Fechar">×</button></div></div>';
@@ -2846,18 +2847,6 @@ const rNext = (slots, k) => {
   const n = slots.find(x => !x.e);
   return n ? `<span class="tp${n.due <= Date.now() ? ' lt ' + k : ''}">${n.hh || n.hhmm}</span>` : `<span class="tp" aria-label="feito hoje">${CHECK}</span>`;
 };
-// O (i): o que era cartão colorido, aviso longo e interruptor no alto da lista.
-function routineInfo(k) {
-  const med = k === 'med', on = med ? alertOn() : taskAlertOn();
-  const item = (t, p) => `<h4>${t}</h4><p>${p}</p>`;
-  askYes = () => med ? setMedAlert(!alertOn()) : setTaskAlert(!taskAlertOn());
-  $('ask').innerHTML = `<div class="cbox finfo" role="dialog" aria-modal="true" aria-labelledby="fiT"><h3 id="fiT">${med ? 'Remédios' : 'Tarefas'}</h3>`
-    + (med ? item('No Diário', 'A dose aparece uma hora antes. Quem der marca, e a família toda vê.') + item('Receita', 'O Soneca só lembra o que vocês programarem. Não sugere remédio, dose nem horário.')
-           : item('No Diário', 'A tarefa aparece na hora marcada. Quem fizer marca, e a família toda vê.') + item('Sem cobrança', 'O Soneca não cobra o que ficou para depois.'))
-    + (medNotif ? `<button class="li tg fisw" role="switch" aria-checked="${on}" data-ask="yes"><span>Avisar no celular na hora</span><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button>` : '')
-    + '<button class="save" data-ask="no">Entendi</button></div>';
-  $('ask').hidden = false;
-}
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pastRows = list => list.length ? `<div class="rg2"><div class="lbl">Últimos dias</div><div class="hist2">${list.map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}</div></div>` : '';
 
@@ -2866,12 +2855,12 @@ const activeMeds = () => st.meds.filter(m => medEnd(m) > startOfDay(Date.now()))
 // Até dois horários, eles; com mais, quantas vezes (a linha não quebra em 360 px).
 const medSched = m => m.schedule === 'prn' ? 'quando precisar' : medTimes(m).length > 2 ? medTimes(m).length + ' vezes por dia' : medTimes(m).join(', ');
 const medUntil = m => m.days ? 'até ' + shortDate(localDate(medEnd(m) - DAY / 2)) : '';
-function medsSheet() { S = { mode: 'meds' }; drawMeds(); }
+function medsSheet() { S = { mode: 'meds' }; drawMeds(); if (activeMeds().some(m => m.schedule !== 'prn')) askAlerts('med'); }
 function drawMeds() {
   const meds = activeMeds(), today = todayDoses();
   const body = meds.length ? `<div class="tlist">${meds.map(m => rRow('mOpen', m.id, 'med', m.name, [m.amount, medSched(m)].filter(Boolean).join(' · '), rNext(today.filter(d => d.m.id === m.id), 'med'))).join('')}</div>`
     : '<p class="dim tvazio">Nenhum remédio programado.</p>';
-  rPanel(rHead('Remédios', 'de ' + st.baby.name, { info: 1 }), body, '<button class="save" data-act="newMed">Programar remédio</button>');
+  rPanel(rHead('Remédios', 'de ' + st.baby.name), body, '<button class="save" data-act="newMed">Programar remédio</button><button class="rlink" data-act="looseMed">Anotar dose avulsa</button>');
 }
 // A tela de um remédio: Hoje, últimos dias e o lápis para editar.
 function medItem(id, from) { S = { mode: 'med', id, from }; drawMed(); }
@@ -2886,7 +2875,13 @@ function drawMed() {
       + (next ? `<p class="dim rnone">Pode dar de novo a partir das ${hm(next)}.</p>` : '') + '</div>';
     if (S.prnAsk) body += `<p class="soft">A última foi há ${dur(Date.now() - last.t)}.</p>`;
     foot = rSave('med', S.prnAsk ? 'Marcar mesmo assim' : 'Marcar agora', 'prnNow');
-  } else body = `<div class="rg2"><div class="lbl">Hoje</div><div class="doses">${todayDoses().filter(d => d.m.id === m.id).map(d => doseRow(d, { all: true, inItem: true })).join('') || '<p class="dim rnone">Nenhuma dose hoje.</p>'}</div></div>`;
+  } else {
+    // As doses avulsas de hoje vão embaixo das programadas.
+    const slots = todayDoses().filter(d => d.m.id === m.id).map(d => doseRow(d, { all: true, inItem: true })).join('');
+    const loose = mine.filter(e => e.t >= t0 && !e.dose_at).reverse();
+    body = `<div class="rg2"><div class="lbl">Hoje</div><div class="doses">${slots || (loose.length ? '' : '<p class="dim rnone">Nenhuma dose hoje.</p>')}</div>`
+      + (loose.length ? `<div class="hist2">${loose.map(e => `<div><span>${hm(e.t)} · dose avulsa</span><span>por ${esc(whoGave(e))}</span></div>`).join('')}</div>` : '') + '</div>';
+  }
   body += pastRows(mine.filter(e => e.t < t0 && e.t >= addDays(t0, -7)).slice(-5).reverse().map(e => [cap1(whenText(e.t)), (e.skipped ? 'pulada por ' : 'por ') + whoGave(e)]));
   rPanel(rHead(m.name, [m.amount, prn ? 'quando precisar' : 'todo dia', medUntil(m)].filter(Boolean).join(' · '), { back: fromList(S.from) ? 'toMeds' : '', edit: 'editMed' }), body, foot);
 }
@@ -2955,6 +2950,52 @@ function drawDose() {
 }
 const leaveDose = () => S.back === 'meds' ? medsSheet() : S.back === 'med' ? medItem(S.mid, S.from) : closeSheet();
 
+/* Dose avulsa: um remédio dado fora do programado. Vai sem dose_at, então não marca nem gasta nenhuma dose.
+   Com nome digitado, vai também sem medicine_id (precisa do supabase/032). */
+function looseSheet() {
+  S = { mode: 'loose', k: 'med', pick: activeMeds().length ? null : 'other', name: '', amount: '',
+        base: startOfDay(Date.now()), time: hm(Date.now()), by: null, openT: false, err: '' };
+  drawLoose();
+}
+const looseMed = () => activeMeds().find(m => m.id === S.pick) || null;
+function drawLoose() {
+  const meds = activeMeds(), last = S.prnAsk && lastGiven(looseMed());
+  let h = '';
+  if (meds.length) h += `<div class="g2 k-med rq" style="background:none">${meds.map(m => opt(esc(m.name), S.pick === m.id, 'lPick', esc(m.id), 1)).join('')}${opt('Outro', S.pick === 'other', 'lPick', 'other', 1)}</div>`;
+  if (S.pick) h += `<div class="g2">${S.pick === 'other' ? `<input class="field rf span2" id="mName" maxlength="40" placeholder="Nome do remédio" aria-label="Nome do remédio" value="${esc(S.name)}">` : ''}`
+    + `<input class="field rf span2" id="mAmount" maxlength="30" placeholder="Quanto, ex.: 2 gotas" aria-label="Quanto (opcional)" value="${esc(S.amount)}"></div>`;
+  const tc = timeCells(' tbig span2', 'med');
+  h += `<div class="g2">${tc.cell}<div class="g2 g3 span2">${[5, 10, 30].map(v => `<button class="cell qk" data-act="back" data-val="${v}">−${v} min</button>`).join('')}</div></div>`;
+  if (st.members.length > 1) h += whoRows('med').replace('Quem fez', 'Quem deu');
+  // O aviso fica no pé, junto do botão: no meio da folha ele ficaria escondido embaixo.
+  rPanel(rHead('Dose avulsa', 'de ' + st.baby.name, { back: 'toMeds' }), h, (last ? `<p class="soft">A última foi há ${dur(Date.now() - last.t)}.</p>` : '') + rSave('med', last ? 'Marcar mesmo assim' : 'Salvar', 'looseSave'), tc.rest);
+  fitWho();
+}
+async function saveLoose(btn) {
+  const m = looseMed(), name = m ? m.name : S.name.trim();
+  if (!name) { S.pick = 'other'; S.err = 'Escreva o nome do remédio.'; return drawLoose(); }
+  // Remédio "Quando precisar" com intervalo e dose recente: o mesmo aviso da tela dele.
+  if (m?.schedule === 'prn' && prnNext(m) && !S.prnAsk) { S.prnAsk = true; return drawLoose(); }
+  const s0 = S, conf = startConfirm(btn), t = computeT();
+  const row = await addEntry({ kind: 'med', t, medicine_id: m?.id ?? null, med_name: name, med_amount: S.amount.trim() || null, ...(S.by ? { done_by: S.by } : {}) });
+  if (!row) return stopConfirm(btn, conf);
+  buzz();
+  await conf?.done;
+  if (S === s0) medsSheet();
+  toast('Dose de ' + name + ' marcada às ' + hm(t), async () => { if (await deleteEntry(row.id)) redrawMeds(); });
+}
+function looseAction(a, v, btn) {
+  if (a === 'looseSave') return saveLoose(btn);
+  if (a === 'lPick') { S.pick = v; S.amount = looseMed()?.amount || ''; S.prnAsk = false; }
+  else if (a === 'back') { const t = computeT() - (+v) * MIN; S.base = startOfDay(t); S.time = hm(t); }
+  else if (a === 'by') S.by = S.by === v ? null : v;
+  else if (a === 'openT') { S.openT = true; S.tsnap = { time: S.time, base: S.base, dateSet: S.dateSet }; S.dm = 'h'; }
+  else if (a === 'tok') S.openT = false;
+  else if (a === 'tcancel') { Object.assign(S, S.tsnap || {}); S.openT = false; }
+  else if (a === 'dm') S.dm = v;
+  S.err = ''; drawLoose();
+}
+
 /* Formulário (remédio e tarefa): grade de 2 colunas, horário grande que abre o relógio em janela, Salvar fixo. */
 function formTimes() {
   const cells = S.times.map((t, i) => `<div class="span2 rtime"><button class="cell tm tbig" data-act="openTime" data-val="${i}" aria-haspopup="dialog" aria-label="Horário ${i + 1}: ${t}. Mudar"><span class="v">${t}</span><span class="pen" aria-hidden="true">${ICON.edit}</span></button>${S.times.length > 1 ? `<button class="rmx" data-act="rmTime" data-val="${i}" aria-label="Tirar o horário ${t}">×</button>` : ''}</div>`).join('');
@@ -2996,7 +3037,7 @@ function drawMedForm() {
     h += `<div class="g2 k-med" style="background:none">${opt('Sem data final', S.dur === 'none', 'dur', 'none', 1)}${opt('Alguns dias', S.dur === 'days', 'dur', 'days', 1)}`
       + (S.dur === 'days' ? stepCell('days', S.days, (S.days === 1 ? 'dia' : 'dias') + ', até ' + shortDate(localDate(addDays(S.start, S.days - 1))), 'Menos um dia', 'Mais um dia') : '') + '</div>';
   } else h += `<div class="g2 k-med" style="background:none"><div class="lbl span2">Intervalo mínimo</div>${stepCell('gapstep', S.every ? S.every + ' h' : 'Nenhum', '', 'Menos horas', 'Mais horas')}</div>`;
-  rPanel(rHead(S.edit ? 'Editar remédio' : 'Programar remédio', '', { info: 1, trash: S.edit ? 'stopMed' : '' }), h, rSave('med', 'Salvar', 'saveMed'), clockWin('med'));
+  rPanel(rHead(S.edit ? 'Editar remédio' : 'Programar remédio', '', { trash: S.edit ? 'stopMed' : '' }), h, rSave('med', 'Salvar', 'saveMed'), clockWin('med'));
 }
 async function saveMed(btn) {
   const name = S.name.trim(), amount = S.amount.trim();
@@ -3011,13 +3052,13 @@ async function saveMed(btn) {
                    : sb.from('medicines').insert({ family_id: st.family.id, baby_id: st.baby.id, start_date: localDate(Date.now()), ...row });
   const { data, error } = await q.select().single();
   if (error) { stopConfirm(btn, conf); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawMedForm(); }
+  MED_SCHED.set(data.id, data.schedule);
   st.meds = [...st.meds.filter(x => x.id !== data.id), data].sort((a, b) => a.created_at < b.created_at ? -1 : 1);
   avFam.remedio = true;
   await conf?.done;
   if (S === s0) leaveMedForm(back, isNew ? null : data.id);
   toast('Salvo');
-  // Quem programa o primeiro remédio de horário fica com o aviso ligado neste celular.
-  if (medNotif && isNew && row.schedule !== 'prn' && lsGet(alertKey(st.baby.id)) == null) setMedAlert(true);
+  if (row.schedule !== 'prn') askAlerts('med', true);
 }
 // Parar não apaga: o remédio some da lista e das doses, e os registros continuam na linha do tempo.
 async function stopMed(btn) {
@@ -3038,6 +3079,23 @@ const medNotif = NATIVE ? window.Capacitor.registerPlugin('LocalNotifications') 
 const ALERT_DAYS = 3, ALERT_MAX = 48;   // o iPhone guarda no máximo 64 avisos agendados por app
 const alertKey = id => 'cad-medalert-' + id;
 const alertOn = () => !!st.baby && lsGet(alertKey(st.baby.id)) === '1';
+// A pergunta do aviso (item 103), uma para cada tipo: ao salvar um remédio ou tarefa com horário com o aviso
+// desligado neste celular; e, uma vez, ao abrir a lista com a chave nunca mexida. "Sim" liga só aquele aviso.
+const ALERT_ASK = { med: 'Quer receber uma notificação para lembrar do remédio?', care: 'Quer receber uma notificação para lembrar da tarefa?', yes: 'Sim', no: 'Agora não' };
+async function askAlerts(k, saved) {
+  if (!medNotif || !st.baby) return;
+  const med = k === 'med', key = (med ? alertKey : taskAlertKey)(st.baby.id);
+  if (saved ? allOn() && lsGet(key) === '1' && await notifGranted() : !allOn() || lsGet(key) != null) return;
+  if (lsGet(key) == null) lsSet(key, '0');   // mostrada uma vez, não volta ao abrir a lista
+  askConfirm(ALERT_ASK[k], '', ALERT_ASK.yes, async () => {
+    if (!(await notifPerm()).ok) return toast(NOTIF_DENIED);
+    // Com "Todas as notificações" desligado, o Sim religa: cada aviso volta como estava.
+    if (!allOn()) { lsSet(NOTIF_ALL, null); winSync(); medAlertsSync(); taskAlertsSync(); remSync(Date.now()); }
+    await (med ? setMedAlert : setTaskAlert)(true);
+    badgeSync();
+    if (st.tab === 'profile') drawProfilePane();
+  }, 'save', ALERT_ASK.no);
+}
 // Número do aviso: sai da dose e do texto, então mudar o nome ou o horário troca o aviso.
 const alertId = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) || 1; };
 let alertTimer = 0;
@@ -3046,11 +3104,12 @@ async function medAlertsSync() {
   const b = st.baby; if (!medNotif || !b) return;
   try {
     const now = Date.now(), ok = alertOn() && allOn() && await notifGranted();
-    const want = (ok ? dosesFrom(now + 5000, now + ALERT_DAYS * DAY).filter(d => !d.e).slice(0, ALERT_MAX) : []).map(d => alertFor(d, b));
+    const want = (ok ? dosesFrom(now + 5000, now + ALERT_DAYS * DAY).filter(d => !d.e).slice(0, ALERT_MAX) : []).map(d => withBadge(alertFor(d, b)));
     if (ANDROID && want.length) await medNotif.createChannel({ id: 'remedio', name: 'Hora do remédio', importance: 4, visibility: 1, vibration: true });
     const { notifications: old } = await medNotif.getPending();
     const mine = old.filter(n => n.extra?.baby === b.id && n.extra?.dose), keep = new Set(want.map(n => n.id)), have = new Set(mine.map(n => +n.id));
-    const drop = mine.filter(n => !keep.has(+n.id)), add = want.filter(n => !have.has(n.id));
+    const redo = changedBadge(mine, want);
+    const drop = mine.filter(n => !keep.has(+n.id) || redo.has(+n.id)), add = want.filter(n => !have.has(n.id) || redo.has(n.id));
     if (drop.length) await medNotif.cancel({ notifications: drop.map(n => ({ id: +n.id })) });
     if (add.length) await medNotif.schedule({ notifications: add });
     // Item 45: a dose marcada (dada ou pulada), aqui ou por outra pessoa, tira da central de notificações
@@ -3079,6 +3138,45 @@ async function setMedAlert(on) {
   redrawMeds();
   medAlertsSync();
 }
+/* Número no ícone do app (item 115): a mesma conta do contador (item 113), do bebê aberto. Sem servidor: cada aviso
+   agendado leva o número daquele horário (campo badge) e, com o app aberto, o Badge baixa ao marcar. No iPhone,
+   o Badge.set pede a permissão de avisos sozinho: por isso só é chamado com a permissão já dada. */
+const appBadge = NATIVE ? window.Capacitor.registerPlugin('Badge') : null;
+const BADGE_KEY = 'cad-numero';   // ausente = ligado
+const badgeOn = () => lsGet(BADGE_KEY) !== '0';
+// Quantas estarão atrasadas no horário t, com o que está marcado agora.
+function lateAt(t) {
+  const d0 = startOfDay(t);
+  return dosesFrom(d0, t + 1).filter(d => !d.e).length + taskSlotsFrom(d0, t + 1).filter(x => !x.e && !isOff(x.id)).length;
+}
+function withBadge(n) {
+  if (!badgeOn()) return n;
+  const count = lateAt(+n.schedule.at);
+  return { ...n, badge: count, extra: { ...n.extra, n: count } };
+}
+// Os avisos já agendados com outro número são agendados de novo.
+function changedBadge(old, want) {
+  const m = new Map(want.map(n => [n.id, n.extra.n]));
+  return new Set(old.filter(n => m.has(+n.id) && m.get(+n.id) !== n.extra?.n).map(n => +n.id));
+}
+// Só chama o Badge quando o número muda (no iPhone, pôr 0 pode limpar os avisos da central) ou ao voltar ao app.
+let badgeTimer = 0, badgeLast = null;
+const badgeLater = () => { if (appBadge) { clearTimeout(badgeTimer); badgeTimer = setTimeout(badgeSync, 600); } };
+async function badgeSync() {
+  if (!appBadge || !st.baby) return;
+  try {
+    if (!(await notifGranted())) return;
+    const count = badgeOn() && allOn() ? lateMeds() + lateTasks() : 0;
+    if (count === badgeLast) return;
+    await appBadge.set({ count }); badgeLast = count;
+  } catch {}
+}
+async function setBadge(on) {
+  if (on && !(await notifPerm()).ok) return toast(NOTIF_DENIED);
+  lsSet(BADGE_KEY, on ? null : '0');
+  badgeSync(); medAlertsSync(); taskAlertsSync();
+}
+
 // Tocar no aviso abre a dose. Com o app ainda abrindo, espera a família carregar.
 let alertTap = null;
 medNotif?.addListener('localNotificationActionPerformed', a => {
@@ -3104,10 +3202,11 @@ function medInput(el) {
   if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
 }
 async function medAction(a, v, btn) {
-  if (a === 'rInfo') return routineInfo('med');
   if (a === 'toMeds') return medsSheet();
+  if (S.mode === 'loose') return looseAction(a, v, btn);
   if (S.mode === 'meds') {
     if (a === 'newMed') return medForm(null);
+    if (a === 'looseMed') return looseSheet();
     if (a === 'mOpen') return medItem(v, 'meds');
     return;
   }
@@ -3246,7 +3345,7 @@ async function doTask(r, ointments) {
 const redrawTasks = () => { if (S?.mode === 'tasks') drawTasks(); else if (S?.mode === 'task') drawTask(); };
 
 // A lista de tarefas: a mesma da de remédios.
-function tasksSheet() { S = { mode: 'tasks' }; drawTasks(); }
+function tasksSheet() { S = { mode: 'tasks' }; drawTasks(); if (st.routines.some(r => r.schedule === 'fixed')) askAlerts('care'); }
 const taskWhen = r => r.schedule === 'fixed' ? 'todo dia' : r.schedule === 'count' ? (r.per_day === 1 ? '1 vez por dia' : r.per_day + ' vezes por dia') : r.schedule === 'need' ? 'quando precisar' : 'na troca de fralda';
 function taskRow(r) {
   const slots = taskSlots(r), done = slots.filter(x => x.e).length;
@@ -3257,7 +3356,7 @@ const taskAlertKey = id => 'cad-tarefaalert-' + id;
 const taskAlertOn = () => !!st.baby && lsGet(taskAlertKey(st.baby.id)) === '1';
 function drawTasks() {
   const body = st.routines.length ? `<div class="tlist">${st.routines.map(taskRow).join('')}</div>` : `<div class="lake">${CAPI.replace(' class="capi"', '')}</div>`;
-  rPanel(rHead('Tarefas', 'de ' + st.baby.name, { info: 1 }), body, '<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
+  rPanel(rHead('Tarefas', 'de ' + st.baby.name), body, '<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
 }
 // Programar: primeiro escolhe qual tarefa. As que já estão na rotina não aparecem (a outra tarefa pode ter várias).
 function pickSheet() {
@@ -3320,7 +3419,7 @@ function drawTaskForm() {
                                       : (S.items.length < 12 ? '<button class="ghost" data-act="tNewItem">+ Nova pomada</button>' : '')) + '</div>';
   }
   const sub = k === 'care' ? (S.r ? S.r.name : '') : TASK_NAME[k];
-  rPanel(rHead(S.r ? 'Editar tarefa' : 'Programar tarefa', sub, { info: 1, trash: S.r ? 'tStop' : '' }), h, rSave('care', 'Salvar', 'tSave'), clockWin('care'));
+  rPanel(rHead(S.r ? 'Editar tarefa' : 'Programar tarefa', sub, { trash: S.r ? 'tStop' : '' }), h, rSave('care', 'Salvar', 'tSave'), clockWin('care'));
 }
 async function saveTask(btn) {
   const k = S.kind, name = S.name.trim();
@@ -3343,10 +3442,11 @@ async function saveTask(btn) {
   await conf?.done;
   if (S !== s0) { toast('Salvo'); return taskAlertsLater(); }
   // Veio da Fralda: volta para a mesma troca, com as pomadas novas já marcadas.
-  if (ret) { S = ret; for (const n of added) S.oint.add(n); drawEntry(); toast('Salvo'); return taskAlertsLater(); }
+  if (ret) { S = ret; for (const n of added) S.oint.add(n); drawEntry(); toast('Salvo'); if (sched === 'fixed') askAlerts('care', true); return taskAlertsLater(); }
   if (from === 'pane') closeSheet(); else if (r0) taskScreen(data, from); else tasksSheet();
   toast('Salvo');
   taskAlertsLater();
+  if (sched === 'fixed') askAlerts('care', true);
 }
 // Tirar da rotina não apaga: a tarefa some da lista e do alto, e os registros continuam na linha do tempo.
 async function stopTask(btn) {
@@ -3365,7 +3465,6 @@ function taskInput(el) {
   if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
 }
 async function taskAction(a, v, btn) {
-  if (a === 'rInfo') return routineInfo('care');
   if (a === 'toTasks') return tasksSheet();
   if (S.mode === 'tasks') {
     if (a === 'tNew') return pickSheet();
@@ -3421,11 +3520,12 @@ async function taskAlertsSync() {
   const b = st.baby; if (!medNotif || !b) return;
   try {
     const now = Date.now(), ok = taskAlertOn() && allOn() && await notifGranted();
-    const want = (ok ? taskSlotsFrom(now + 5000, now + ALERT_DAYS * DAY).filter(x => !x.e && !isOff(x.id)).slice(0, TASK_ALERT_MAX) : []).map(x => taskAlertFor(x.r, x, b));
+    const want = (ok ? taskSlotsFrom(now + 5000, now + ALERT_DAYS * DAY).filter(x => !x.e && !isOff(x.id)).slice(0, TASK_ALERT_MAX) : []).map(x => withBadge(taskAlertFor(x.r, x, b)));
     if (ANDROID && want.length) await medNotif.createChannel({ id: 'tarefa', name: 'Hora da tarefa', importance: 4, visibility: 1, vibration: true });
     const { notifications: old } = await medNotif.getPending();
     const mine = old.filter(n => n.extra?.baby === b.id && n.extra?.task), keep = new Set(want.map(n => n.id)), have = new Set(mine.map(n => +n.id));
-    const drop = mine.filter(n => !keep.has(+n.id)), add = want.filter(n => !have.has(n.id));
+    const redo = changedBadge(mine, want);
+    const drop = mine.filter(n => !keep.has(+n.id) || redo.has(+n.id)), add = want.filter(n => !have.has(n.id) || redo.has(n.id));
     if (drop.length) await medNotif.cancel({ notifications: drop.map(n => ({ id: +n.id })) });
     if (add.length) await medNotif.schedule({ notifications: add });
     // A tarefa marcada tira da central de notificações o aviso que já tocou, como a dose.
@@ -4114,6 +4214,7 @@ function notifBlock() {
     + row('nAll', all, 'Todas as notificações', 'Só neste celular. Os outros membros não mudam.')
     + row('nWin', winOn(), 'Janela de sono') + row('nMed', medAny(), 'Remédios') + row('nTask', taskAny(), 'Tarefas')
     + row('nRem', rem, 'Me lembrar de registrar', esc(remSub))
+    + row('nBadge', badgeOn(), 'Número no ícone')
     + '<p class="dim">Ao ligar de novo, cada aviso volta como estava.</p></div>';
 }
 // Se o iPhone ou o Android bloquear as notificações do Soneca, o toque leva aos ajustes do celular (item 63).
@@ -4150,6 +4251,7 @@ async function setAllNotif(on) {
   if (on && !(await notifPerm()).ok) return notifBlocked();
   lsSet(NOTIF_ALL, on ? null : '0');
   drawProfilePane();
+  badgeSync();
   if (!on) return cancelAllNotif();
   winSync(); medAlertsSync(); taskAlertsSync(); remSync(Date.now());
 }
@@ -4368,9 +4470,13 @@ async function paneAction(a, v, btn) {
   if (a === 'feedback') return feedbackSheet();
   if (a === 'nAll') return setAllNotif(!allOn());
   if (['nWin', 'nMed', 'nTask', 'nRem'].includes(a)) return notifSwitch(a);
+  if (a === 'nBadge') {
+    if (!badgeOn() && !(await notifPerm()).ok) return notifBlocked();
+    await setBadge(!badgeOn()); return drawProfilePane();
+  }
   if (a === 'reminder') return setReminder(!remOn());
   // Fora da conta, nenhum lembrete com o nome do bebê.
-  if (a === 'logout') { await remCancel().catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
+  if (a === 'logout') { await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
   if (a === 'delAccount') return accountSheet();
 }
 
@@ -4389,7 +4495,7 @@ $('sheetIn').addEventListener('input', e => {
     if (FB.err) { FB.err = ''; $('fbErr')?.remove(); }
     return;
   }
-  if (S?.mode === 'medform' || S?.mode === 'dose') return medInput(e.target);
+  if (S?.mode === 'medform' || S?.mode === 'dose' || S?.mode === 'loose') return medInput(e.target);
   if (S?.mode === 'taskform') return taskInput(e.target);
   if (S?.mode === 'weight' || S?.mode === 'milestone') return logInput(e.target);
   if (S?.mode === 'question') return questionInput(e.target);
@@ -4421,7 +4527,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (S.mode === 'night') return nightAction(a, b);
   if (S.mode === 'nov60') return novAction(a);
   if (S.mode === 'cal') return calAction(a, v);
-  if (S.mode === 'meds' || S.mode === 'med' || S.mode === 'medform' || S.mode === 'dose') return medAction(a, v, b);
+  if (S.mode === 'meds' || S.mode === 'med' || S.mode === 'medform' || S.mode === 'dose' || S.mode === 'loose') return medAction(a, v, b);
   if (S.mode === 'tasks' || S.mode === 'taskpick' || S.mode === 'task' || S.mode === 'taskform') return taskAction(a, v, b);
   if (S.mode === 'milestones') return milestonesAction(a, v);
   if (S.mode === 'duv') { if (a === 'duvAdd') return duvAdd(); if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'duv'); return; }
@@ -4691,7 +4797,7 @@ $('rpPrint').onclick = printReport;
 const RELOAD_AFTER = MIN;
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; return; }
   logOpen();
   ftSync();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();
@@ -4706,7 +4812,7 @@ natal(); setInterval(natal, 30000); document.addEventListener('visibilitychange'
 
 // A cada 30 segundos, a tela Hoje atualiza o "há quanto tempo" e as doses. As outras abas não: redesenhar
 // outra aba no meio de um arrasto no gráfico de peso cortava o gesto.
-setInterval(() => { if (st.tab === 'home') refresh(); }, 30000);
+setInterval(() => { if (st.tab === 'home') refresh(); badgeLater(); }, 30000);
 
 // Puxar para atualizar (Patrick, 07/11): no alto da aba Hoje, puxar para baixo e soltar depois de 80 px.
 // A tela desce com o dedo e, enquanto busca, fica 76 px abaixo; no vão, a capivara (só as bordas) se
@@ -4758,4 +4864,4 @@ boot().catch(() => { show('scrLogin'); err('errEmail', 'Não foi possível abrir
 // iPhone ou iPad (o iPad se apresenta como Mac): vai junto das sugestões.
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-document.addEventListener('change', e => { if (e.target.id !== 'dayNative' || !e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); S.base = new Date(y, m - 1, d).getTime(); S.dateSet = true; drawEntry(); });
+document.addEventListener('change', e => { if (e.target.id !== 'dayNative' || !e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); S.base = new Date(y, m - 1, d).getTime(); S.dateSet = true; if (S.mode === 'loose') drawLoose(); else if (S.mode === 'dose') drawDose(); else drawEntry(); });

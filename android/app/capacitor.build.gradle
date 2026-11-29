@@ -14,6 +14,7 @@ dependencies {
     implementation project(':capacitor-haptics')
     implementation project(':capacitor-local-notifications')
     implementation project(':capawesome-capacitor-app-review')
+    implementation project(':capawesome-capacitor-badge')
     implementation project(':capgo-capacitor-printer')
     implementation project(':capgo-capacitor-social-login')
 

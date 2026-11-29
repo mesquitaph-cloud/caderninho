@@ -1525,7 +1525,6 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 .sheet.sfix .shead.rhead h3{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .sheet.sfix .shead.rhead .rbk{flex:none;width:32px;height:40px;margin:0 -2px 0 -9px;color:var(--link);display:grid;place-items:center}
 .rbk svg{width:22px;height:22px}
-.tr.ib{font-family:var(--display);font-weight:500;font-size:18px}
 .sheet .sbody .rg2{display:flex;flex-direction:column;gap:8px}
 .sbody .rnone{margin:0;padding-left:16px}
 .sbody .hist2 div{padding-inline:16px}
@@ -1552,7 +1551,6 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 .g2 .cell.rsw{width:100%;min-height:56px}
 .tbox.t-med .tbtns .ok{background:var(--med);color:var(--med-ink)}
 .tbox.t-care .tbtns .ok{background:var(--care);color:var(--care-ink)}
-.finfo .fisw{margin-top:12px}
 /* Contador de pendências: o mesmo nos botões do Diário e nas linhas da Família */
 .bdg{display:inline-grid;place-items:center;box-sizing:border-box;flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--ink);color:var(--surface);font-style:normal;font-family:var(--display);font-weight:500;font-size:13px;line-height:1;font-variant-numeric:tabular-nums}
 .rb:has(>.bdg){position:relative}
