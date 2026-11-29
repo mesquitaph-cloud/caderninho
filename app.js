@@ -15,6 +15,7 @@ import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite3
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, babyWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
          novTitle, novText, NOV_ASK, swapTitle, swapText, INFO_TITLE, infoHtml } from './janela.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
+import { sleepLock } from './sono-bloqueio.js';
 import { ONB_KEY, LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
@@ -828,7 +829,7 @@ async function loadEntries() {
   entryQ = null;
   if (st.baby?.id !== b.id) return;
   for (const p of q) applyEntry(fresh, p);
-  st.entries = fresh; entriesFrom = t0;
+  st.entries = fresh; entriesFrom = t0; st.entriesFor = b.id;
 }
 // Mês antigo do resumo (Patrick, 02/11: voltar até o nascimento): busca só o que falta, da véspera do
 // mês até onde o celular já tem, e junta aos outros. Fica até o próximo recarregamento. O que chega ao
@@ -970,7 +971,7 @@ function render() {
   document.querySelectorAll('#tabbar [data-tab]').forEach(x => x.dataset.tab === st.tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   if (st.tab === 'family') drawFamilyPane(); else if (st.tab === 'profile') drawProfilePane();
   else if (st.tab === 'trends') drawTrendsPane();
-  renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); badgeLater(); winSyncLater(); dockSize(); winMsgs();
+  renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); badgeLater(); winSyncLater(); sono?.later(); dockSize(); winMsgs();
 }
 // Trocar de aba: começa do alto. Tocar na aba aberta volta para o alto dela. "anchor" leva até uma seção.
 function goTab(t, anchor) {
@@ -4086,7 +4087,7 @@ async function selectBaby(id) {
   st.baby = st.babies.find(b => b.id === id); lsSet('cad-baby-' + st.family.id, id);
   st.trend.off = 0; st.trend.sel = null;
   // Outro bebê: nada do anterior pode aparecer com o nome deste.
-  st.entries = new Map(); st.meds = []; st.routines = []; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
+  st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
   await Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]); render();
 }
 // "Você é" no Perfil e em Família › Membros (item 75): o mesmo campo nos dois lugares, a lista completa à vista e
@@ -4329,6 +4330,29 @@ async function saveFamName(btn) {
   closeSheet(); toast('Salvo');
 }
 
+// O sono na tela de bloqueio (item 116): aparece sozinho no celular que está com o sono aberto no app; a chave
+// do Perfil, só deste aparelho, vem ligada. O código nativo é o plugin "Sono" (iPhone e Android).
+const SONO_KEY = 'cad-sono-bloqueio';
+const sonoOn = () => lsGet(SONO_KEY) !== '0';
+const sonoPlugin = NATIVE ? window.Capacitor.registerPlugin('Sono') : null;
+// O que o app sabe agora do sono do bebê aberto; null enquanto os registros dele não chegaram.
+function sonoSnapshot() {
+  const b = st.baby;
+  if (!st.family || !b || st.entriesFor !== b.id) return null;
+  const evs = sortedEntries(), open = liveOpen(sleepIntervals(evs).open, Date.now());
+  const e = open === null ? null : evs.find(x => x.kind === 'sleep' && x.t === open);
+  return { on: sonoOn(), baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
+    gone: s => !st.families.some(f => f.id === s.family) || (s.family === st.family.id && !st.babies.some(x => x.id === s.baby)),
+    reload: async id => { if (st.baby?.id === id) { await loadEntries(); render(); } } };
+}
+const sono = sonoPlugin ? sleepLock({ plugin: sonoPlugin, sb, url: SUPABASE_URL, apikey: SUPABASE_KEY, snapshot: sonoSnapshot }) : null;
+// A linha do Perfil, com o i (textos aprovados em 29/11, prévia v02 do item 116).
+let sonoTip = false;
+const sonoRow = () => '<div class="sec" id="profSono"><div class="li sono-li"><span>Sono na tela de bloqueio</span>'
+  + `<button class="tri" data-act="sonoTip" aria-expanded="${sonoTip}" aria-label="Sobre o sono na tela de bloqueio">i</button>`
+  + `<button class="swb" role="switch" aria-checked="${sonoOn()}" data-act="sonoLock" aria-label="Sono na tela de bloqueio"><span class="sw${sonoOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`
+  + (sonoTip ? '<p class="dim">Mostra neste celular há quanto tempo o bebê dorme.</p>' : '') + '</div>';
+
 /* ---------- Perfil ---------- */
 // O que é só da pessoa: o nome, a aparência neste celular, as famílias de que participa, indicar o
 // Soneca, falar com quem cuida dele e desconectar.
@@ -4395,6 +4419,7 @@ function drawProfilePane() {
   let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
   h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
   if (medNotif) h += notifBlock();
+  if (sono) h += sonoRow();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div>`
     + '<p class="dim">"Do celular" segue o modo noturno do celular. Vale só neste aparelho.</p></div>';
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
@@ -4478,6 +4503,7 @@ async function deleteAccount() {
   await sb.functions.invoke('apple-login', { body: { action: 'revoke' } }).catch(() => {});
   const { error } = await sb.rpc('delete_my_account');
   if (error) { S.err = 'Não foi possível apagar a conta. Confira a conexão e tente de novo.'; return drawAccount(); }
+  await sono?.clear();
   // O login já não existe no banco: basta esquecer a sessão neste celular.
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
   lsSet('cad-family', null); lsSet('cad-invite', null);
@@ -4596,6 +4622,8 @@ async function paneAction(a, v, btn) {
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
   if (a === 'theme') return setTheme(v);
+  if (a === 'sonoTip') { sonoTip = !sonoTip; return drawProfilePane(); }
+  if (a === 'sonoLock') { lsSet(SONO_KEY, sonoOn() ? '0' : null); sono?.later(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
   if (a === 'newFam') return onbStart('profile');
   if (a === 'shareApp') return navigator.share({ title: 'Soneca', text: REFER_TEXT, url: LINK_BASE + '/' }).catch(() => {});
@@ -4609,7 +4637,7 @@ async function paneAction(a, v, btn) {
   }
   if (a === 'reminder') return setReminder(!remOn());
   // Fora da conta, nenhum lembrete com o nome do bebê.
-  if (a === 'logout') { await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
+  if (a === 'logout') { await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
   if (a === 'delAccount') return accountSheet();
 }
 
@@ -4933,6 +4961,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; return; }
   logOpen();
   ftSync();
+  sono?.sync();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();
   if (st.baby && !$('scrMain').hidden && !S && $('rpView').hidden) Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]).then(render);
 });

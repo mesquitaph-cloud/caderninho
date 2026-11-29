@@ -101,6 +101,22 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
   ganhou a frase "Nada por aqui ainda, programe uma tarefa primeiro!". Sem mudança no banco. O teste A/B dos textos é
   o item 84 (os textos ficam em `AVISO_TEXTO`).
 
+- **Sono na tela de bloqueio (item 116, ramo `claude/sono-tela-bloqueio-116`, 29/11; prévia v02 aprovada:
+  https://claude.ai/artifact/Nf9JZWhU2kXbGyFwNban3P):** enquanto o bebê dorme, o iPhone (Atividade ao Vivo e
+  Ilha Dinâmica, iOS 17+) e o Android (notificação fixa) mostram a capivara, há quanto tempo e o botão
+  **Acordou**. Liga sozinho; no Perfil há a chave "Sono na tela de bloqueio", só do aparelho. Código:
+  `sono-bloqueio.js`, `ios/App/App/Sono*.swift`, `ios/App/MamadaWidget/SonoWidget.swift` e
+  `android/.../Sono*.java`. **Antes de publicar, rodar `supabase/033_acordar_pela_tela_de_bloqueio.sql`**
+  (chave de uso restrito por sono, para o botão gravar com o app fechado). **Ainda não compilado nem testado
+  em celular.** Conferir no aparelho: os zz em passos no iPhone (fonte `SonoZZ.ttf`, gerada por
+  `loja/ferramentas/fonte-zz.py`; a Apple não documenta esse uso do relógio; se não funcionar, deixar os zz
+  parados), a animação e o botão com a notificação fechada no Android, o "Acordou" com o celular bloqueado
+  e sem internet. Limites: aparece só no celular que está com o sono aberto no app (os outros, ao abrir o
+  Soneca; um "Acordou" anotado em outro celular só fecha o cartão quando o app é aberto); um cartão por vez
+  (gêmeos: o do último bebê aberto); o iPhone encerra a Atividade depois de 8 horas (abrir o app abre outra);
+  no Android 13+ o app não pede a permissão de notificações por causa do sono (aparece para quem já permitiu).
+  Para testar no computador: `?cenario=app-sono`.
+
 - **Noite de cada bebê (item 65, no `main` pelo #97 em 13/11; SQL 025 rodado em 13/11):** cada família
   escolhe a noite de cada bebê e liga ou desliga "Acompanhar o sono". Falta publicar: no site, com o
   próximo deploy; no iPhone e no Android, só com a próxima compilação. Detalhes no item 65.

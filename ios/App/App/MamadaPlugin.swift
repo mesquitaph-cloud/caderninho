@@ -50,5 +50,6 @@ public class MamadaPlugin: CAPPlugin, CAPBridgedPlugin {
 class SonecaViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(MamadaPlugin())
+        bridge?.registerPluginInstance(SonoPlugin())
     }
 }
