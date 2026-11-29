@@ -1296,7 +1296,8 @@ function renderBv() {
       + '<div class="btns"><button class="save" data-bvfeed="1">Anotar mamada</button><button class="link" data-bv="ola">Pular</button></div>')
     : k === 'entrou' ? card(`<div class="bvtop">${CAPI}<h3>Você entrou na ${esc(famName(st.family.name))}</h3></div>`
       + '<p>O que alguém anota aparece para todos.</p>' + go('Entendi'))
-    : k ? '' : (noite82Card() || avisoCard());
+    : k ? '' : (noite82Card() || (mamadeiraPede(st.baby) ? '' : avisoCard()));
+  if (!k) mamadeiraPopup();
   if (bvPaint('bvTop', top) && k === 'ola') bvSide = null;
   bvPaint('bvEnd', k === 'convite' ? card(x + '<h3>Primeiro registro anotado</h3><p>O Soneca fica melhor com quem cuida junto: quem você convidar vê e anota na mesma linha do tempo.</p>' + go('Convidar alguém', 'Agora não'))
     : k === 'convite2' ? card(x + '<h3>Alguém mais cuida junto?</h3><p>Quem você convidar vê e anota na mesma linha do tempo. Se preferir depois, o convite fica na aba Família.</p>' + go('Convidar alguém', 'Agora não'))
@@ -1411,6 +1412,53 @@ $('paneHome').addEventListener('click', e => {
   const tipo = avSess; avSess = null; avFim = true;
   render();
   if (b.dataset.av === 'go') { if (tipo === 'remedio') medForm(null); else pickSheet(); }
+});
+
+/* ---------- Popup: o que vai na mamadeira (item 98; texto aprovado pelo Patrick em 29/11) ---------- */
+// Para quem usa mamadeira (marcou no onboarding ou já anotou uma) e ainda não escolheu o padrão do bebê aberto.
+// Aparece no meio da tela, uma vez por abertura do app, no Diário. Tocar numa opção já salva no bebê, para a
+// família toda. O × esconde para sempre neste celular; fora da janela ou no voltar, fica para a próxima abertura.
+const bmKey = b => 'cad-mamadeira98-' + b.id;
+const usaMamadeira = b => b.feeding === 'bottle' || b.feeding === 'both' || [...st.entries.values()].some(e => e.src === 'bottle');
+const mamadeiraPede = b => !!b && !b.bottle_milk && !lsGet(bmKey(b)) && usaMamadeira(b);
+const BM_OPTS = [['breast_milk', 'Leite materno'], ['formula', 'Fórmula'], ['both', 'Leite + Fórmula']];
+const bmVisto = new Set();   // bebês que já viram o popup nesta abertura
+let bmPronto = false, bmTimer = 0, bmBusy = false;
+const bmLivre = () => st.tab === 'home' && !S && $('ask').hidden && $('sheet').hidden && $('rpView').hidden && !$('scrMain').hidden;
+function bmDraw(b) {
+  $('ask').innerHTML = '<div class="cbox bm98" role="dialog" aria-modal="true" aria-labelledby="bmT"><button class="x" data-bm="x" aria-label="Fechar">×</button>'
+    + '<div class="bmtop"><h3 id="bmT">Novidade no Soneca!</h3><button class="tri" data-bm="i" aria-label="Por que perguntamos isso?">i</button></div>'
+    + '<p>Agora você pode escolher o que vai na mamadeira.</p>'
+    + '<div class="bmpick k-feed" role="group" aria-label="O que vai na mamadeira">' + BM_OPTS.map(([v, n]) => `<button class="opt" data-bm="${v}"><span class="sgi">${n}</span></button>`).join('') + '</div>'
+    + `<button class="link" data-bm="go">Abrir o perfil ${esc(deName(b))}</button></div>`;
+  $('ask').hidden = false;
+}
+function mamadeiraPopup() {
+  const b = st.baby;
+  if (!mamadeiraPede(b) || bmVisto.has(b.id) || !bmLivre()) return;
+  // Espera um pouco para a versão nova, as novidades e a folha da troca de idade abrirem antes.
+  if (!bmPronto) { bmTimer ||= setTimeout(() => { bmPronto = true; render(); }, NATIVE ? 4000 : 1500); return; }
+  bmVisto.add(b.id); bmDraw(b);
+}
+function bmInfo() {
+  $('ask').innerHTML = '<div class="cbox finfo" role="dialog" aria-modal="true" aria-labelledby="bmiT"><h3 id="bmiT">Por que perguntamos isso?</h3>'
+    + '<p>Para o Soneca ficar do jeito da sua família! Cada mamadeira nova já começa com a sua escolha. Em Leite + Fórmula, ela começa em Leite materno.</p>'
+    + '<button class="save" data-bm="back">Entendi</button></div>';
+  $('ask').querySelector('.save').focus();
+}
+$('ask').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-bm]'), b = st.baby; if (!btn || !b || bmBusy) return;
+  const v = btn.dataset.bm;
+  if (v === 'i') return bmInfo();
+  if (v === 'back') return bmDraw(b);
+  if (v === 'go') { closeAsk(); return babySheet(b); }
+  if (v === 'x') { lsSet(bmKey(b), '1'); closeAsk(); return render(); }
+  bmBusy = true; btn.classList.add('on');
+  const conf = startConfirm(btn);
+  const { data, error } = await sb.from('babies').update({ bottle_milk: v }).eq('id', b.id).select('*').single();
+  if (error || !data) { bmBusy = false; stopConfirm(btn, conf); btn.classList.remove('on'); return toast('Não foi possível salvar. Confira a conexão e tente de novo.'); }
+  await conf?.done;
+  bmBusy = false; Object.assign(b, data); if (btn.isConnected) closeAsk(); render();
 });
 
 /* ---------- Cartão da rotina da noite (item 82, prévia aprovada em 22/11) ---------- */
@@ -3898,7 +3946,7 @@ function drawBaby() {
        <p class="hint" style="margin:6px 0 0">Para usar a curva certa da OMS no gráfico de peso e comprimento.${b ? ' Mudar aqui muda a curva.' : ''}</p></div>
      ${b ? `<div><div class="lbl" id="bFeedLbl">Como ${esc(oBebe(b))} mama hoje?</div>
        <div class="g2 g3 bmilk k-feed" style="background:none" role="radiogroup" aria-labelledby="bFeedLbl">${babyRadios('bFeed', S.feed, [['breast', 'No peito'], ['bottle', 'Na mamadeira'], ['both', 'Nos dois']])}</div></div>` : ''}
-     <div id="bMilkWrap"${S.feed === 'breast' ? ' hidden' : ''}><div class="lbl" id="bMilkLbl">O que vai na mamadeira?</div>
+     <div id="bMilkWrap"${S.feed === 'breast' && !(b && (S.bm || usaMamadeira(b))) ? ' hidden' : ''}><div class="lbl" id="bMilkLbl">O que vai na mamadeira?</div>
        <div class="g2 g3 bmilk k-feed" style="background:none" role="radiogroup" aria-labelledby="bMilkLbl">${[['breast_milk', 'Leite materno'], ['formula', 'Fórmula'], ['both', 'Leite + Fórmula']].map(([v, n]) => `<label><input type="radio" name="bMilk" value="${v}"${S.bm === v ? ' checked' : ''}><span class="opt big">${n}</span></label>`).join('')}</div></div>
      ${b ? `<div><div class="lbl" id="bFoodLbl">${esc(cap1(oBebe(b)))} já come outros alimentos?</div>
        <div class="sexpick" role="radiogroup" aria-labelledby="bFoodLbl">${[['1', 'Já come'], ['0', 'Ainda não']].map(([v, n]) => `<label><input type="radio" name="bFood" value="${v}"${S.food === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div></div>` : ''}
@@ -3934,7 +3982,7 @@ async function saveBaby(btn) {
   // Menina ou menino só vai quando há o que salvar: sem o 011, o resto continua salvando.
   // Como mama e já come só vão quando mudam, como a mamadeira.
   const pick = n => document.querySelector(`input[name="${n}"]:checked`)?.value || null;
-  const feed = pick('bFeed'), food = pick('bFood'), bm = feed === 'breast' ? null : pick('bMilk');
+  const feed = pick('bFeed'), food = pick('bFood'), bm = feed === 'breast' && S.b?.feeding !== 'breast' ? null : pick('bMilk');
   const eats = food === null ? null : food === '1';
   const row = { name, birth_date, ...(sex || S.b?.sex ? { sex } : {}), ...(bm !== (S.b?.bottle_milk || null) ? { bottle_milk: bm } : {}),
     ...(feed && feed !== S.b?.feeding ? { feeding: feed } : {}), ...(eats !== null && eats !== S.b?.eats_food ? { eats_food: eats } : {}) };
