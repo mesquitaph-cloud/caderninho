@@ -1,7 +1,7 @@
 // Testes da janela de sono do próprio bebê (item 60, 2ª etapa, e contador do item 73; regra aprovada pelo
 // Patrick em 16/11, prévia 13: https://claude.ai/artifact/3q6Hzf8QKppDALfn8DBthA). Sem navegador nem banco:
 // `node --no-warnings testes/janela.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { ownWindow, babyWin, dayWindows, mergeShort, nearNight, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
+import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, nearNight, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
 import { nightRule } from '../noite.js';
 import { addDays, localDate, HOUR, MIN } from '../util.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
@@ -175,4 +175,20 @@ ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(2
   const e = winChange(d.save, idade), f = winChange(e.save, minha);
   ok(e.show === 'nova' && f.show === 'nova', 'voltar à idade e ao bebê não repete o parabéns');
   ok(winChange({ r: null, own: false, ever: false }, minha).show === 'primeira' && winChange(null, minha).show === null, 'quem vinha da versão anterior e quem já abre com a janela do bebê');
+}
+
+// O aviso no celular alterna as duas frases (29/11).
+{
+  const H = HOUR, mk = at => ({ at, title: 'A Helena pode estar ficando com sono', body: 'Janela de sono em 5 min.', turn: true, calm: 'Talvez seja bom levar a Helena para um ambiente com menos estímulos.' });
+  const um = winTurn(null, 1 * H, mk(2 * H), 1 * H);
+  ok(um.notice.title === 'A Helena pode estar ficando com sono' && !um.save.calm, 'vez: o primeiro é o de sempre');
+  ok(!winTurn(um.save, 1 * H, mk(2 * H), 1.5 * H).save.calm, 'vez: o mesmo Acordou não passa a vez');
+  const dois = winTurn(um.save, 4 * H, mk(5 * H), 4 * H);
+  ok(dois.notice.title === 'Janela de sono em 5 min.' && dois.notice.body === 'Talvez seja bom levar a Helena para um ambiente com menos estímulos.', 'vez: depois de tocar, o do ambiente');
+  ok(!winTurn(dois.save, 7 * H, mk(8 * H), 7 * H).save.calm, 'vez: e volta ao primeiro');
+  const cancelado = winTurn(um.save, 1 * H, false, 1.5 * H);
+  ok(cancelado.save.off && !winTurn(cancelado.save, 4 * H, mk(5 * H), 4 * H).save.calm, 'vez: cancelado antes de tocar não conta');
+  ok(!winTurn(um.save, 1.5 * H, mk(3 * H), 1.5 * H).save.calm, 'vez: trocado por outro Acordou antes de tocar não conta');
+  const piso = { at: 5 * H, title: 'x', body: 'Começou a janela de sono.' };
+  ok(winTurn(um.save, 4 * H, piso, 4 * H).notice === piso, 'vez: o aviso do piso não muda');
 }

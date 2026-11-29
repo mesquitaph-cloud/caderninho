@@ -13,7 +13,7 @@ import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
-         novTitle, novText, NOV_ASK, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
+         novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
 import { sleepLock } from './sono-bloqueio.js';
 import { ONB_KEY, LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
@@ -1197,7 +1197,12 @@ async function winSync() {
     const now = Date.now(), evs = sortedEntries();
     const last = kinds => { for (let i = evs.length - 1; i >= 0; i--) if (kinds.includes(evs[i].kind)) return evs[i]; return null; };
     const { out, open: open0 } = sleepIntervals(evs), open = liveOpen(open0, now), w = lastWake(last, open, now);
-    const n = w && winOn() && allOn() && st.track !== false && winNotice(w.t, winOf(b, out, now), b, ruleOf(b));
+    const base = w && winOn() && allOn() && st.track !== false && winNotice(w.t, winOf(b, out, now), b, ruleOf(b));
+    // A vez das duas frases (winTurn). Só conta o aviso que ainda vai ser marcado.
+    const vk = 'cad-janela-vez-' + b.id;
+    let v = null; try { v = JSON.parse(lsGet(vk)); } catch {}
+    const turn = winTurn(v, w?.t, base && base.at > now + 5000 && base, now), n = turn.notice;
+    if (turn.save) lsSet(vk, JSON.stringify(turn.save));
     const want = n && n.at > now + 5000 ? n.at + '|' + n.title + '|' + n.body : '';
     const key = 'cad-janela-at-' + b.id;
     if ((lsGet(key) || '') === want) return;
