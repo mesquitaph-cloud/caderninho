@@ -152,7 +152,9 @@ if (CEN === 'noites-foto') {
 // "mamadeira-dia": a foto do guia "Quantos ml o bebê toma na mamadeira" (prévia aprovada pelo Patrick em
 // 13/11). Abrir com o relógio às 23:30 e &foto=1. Uma família que só anota mamadeira: hoje seis, de fórmula,
 // somando 810 ml; nenhum sono, fralda ou remédio anotado (Acordou e Última fralda ficam "sem registro").
-if (CEN === 'mamadeira-dia') {
+if (CEN === 'mamadeira-dia' || CEN === 'mamadeira-98') {
+  // "mamadeira-98": conta antiga que usa mamadeira e ainda não escolheu o que vai nela (item 98).
+  if (CEN === 'mamadeira-98') { Object.assign(T.babies[0], { name: 'Marina', feeding: null, bottle_milk: null }); }
   rmWhere(e => at(e) >= dia(0) - 3 * 36e5 || e.kind !== 'feed');
   T.medicines.length = 0;
   const quem = { Carol: U.me, Pedro: U.p, Vo: U.v };

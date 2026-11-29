@@ -208,6 +208,19 @@ button.ck::before{content:"";position:absolute;inset:-8px;border-radius:50%}
 .bvtop .capi{width:64px;height:auto;flex:none;stroke-width:1.9px}
 .bv .btns{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bv .save{padding:11px 18px;font-size:16px;border-radius:14px}
+/* Popup da mamadeira (item 98): título com o i, três opções numa linha e o atalho para o perfil */
+.cbox.bm98{position:relative;padding:20px 16px 12px;max-height:calc(100dvh - 48px);overflow-y:auto}
+.cbox.bm98>.x{position:absolute;top:12px;right:12px}
+.cbox.bm98 p{color:var(--ink);font-size:15px}
+.bmtop{display:flex;align-items:center;gap:8px;padding-right:44px}
+.bmtop .tri{margin-left:0}
+.bmpick{background:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.bmpick .opt{position:relative;min-width:0;min-height:56px;padding:8px 4px;border:0;box-shadow:inset 0 0 0 1.5px var(--line);font-size:15px;line-height:20px;text-align:center;color:var(--ink)}
+.bmpick .opt.on{background:var(--feed);color:var(--feed-ink);box-shadow:inset 0 0 0 1.5px currentColor}
+.bmpick .sgi{display:block}
+.bmpick .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.bmpick .sgok svg{width:28px;height:28px}
+.bm98>.link{align-self:center}
 /* Cartão da rotina da noite (item 82): cor de sono, dois grupos de ações para marcar; feito em menta */
 .card.bv.n82{background:var(--sleep-soft);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .n82 .bvtop .capi{width:52px}

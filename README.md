@@ -9,6 +9,20 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Popup para escolher o que vai na mamadeira (29/11, item 98, no código, falta publicar)
+
+- Para quem usa mamadeira (marcou no onboarding ou já anotou uma) e está sem o padrão no bebê aberto
+  (`babies.bottle_milk` vazio). Sem mudança no banco. Popup e textos aprovados pelo Patrick:
+  https://claude.ai/artifact/AfjG6WT3nBMuoRtVbib1bG
+- Aparece no meio do Diário, no máximo uma vez por abertura do app, depois de uma espera curta. Tocar numa das três
+  opções salva no bebê, para a família toda. O × esconde para sempre neste celular (`cad-mamadeira98-` + bebê); tocar
+  fora ou usar o voltar fecha só até a próxima abertura. Enquanto ele vale, o aviso de remédio ou tarefa (item 83)
+  não aparece.
+- No perfil de um bebê "No peito" que usa mamadeira, "O que vai na mamadeira?" aparece, e salvar não apaga a
+  escolha. Trocar para "No peito" continua apagando.
+- Regra nova (Patrick, 29/11): aviso ou mensagem nova aparece como popup. Os cartões antigos não foram convertidos.
+- Testado no computador, com o banco de teste. Falta testar no celular.
+
 ## Login por e-mail: menos perda no cadastro (29/11, no código, falta publicar)
 
 - Prévia v03 aprovada: https://claude.ai/artifact/1QaaJHmReBaP6YoPcajtrk. Sem mudança no banco nem no Supabase.
