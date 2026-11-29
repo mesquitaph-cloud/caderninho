@@ -173,7 +173,9 @@ await caso('codigo-por-email', async page => {
   await page.locator('#fCode').waitFor({ state: 'visible' });
   ok((await escritas(page)).length === 0, 'enviar o código não grava nada');
   await page.fill('#codeIn', '000000'); await page.click('#fCode .save');
-  ok((await page.locator('#errCode').innerText()).includes('inválido'), 'código errado fica na tela do código');
+  ok((await page.locator('#ask').innerText()).includes('Código não aceito'), 'código errado abre o aviso');
+  await page.click('#ask [data-ask]');
+  ok(await page.locator('#fCode').isVisible() && await page.locator('#ask').isHidden(), '"Entendi" volta para a tela do código');
   await page.fill('#codeIn', '123456'); await page.click('#fCode .save');
   await quasePronto(page, {});
   ok(true, 'rota 2: o código por e-mail retoma em "Quase pronto"');
