@@ -232,8 +232,20 @@ export function winNotice(wake, w, baby, rule) {
   const { day0, night } = dayBounds(rule, startOfDay(at));
   if (at < day0 || at >= night) return null;
   const f = forms(baby.sex);
+  // turn: este aviso entra na vez de duas frases (winTurn); calm é a segunda. O do piso não entra.
   return floor ? { at, title: f.art + baby.name + ' pode estar com sono', body: 'Começou a janela de sono.' }
-               : { at, title: f.art + baby.name + ' pode estar ficando com sono', body: 'Janela de sono em 5 min.' };
+               : { at, title: f.art + baby.name + ' pode estar ficando com sono', body: 'Janela de sono em 5 min.', turn: true,
+                   calm: 'Talvez seja bom levar ' + f.art.toLowerCase() + baby.name + ' para um ambiente com menos estímulos.' };
+}
+// O aviso alterna as duas frases, uma de cada vez (Patrick, 29/11). A segunda é longa para o título, que o
+// celular corta numa linha: vai no texto, e "Janela de sono em 5 min." sobe para o título. v é o que o celular
+// guarda por bebê, { wake, at, calm, off }: o último aviso marcado. A vez só passa quando ele chegou a tocar
+// (off = saiu antes da hora, por um "Dormiu" ou outro "Acordou"). n: o winNotice de agora, ou falso.
+export function winTurn(v, wake, n, now) {
+  if (v && !v.off && v.at > now && (!n || v.wake !== wake)) v = { ...v, off: true };
+  if (!n || !n.turn) return { notice: n || null, save: v };
+  const calm = !v ? false : v.wake === wake || v.off ? v.calm : !v.calm;
+  return { notice: calm ? { ...n, title: n.body, body: n.calm } : n, save: { wake, at: n.at, calm, off: false } };
 }
 
 /* ---------- textos da 2ª etapa (aprovados palavra por palavra em 16/11) ---------- */

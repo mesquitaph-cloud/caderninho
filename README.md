@@ -539,6 +539,10 @@ mesmos, porque o texto cita os itens pelo número.
     começo, nunca antes de 30 min acordado, só durante o dia do bebê (não mais 6h às 18h). Título "A Ana
     pode estar ficando com sono", corpo "Janela de sono em 5 min."; no piso de 30 min, "A Ana pode estar
     com sono" · "Começou a janela de sono.".
+    **29/11:** o aviso dos 5 min alterna, um de cada vez, com o título "Janela de sono em 5 min." e o corpo
+    "Talvez seja bom levar a Ana para um ambiente com menos estímulos." (sugestão pedida pelo Patrick, que
+    afrouxa a regra "o Soneca não orienta"). A vez só passa quando o aviso toca (`winTurn`;
+    `cad-janela-vez-<bebê>`). O aviso do piso não muda.
   - **Perto da noite** (A = acordou; N = começo da noite; S = mediana das sonecas que começam a partir das
     15h, se houver 5 ou mais, senão de todas, no máximo 1 h): se N − A ≤ fim da janela (de 3 meses em
     diante, ≤ o maior entre o fim da janela e 1,5 × o centro: a mediana do bebê, ou o meio da faixa da
