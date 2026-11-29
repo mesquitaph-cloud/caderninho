@@ -2825,9 +2825,8 @@ function medSub() {
 
 /* ---------- Remédio e tarefa: a mesma estrutura (item 113): lista → tela do item → formulário ---------- */
 const fromList = from => from === 'meds' || from === 'tasks';
-function rHead(title, sub, { back, info, edit, trash } = {}) {
+function rHead(title, sub, { back, edit, trash } = {}) {
   return `<div class="grab"></div><div class="shead rhead">${back ? `<button class="rbk" data-act="${back}" aria-label="Voltar">${BACK}</button>` : ''}<h3>${esc(title)}${sub ? `<span class="ps">${esc(sub)}</span>` : ''}</h3><div class="rt">`
-    + (info ? '<button class="tr ib" data-act="rInfo" aria-label="Como funciona">i</button>' : '')
     + (edit ? `<button class="tr" data-act="${edit}" aria-label="Editar">${ICON.edit}</button>` : '')
     + (trash ? `<button class="tr" data-act="${trash}" aria-label="Tirar da rotina">${TRASH}</button>` : '')
     + '<button class="x" data-act="close" aria-label="Fechar">×</button></div></div>';
@@ -2846,19 +2845,6 @@ const rNext = (slots, k) => {
   const n = slots.find(x => !x.e);
   return n ? `<span class="tp${n.due <= Date.now() ? ' lt ' + k : ''}">${n.hh || n.hhmm}</span>` : `<span class="tp" aria-label="feito hoje">${CHECK}</span>`;
 };
-// O (i): o que era cartão colorido, aviso longo e interruptor no alto da lista.
-function routineInfo(k) {
-  const med = k === 'med', on = med ? alertOn() : taskAlertOn();
-  const item = (t, p) => `<h4>${t}</h4><p>${p}</p>`;
-  askYes = b => b.dataset.sw === 'numero' ? setBadge(!badgeOn()) : med ? setMedAlert(!alertOn()) : setTaskAlert(!taskAlertOn());
-  $('ask').innerHTML = `<div class="cbox finfo" role="dialog" aria-modal="true" aria-labelledby="fiT"><h3 id="fiT">${med ? 'Remédios' : 'Tarefas'}</h3>`
-    + (med ? item('No Diário', 'A dose aparece uma hora antes. Quem der marca, e a família toda vê.') + item('Receita', 'O Soneca só lembra o que vocês programarem. Não sugere remédio, dose nem horário.')
-           : item('No Diário', 'A tarefa aparece na hora marcada. Quem fizer marca, e a família toda vê.') + item('Sem cobrança', 'O Soneca não cobra o que ficou para depois.'))
-    + (medNotif ? infoSw('hora', on, ALERT_LABEL) + item(BADGE_NAME, BADGE_TEXT) + infoSw('numero', badgeOn(), BADGE_SW) : '')
-    + '<button class="save" data-ask="no">Entendi</button></div>';
-  $('ask').hidden = false;
-}
-const infoSw = (val, on, text) => `<button class="li tg fisw" role="switch" aria-checked="${on}" data-ask="yes" data-sw="${val}"><span>${text}</span><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`;
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 const pastRows = list => list.length ? `<div class="rg2"><div class="lbl">Últimos dias</div><div class="hist2">${list.map(([a, b]) => `<div><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join('')}</div></div>` : '';
 
@@ -2872,7 +2858,7 @@ function drawMeds() {
   const meds = activeMeds(), today = todayDoses();
   const body = meds.length ? `<div class="tlist">${meds.map(m => rRow('mOpen', m.id, 'med', m.name, [m.amount, medSched(m)].filter(Boolean).join(' · '), rNext(today.filter(d => d.m.id === m.id), 'med'))).join('')}</div>`
     : '<p class="dim tvazio">Nenhum remédio programado.</p>';
-  rPanel(rHead('Remédios', 'de ' + st.baby.name, { info: 1 }), body, '<button class="save" data-act="newMed">Programar remédio</button>');
+  rPanel(rHead('Remédios', 'de ' + st.baby.name), body, '<button class="save" data-act="newMed">Programar remédio</button>');
 }
 // A tela de um remédio: Hoje, últimos dias e o lápis para editar.
 function medItem(id, from) { S = { mode: 'med', id, from }; drawMed(); }
@@ -2997,7 +2983,7 @@ function drawMedForm() {
     h += `<div class="g2 k-med" style="background:none">${opt('Sem data final', S.dur === 'none', 'dur', 'none', 1)}${opt('Alguns dias', S.dur === 'days', 'dur', 'days', 1)}`
       + (S.dur === 'days' ? stepCell('days', S.days, (S.days === 1 ? 'dia' : 'dias') + ', até ' + shortDate(localDate(addDays(S.start, S.days - 1))), 'Menos um dia', 'Mais um dia') : '') + '</div>';
   } else h += `<div class="g2 k-med" style="background:none"><div class="lbl span2">Intervalo mínimo</div>${stepCell('gapstep', S.every ? S.every + ' h' : 'Nenhum', '', 'Menos horas', 'Mais horas')}</div>`;
-  rPanel(rHead(S.edit ? 'Editar remédio' : 'Programar remédio', '', { info: 1, trash: S.edit ? 'stopMed' : '' }), h, rSave('med', 'Salvar', 'saveMed'), clockWin('med'));
+  rPanel(rHead(S.edit ? 'Editar remédio' : 'Programar remédio', '', { trash: S.edit ? 'stopMed' : '' }), h, rSave('med', 'Salvar', 'saveMed'), clockWin('med'));
 }
 async function saveMed(btn) {
   const name = S.name.trim(), amount = S.amount.trim();
@@ -3017,7 +3003,7 @@ async function saveMed(btn) {
   await conf?.done;
   if (S === s0) leaveMedForm(back, isNew ? null : data.id);
   toast('Salvo');
-  if (row.schedule !== 'prn') askAlerts('med');
+  if (row.schedule !== 'prn') askAlerts('med', true);
 }
 // Parar não apaga: o remédio some da lista e das doses, e os registros continuam na linha do tempo.
 async function stopMed(btn) {
@@ -3037,20 +3023,22 @@ const leaveMedForm = (back, id) => { if (back === 'pane') return closeSheet(); r
 const medNotif = NATIVE ? window.Capacitor.registerPlugin('LocalNotifications') : null;
 const ALERT_DAYS = 3, ALERT_MAX = 48;   // o iPhone guarda no máximo 64 avisos agendados por app
 const alertKey = id => 'cad-medalert-' + id;
-// A resposta à pergunta "Avisar no celular na hora?" (item 103), uma vez neste celular. Vale para toda chave
-// de remédio ou de tarefa que ninguém mexeu, também a de um bebê novo.
-const ALERT_ASKED = 'cad-aviso-hora';
-const chaveOn = k => (lsGet(k) ?? lsGet(ALERT_ASKED)) === '1';
-const alertOn = () => !!st.baby && chaveOn(alertKey(st.baby.id));
-const ALERT_LABEL = 'Avisar no celular na hora';
-const ALERT_ASK = { title: ALERT_LABEL + '?', yes: 'Avisar', no: 'Agora não' };
-function askAlerts(k) {
-  if (!medNotif || !st.baby || !allOn() || lsGet(ALERT_ASKED) != null || lsGet((k === 'med' ? alertKey : taskAlertKey)(st.baby.id)) != null) return;
-  lsSet(ALERT_ASKED, '0');   // fechar sem responder conta como "Agora não": a pergunta não volta
-  askConfirm(ALERT_ASK.title, '', ALERT_ASK.yes, async () => {
+const alertOn = () => !!st.baby && lsGet(alertKey(st.baby.id)) === '1';
+// A pergunta do aviso (item 103), uma para cada tipo: ao salvar um remédio ou tarefa com horário com o aviso
+// desligado neste celular; e, uma vez, ao abrir a lista com a chave nunca mexida. "Sim" liga só aquele aviso.
+const ALERT_ASK = { med: 'Quer receber uma notificação para lembrar do remédio?', care: 'Quer receber uma notificação para lembrar da tarefa?', yes: 'Sim', no: 'Agora não' };
+async function askAlerts(k, saved) {
+  if (!medNotif || !st.baby) return;
+  const med = k === 'med', key = (med ? alertKey : taskAlertKey)(st.baby.id);
+  if (saved ? allOn() && lsGet(key) === '1' && await notifGranted() : !allOn() || lsGet(key) != null) return;
+  if (lsGet(key) == null) lsSet(key, '0');   // mostrada uma vez, não volta ao abrir a lista
+  askConfirm(ALERT_ASK[k], '', ALERT_ASK.yes, async () => {
     if (!(await notifPerm()).ok) return toast(NOTIF_DENIED);
-    lsSet(ALERT_ASKED, '1');
-    medAlertsSync(); taskAlertsSync(); badgeSync();
+    // Com "Todas as notificações" desligado, o Sim religa: cada aviso volta como estava.
+    if (!allOn()) { lsSet(NOTIF_ALL, null); winSync(); medAlertsSync(); taskAlertsSync(); remSync(Date.now()); }
+    await (med ? setMedAlert : setTaskAlert)(true);
+    badgeSync();
+    if (st.tab === 'profile') drawProfilePane();
   }, 'save', ALERT_ASK.no);
 }
 // Número do aviso: sai da dose e do texto, então mudar o nome ou o horário troca o aviso.
@@ -3100,9 +3088,6 @@ async function setMedAlert(on) {
    o Badge.set pede a permissão de avisos sozinho: por isso só é chamado com a permissão já dada. */
 const appBadge = NATIVE ? window.Capacitor.registerPlugin('Badge') : null;
 const BADGE_KEY = 'cad-numero';   // ausente = ligado
-const BADGE_NAME = 'Número no ícone do app';
-const BADGE_TEXT = 'Conta as doses e tarefas de hoje que passaram da hora.';
-const BADGE_SW = 'Mostrar o número';
 const badgeOn = () => lsGet(BADGE_KEY) !== '0';
 // Quantas estarão atrasadas no horário t, com o que está marcado agora.
 function lateAt(t) {
@@ -3162,7 +3147,6 @@ function medInput(el) {
   if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
 }
 async function medAction(a, v, btn) {
-  if (a === 'rInfo') return routineInfo('med');
   if (a === 'toMeds') return medsSheet();
   if (S.mode === 'meds') {
     if (a === 'newMed') return medForm(null);
@@ -3312,10 +3296,10 @@ function taskRow(r) {
   return rRow('tOpen', r.id, r.kind, taskName(r), r.schedule === 'fixed' ? taskTimes(r).join(', ') : taskWhen(r), rNext(slots, 'care'));
 }
 const taskAlertKey = id => 'cad-tarefaalert-' + id;
-const taskAlertOn = () => !!st.baby && chaveOn(taskAlertKey(st.baby.id));
+const taskAlertOn = () => !!st.baby && lsGet(taskAlertKey(st.baby.id)) === '1';
 function drawTasks() {
   const body = st.routines.length ? `<div class="tlist">${st.routines.map(taskRow).join('')}</div>` : `<div class="lake">${CAPI.replace(' class="capi"', '')}</div>`;
-  rPanel(rHead('Tarefas', 'de ' + st.baby.name, { info: 1 }), body, '<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
+  rPanel(rHead('Tarefas', 'de ' + st.baby.name), body, '<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
 }
 // Programar: primeiro escolhe qual tarefa. As que já estão na rotina não aparecem (a outra tarefa pode ter várias).
 function pickSheet() {
@@ -3378,7 +3362,7 @@ function drawTaskForm() {
                                       : (S.items.length < 12 ? '<button class="ghost" data-act="tNewItem">+ Nova pomada</button>' : '')) + '</div>';
   }
   const sub = k === 'care' ? (S.r ? S.r.name : '') : TASK_NAME[k];
-  rPanel(rHead(S.r ? 'Editar tarefa' : 'Programar tarefa', sub, { info: 1, trash: S.r ? 'tStop' : '' }), h, rSave('care', 'Salvar', 'tSave'), clockWin('care'));
+  rPanel(rHead(S.r ? 'Editar tarefa' : 'Programar tarefa', sub, { trash: S.r ? 'tStop' : '' }), h, rSave('care', 'Salvar', 'tSave'), clockWin('care'));
 }
 async function saveTask(btn) {
   const k = S.kind, name = S.name.trim();
@@ -3401,11 +3385,11 @@ async function saveTask(btn) {
   await conf?.done;
   if (S !== s0) { toast('Salvo'); return taskAlertsLater(); }
   // Veio da Fralda: volta para a mesma troca, com as pomadas novas já marcadas.
-  if (ret) { S = ret; for (const n of added) S.oint.add(n); drawEntry(); toast('Salvo'); return taskAlertsLater(); }
+  if (ret) { S = ret; for (const n of added) S.oint.add(n); drawEntry(); toast('Salvo'); if (sched === 'fixed') askAlerts('care', true); return taskAlertsLater(); }
   if (from === 'pane') closeSheet(); else if (r0) taskScreen(data, from); else tasksSheet();
   toast('Salvo');
   taskAlertsLater();
-  if (sched === 'fixed') askAlerts('care');
+  if (sched === 'fixed') askAlerts('care', true);
 }
 // Tirar da rotina não apaga: a tarefa some da lista e do alto, e os registros continuam na linha do tempo.
 async function stopTask(btn) {
@@ -3424,7 +3408,6 @@ function taskInput(el) {
   if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
 }
 async function taskAction(a, v, btn) {
-  if (a === 'rInfo') return routineInfo('care');
   if (a === 'toTasks') return tasksSheet();
   if (S.mode === 'tasks') {
     if (a === 'tNew') return pickSheet();
@@ -4162,8 +4145,8 @@ async function saveFamName(btn) {
 const THEMES = [['light', 'Claro'], ['dark', 'Escuro'], ['', 'Do celular']];
 // Notificações neste celular (item 63 no item 75; textos aprovados em 17/11): o botão central e um interruptor por
 // aviso. Os avisos de remédios e de tarefas são guardados por bebê; aqui valem para todos os bebês da família.
-const medAny = () => st.babies.some(b => chaveOn(alertKey(b.id)));
-const taskAny = () => st.babies.some(b => chaveOn(taskAlertKey(b.id)));
+const medAny = () => st.babies.some(b => lsGet(alertKey(b.id)) === '1');
+const taskAny = () => st.babies.some(b => lsGet(taskAlertKey(b.id)) === '1');
 function notifBlock() {
   remCheck();
   const all = allOn(), rem = remOn(), off = !all;
@@ -4174,7 +4157,7 @@ function notifBlock() {
     + row('nAll', all, 'Todas as notificações', 'Só neste celular. Os outros membros não mudam.')
     + row('nWin', winOn(), 'Janela de sono') + row('nMed', medAny(), 'Remédios') + row('nTask', taskAny(), 'Tarefas')
     + row('nRem', rem, 'Me lembrar de registrar', esc(remSub))
-    + row('nBadge', badgeOn(), BADGE_NAME, BADGE_TEXT)
+    + row('nBadge', badgeOn(), 'Número no ícone')
     + '<p class="dim">Ao ligar de novo, cada aviso volta como estava.</p></div>';
 }
 // Se o iPhone ou o Android bloquear as notificações do Soneca, o toque leva aos ajustes do celular (item 63).
