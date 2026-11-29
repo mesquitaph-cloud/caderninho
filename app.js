@@ -3604,12 +3604,16 @@ async function taskAction(a, v, btn) {
   if (S.mode === 'task') {
     if (a === 'tEdit') return taskForm(S.r, S.from);
     if (a === 'tTick' || a === 'tMark') {
-      // A caixinha de um horário (tTick sem .sgi) tem a animação dela; confirmSave só age no botão grande.
-      const s0 = S, o = a === 'tMark' ? [...S.oint] : undefined, conf = startConfirm(btn);
-      if (!await doTask(S.r, o)) return stopConfirm(btn, conf);
+      // Marcou, fecha a folha inteira e volta ao Diário (item 87). O botão grande confirma como todo salvar; a
+      // caixinha de um horário (sem .sgi) mostra o check por um instante, como na tela inicial.
+      const s0 = S, o = a === 'tMark' ? [...S.oint] : undefined, row = btn.closest('.dose'), conf = startConfirm(btn);
+      row?.classList.add('ticking', 'done'); if (row) btn.setAttribute('aria-checked', 'true');
+      const [saved] = await Promise.all([doTask(S.r, o), pause(row ? 550 : 0)]);
+      if (!saved) { row?.classList.remove('ticking', 'done'); if (row) btn.setAttribute('aria-checked', 'false'); return stopConfirm(btn, conf); }
       await conf?.done;
-      if (o) s0.oint.clear();
-      return S?.mode === 'task' && drawTask();
+      if (S !== s0) return;   // a pessoa já saiu daqui enquanto salvava
+      closeSheet(); if (st.tab !== 'home') goTab('home');
+      return;
     }
     if (a === 'tOint') { if (S.oint.has(v)) S.oint.delete(v); else S.oint.add(v); }
     return drawTask();
