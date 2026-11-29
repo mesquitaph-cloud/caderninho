@@ -106,7 +106,7 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
   Ilha Dinâmica, iOS 17+) e o Android (notificação fixa) mostram a capivara, há quanto tempo e o botão
   **Acordou**. Liga sozinho; no Perfil há a chave "Sono na tela de bloqueio", só do aparelho. Código:
   `sono-bloqueio.js`, `ios/App/App/Sono*.swift`, `ios/App/MamadaWidget/SonoWidget.swift` e
-  `android/.../Sono*.java`. **Antes de publicar, rodar `supabase/033_acordar_pela_tela_de_bloqueio.sql`**
+  `android/.../Sono*.java`. **`supabase/033_acordar_pela_tela_de_bloqueio.sql` rodado pelo Patrick em 29/11**
   (chave de uso restrito por sono, para o botão gravar com o app fechado). **Ainda não compilado nem testado
   em celular.** Conferir no aparelho: os zz em passos no iPhone (fonte `SonoZZ.ttf`, gerada por
   `loja/ferramentas/fonte-zz.py`; a Apple não documenta esse uso do relógio; se não funcionar, deixar os zz
