@@ -9,6 +9,17 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Cartão do sono na tela de bloqueio (30/11, item 125, no código, falta publicar)
+
+- iPhone: com o relógio correndo, sai a linha de cima, porque a Apple pode cortar o cartão acima de 160 pontos.
+  No Ninar, a capivara fica à esquerda, "Ninando há" e o tempo no centro e o **Parar** no alto à direita; o
+  **Dormiu** segue na largura toda. O Dormindo só perdeu a linha de cima.
+- Android fechado: sem a capivara; "Ninando" ou "Dormindo" com o tempo embaixo. Ninar aberto: sem a capivara,
+  tempo no centro. O Dormindo aberto não mudou. O ícone do alto é do sistema e não dá para tirar.
+- **Swift e Java/XML ainda não foram compilados nem testados em aparelho.** Conferir: o tempo centralizado sem
+  cobrir o Parar no iPhone (também com a letra aumentada) e a notificação fechada num Android estreito.
+- Prévia v06 aprovada em 30/11: https://claude.ai/artifact/Nf9JZWhU2kXbGyFwNban3P
+
 ## Ninar (29/11, item 121, no código, falta publicar)
 
 - `supabase/034_ninar.sql` já está no banco (conferido por consulta em 29/11).
