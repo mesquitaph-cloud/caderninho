@@ -1647,6 +1647,8 @@ function noite82Card() {
   if (!b || st.nightCard === false || lsGet(N82_DIA) === localDate(now)) return '';
   const ini = startOfDay(now) + nightNow(b).start * HOUR;
   if (now < ini - HOUR || now >= ini) return '';
+  // Item 123: com os 4 feitos, o cartão sai. As marcas que sobraram saem junto, para o n82Auto não regravar um passo apagado depois.
+  if (N82_STEPS.every(([k, n]) => n82Done(k, n))) { if (n82Pend().length) n82SetPend([]); return ''; }
   // Item 95 (25/11): com o bebê dormindo, o cartão espera ele acordar, para a tela não ficar poluída.
   if (liveOpen(sleepIntervals(sortedEntries()).open, now) !== null) return '';
   const nome = (b.name || '').trim() ? deName(b) : 'do bebê';
