@@ -46,8 +46,10 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
   com a chave nunca mexida: a mesma pergunta, uma vez, ao abrir a lista.
 - Saiu o (i) de Remédios e de Tarefas: exceção, decidida pelo Patrick, à regra do (i) em toda função. Desligar é no
   Perfil.
-- Número no ícone do app: doses e tarefas atrasadas de hoje, do bebê aberto. Começa ligado; no Perfil, "Número no
-  ícone". Plugin novo `@capawesome/capacitor-badge` (pede `npm install` e `cap sync`). Limites: com o app fechado, só
+- Número no ícone do app: doses e tarefas atrasadas de hoje, do bebê aberto. Não tem interruptor próprio no app
+  (decisão do Patrick em 29/11, exceção à regra de toda função poder ser desligada no Perfil): quem controla é o
+  celular (iPhone: Ajustes > Notificações > Soneca > Indicações). Aparece quando o celular dá a permissão e "Todas as
+  notificações" está ligado; desligar "Todas as notificações" zera o número. Plugin novo `@capawesome/capacitor-badge` (pede `npm install` e `cap sync`). Limites: com o app fechado, só
   muda quando chega um aviso (não baixa se outra pessoa marcar, nem zera à meia-noite); no Android, só alguns
   launchers mostram (o Pixel não).
 - **Testar no iPhone antes de publicar:** a documentação do plugin diz que zerar o número também limpa as

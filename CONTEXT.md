@@ -341,8 +341,8 @@ aviso de 3 horas sem registro). Tudo vale só para quem usa o celular; os outros
 central desligado nenhum aviso chega, e ao ligar de novo cada aviso volta como estava (o central tem a sua
 chave, `cad-avisos`, e não mexe nas dos avisos). Remédios e Tarefas, que são guardados por bebê, aqui valem
 para todos os bebês da família. Se o iPhone ou o Android bloquear as notificações do Soneca, o toque leva
-aos ajustes do celular. No mesmo bloco, **Número no ícone** (começa ligado): as doses e tarefas de hoje que
-passaram da hora, no ícone do app. O aviso de remédio ou de tarefa é oferecido numa pergunta ao salvar um item
+aos ajustes do celular. O **número no ícone** do app (as doses e tarefas de hoje que passaram da hora) não tem
+interruptor próprio: segue "Todas as notificações" e a permissão, e quem o esconde é o celular. O aviso de remédio ou de tarefa é oferecido numa pergunta ao salvar um item
 com horário com o aviso desligado.
 _Evite_: configurações, alertas (no texto da tela: avisos), push
 

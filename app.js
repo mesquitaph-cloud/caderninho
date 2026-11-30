@@ -3370,15 +3370,14 @@ async function setMedAlert(on) {
    agendado leva o número daquele horário (campo badge) e, com o app aberto, o Badge baixa ao marcar. No iPhone,
    o Badge.set pede a permissão de avisos sozinho: por isso só é chamado com a permissão já dada. */
 const appBadge = NATIVE ? window.Capacitor.registerPlugin('Badge') : null;
-const BADGE_KEY = 'cad-numero';   // ausente = ligado
-const badgeOn = () => lsGet(BADGE_KEY) !== '0';
+// Sem interruptor no app (decisão de 29/11): quem esconde o número é o celular. Apaga a chave do interruptor antigo.
+lsSet('cad-numero', null);
 // Quantas estarão atrasadas no horário t, com o que está marcado agora.
 function lateAt(t) {
   const d0 = startOfDay(t);
   return dosesFrom(d0, t + 1).filter(d => !d.e).length + taskSlotsFrom(d0, t + 1).filter(x => !x.e && !isOff(x.id)).length;
 }
 function withBadge(n) {
-  if (!badgeOn()) return n;
   const count = lateAt(+n.schedule.at);
   return { ...n, badge: count, extra: { ...n.extra, n: count } };
 }
@@ -3394,15 +3393,10 @@ async function badgeSync() {
   if (!appBadge || !st.baby) return;
   try {
     if (!(await notifGranted())) return;
-    const count = badgeOn() && allOn() ? lateMeds() + lateTasks() : 0;
+    const count = allOn() ? lateMeds() + lateTasks() : 0;
     if (count === badgeLast) return;
     await appBadge.set({ count }); badgeLast = count;
   } catch {}
-}
-async function setBadge(on) {
-  if (on && !(await notifPerm()).ok) return toast(NOTIF_DENIED);
-  lsSet(BADGE_KEY, on ? null : '0');
-  badgeSync(); medAlertsSync(); taskAlertsSync();
 }
 
 // Tocar no aviso abre a dose. Com o app ainda abrindo, espera a família carregar.
@@ -4469,7 +4463,6 @@ function notifBlock() {
     + row('nAll', all, 'Todas as notificações', 'Só neste celular. Os outros membros não mudam.')
     + row('nWin', winOn(), 'Janela de sono') + row('nMed', medAny(), 'Remédios') + row('nTask', taskAny(), 'Tarefas')
     + row('nRem', rem, 'Me lembrar de registrar', esc(remSub))
-    + row('nBadge', badgeOn(), 'Número no ícone')
     + '<p class="dim">Ao ligar de novo, cada aviso volta como estava.</p></div>';
 }
 // Se o iPhone ou o Android bloquear as notificações do Soneca, o toque leva aos ajustes do celular (item 63).
@@ -4729,10 +4722,6 @@ async function paneAction(a, v, btn) {
   if (a === 'feedback') return feedbackSheet();
   if (a === 'nAll') return setAllNotif(!allOn());
   if (['nWin', 'nMed', 'nTask', 'nRem'].includes(a)) return notifSwitch(a);
-  if (a === 'nBadge') {
-    if (!badgeOn() && !(await notifPerm()).ok) return notifBlocked();
-    await setBadge(!badgeOn()); return drawProfilePane();
-  }
   if (a === 'reminder') return setReminder(!remOn());
   // Fora da conta, nenhum lembrete com o nome do bebê.
   if (a === 'logout') { await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
