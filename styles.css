@@ -1630,3 +1630,5 @@ svg .m-lull{fill:var(--ninar)}
 .sgo.k-ninar{background:var(--ninar);color:var(--ink)}.sgo.k-ninar svg{color:var(--c-ninar)}
 .save.sgo.nstart{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--c-ninar)}.sgo.nstart svg{color:var(--c-ninar)}
 .rb.k-ninar .sgi{display:flex;flex-direction:column;align-items:center;gap:4px}.rb.k-ninar .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.rb.k-ninar .sgok svg{width:26px;height:26px}
+/* A duração do Ninar na edição: o número do mesmo tamanho do horário (29/11). */
+.g2 .mlcell.nmin .step input{font-size:30px;line-height:36px}

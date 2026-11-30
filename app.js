@@ -2709,7 +2709,7 @@ function drawNinarEdit() {
   S.sfix = true;
   const tc = timeCells(' tbig span2', 'ninar');
   let h = editHead() + '<div class="sbody">';
-  if (S.edit.duration_min != null) h += '<div class="g2 k-ninar" style="background:none"><div class="lbl span2">Duração</div><div class="cell mlcell span2"><div class="step"><button data-act="lapstep" data-val="-1" aria-label="Menos 1 minuto">−</button>'
+  if (S.edit.duration_min != null) h += '<div class="g2 k-ninar" style="background:none"><div class="lbl span2">Duração</div><div class="cell mlcell span2 nmin"><div class="step"><button data-act="lapstep" data-val="-1" aria-label="Menos 1 minuto">−</button>'
     + `<input id="durIn" inputmode="numeric" value="${esc(S.dmin)}" aria-label="Minutos ninando"><em>min</em><button data-act="lapstep" data-val="1" aria-label="Mais 1 minuto">+</button></div></div></div>`;
   h += `<div class="g2">${tc.cell}</div></div>` + sfoot('ninar', 'Salvar') + tc.rest;
   openPanel(h);
