@@ -1644,7 +1644,7 @@ const N82_DIA = 'cad-noite82-dia';
 const N82_CALM = 'Deixar o ambiente calmo: menos luz, barulho e estímulos';
 // Os 3 passos de ambiente de antes do 122: valem pelo passo fixo (app antigo na família e dias antigos).
 const N82_OLD = ['Levar o bebê para um ambiente com menos estímulos', 'Diminuir as luzes', 'Fazer menos barulho'];
-const n82Steps = () => [['care', N82_CALM], ...st.routines.filter(r => r.night).map(r => [r.kind, taskName(r), r])];
+const n82Steps = () => [['care', N82_CALM], ...st.routines.filter(r => r.night).map(r => [r.kind, taskName(r)])];
 // Uma tarefa da família conta se foi marcada pelo cartão (observação N82_NOTA; 'care' leva o nome) ou anotada
 // a partir de 2 h antes da noite, para a da manhã não contar. A mesma folga na linha do Diário.
 const N82_FOLGA = 2 * HOUR, N82_NOTA = 'Rotina da noite';
@@ -1705,8 +1705,8 @@ function n82Started() {
 // Grava de uma vez os passos que faltam, todos no mesmo horário. Se um falhar, desfaz os outros.
 async function n82Save() {
   const t = Date.now(), saved = [];
-  for (const [k, n, r] of n82Steps().filter(([k, n]) => !n82Done(k, n))) {
-    const row = await addEntry({ kind: k, t, note: k === 'care' ? n : N82_NOTA, ...(k === 'ointment' ? { ointments: r.items } : {}) });
+  for (const [k, n] of n82Steps().filter(([k, n]) => !n82Done(k, n))) {
+    const row = await addEntry({ kind: k, t, note: k === 'care' ? n : N82_NOTA });
     if (!row) { for (const id of saved) await deleteEntry(id); return false; }
     saved.push(row.id);
   }

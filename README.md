@@ -9,6 +9,26 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Cada família monta a sua rotina da noite (30/11, item 122, no código, falta publicar)
+
+- **Rodar `supabase/035_rotina_da_noite_da_familia.sql` no SQL Editor ANTES de publicar o app** (ainda não
+  rodado). Cria `routines.night`. Sem ele, o cartão mostra só a ação fixa e o interruptor não salva (o resto
+  das tarefas salva).
+- O cartão tem uma ação fixa, "Deixar o ambiente calmo: menos luz, barulho e estímulos", e abaixo as tarefas do
+  bebê com **Incluir na rotina da noite** ligado, na ordem em que foram programadas. O banho deixou de ser
+  padrão. No fim, "+ Montar minha rotina" abre Tarefas. Substitui as partes dos itens 82 e 104 sobre os 4 passos.
+- Só conta com tudo marcado. Tarefa anotada fora do cartão vale a partir de 2 h antes da noite. A pomada abre a
+  tela dela, para escolher quais foram passadas.
+- No Diário, a linha única se apoia na ação fixa, que só o cartão grava; por isso mudar a rotina não desfaz os
+  dias anteriores. Apagar a ação fixa desfaz a linha. Dias antigos, com os 4 passos, seguem em uma linha.
+- No app antigo a família ainda vê os 4 passos: os 3 de ambiente valem pela ação fixa no app novo; o antigo não
+  reconhece a ação nova.
+- **Tela da tarefa redesenhada** (criar, editar e a tela de marcar, que só ganhou o novo alto): a tarefa em
+  destaque com o ícone; os horários num cartão só, cada um numa linha (exceção, pedida pelo Patrick, à regra do
+  horário grande das folhas de registro). O formulário de remédio não mudou. Sem texto novo além dos 3 do item.
+- Teste: `?cenario=noite82&passos=1`. Prévias v05 e v06 (opção A aprovada):
+  https://claude.ai/artifact/NDqrV8zM2mQqxgC9Ff9PGR
+
 ## Ninar (29/11, item 121, no código, falta publicar)
 
 - `supabase/034_ninar.sql` já está no banco (conferido por consulta em 29/11).
