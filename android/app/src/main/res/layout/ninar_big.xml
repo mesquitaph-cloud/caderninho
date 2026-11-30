@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Aberta: 2 colunas (capivara | tempo), vão 8; 8 abaixo, o "Dormiu" largo e, ao lado, o "Parar" menor. -->
+<!-- Aberta, sem desenho (item 125: fica só o ícone do sistema): o tempo no centro; 8 abaixo, o "Dormiu" largo e, ao lado, o "Parar" menor. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp">
-            <ImageView android:layout_width="104dp" android:layout_height="54dp" android:src="@drawable/sono_capi_0" android:contentDescription="@string/ninar_capivara"/>
-        </FrameLayout>
-        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="end">
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/ninar_ha" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
-            <Chronometer android:id="@+id/sono_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/ninar_ha" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
+        <Chronometer android:id="@+id/sono_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="@color/ninar_time" android:textSize="32sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
-        </LinearLayout>
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
         <TextView android:id="@+id/sono_wake" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:gravity="center" android:textSize="14sp" android:fontFamily="sans-serif-medium"

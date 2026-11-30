@@ -113,16 +113,18 @@ private struct CapivaraDormindo: View {
 
 private struct Tempo: View {
     let start: Date
+    var alinhamento: TextAlignment = .trailing
     var body: some View {
         // O fim em 14 horas é o limite do app; o relógio reserva a largura do maior valor.
         Text(timerInterval: intervalo(start), countsDown: false)
             .monospacedDigit()
             .lineLimit(1)
-            .multilineTextAlignment(.trailing)
+            .multilineTextAlignment(alinhamento)
     }
 }
 
-// Duas colunas iguais (vão 8), 16 entre os grupos.
+// A Apple pode cortar o cartão acima de 160 pontos (item 125). Com o relógio correndo não há linha de cima:
+// 16 de recuo, a linha de 61, 16 de vão e o botão. Ela só aparece no aviso depois do toque, que é baixo.
 private struct SonoCartao: View {
     let s: SonoAttributes.ContentState
     private var lull: Bool { s.lull == true }
@@ -134,44 +136,57 @@ private struct SonoCartao: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(topo).font(.subheadline.weight(.medium))
             if let woke = s.woke {
+                Text(topo).font(.subheadline.weight(.medium))
                 VStack(alignment: .leading, spacing: 2) {
                     Text((s.sent ? "✓ " : "") + feito(woke)).font(.title3.weight(.medium)).foregroundStyle(cor)
                     Text(s.sent ? "Dormiu " + dur(woke.timeIntervalSince(s.start)) : "Abra o Soneca com internet para enviar.")
                         .font(.subheadline).opacity(0.85)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+            } else if lull {
+                ninando
+                Button(intent: NinarDormiuIntent()) { grande("Dormiu", lilas, lilasTinta) }.buttonStyle(.plain)
             } else {
+                // Duas colunas iguais (vão 8).
                 HStack(spacing: 8) {
-                    Group {
-                        if lull { CapivaraDesenho(largura: 104).accessibilityLabel("Capivara") }
-                        else { CapivaraDormindo(start: s.start) }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    CapivaraDormindo(start: s.start)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text(lull ? "Ninando há" : "Dormindo há").font(.subheadline).opacity(0.8)
+                        Text("Dormindo há").font(.subheadline).opacity(0.8)
                         Tempo(start: s.start).font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                if lull {
-                    // "Dormiu" na largura toda e, 8 abaixo, o "Parar" menor.
-                    VStack(spacing: 8) {
-                        Button(intent: NinarDormiuIntent()) { grande("Dormiu", lilas, lilasTinta) }.buttonStyle(.plain)
-                        Button(intent: NinarPararIntent()) {
-                            Text("Parar").font(.footnote.weight(.medium)).padding(.horizontal, 26).padding(.vertical, 5)
-                                .overlay(Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    .frame(maxWidth: .infinity)
-                } else {
-                    Button(intent: SonoAcordouIntent()) { grande("Acordou", ceu, ceuTinta) }.buttonStyle(.plain)
-                }
+                Button(intent: SonoAcordouIntent()) { grande("Acordou", ceu, ceuTinta) }.buttonStyle(.plain)
             }
         }
         .foregroundStyle(.white)
+    }
+    // Capivara à esquerda, "Ninando há" e o tempo no centro do cartão, "Parar" no alto à direita.
+    private var ninando: some View {
+        HStack(alignment: .top, spacing: 0) {
+            CapivaraDesenho(largura: 88).accessibilityLabel("Capivara")
+                .frame(maxHeight: .infinity)
+            Spacer(minLength: 0)
+            Button(intent: NinarPararIntent()) {
+                Text("Parar").font(.footnote.weight(.medium)).padding(.horizontal, 14).padding(.vertical, 4)
+                    .overlay(Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(height: 61)
+        .overlay {
+            // Largura fixa: o relógio do sistema ocupa tudo o que recebe e cobriria o "Parar".
+            VStack(spacing: 0) {
+                Text("Ninando há").font(.subheadline).opacity(0.8)
+                Tempo(start: s.start, alinhamento: .center)
+                    .font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(width: 140)
+            .allowsHitTesting(false)
+        }
     }
     private func grande(_ texto: String, _ fundo: Color, _ tinta: Color) -> some View {
         Text(texto)

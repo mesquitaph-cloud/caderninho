@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fechada: capivara pequena, o tempo e o botão numa linha (48 dp). -->
+<!-- Fechada, sem desenho (item 125): "Dormindo" com o tempo embaixo e o botão numa linha (48 dp). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:gravity="center_vertical">
-        <ViewFlipper android:layout_width="56dp" android:layout_height="29dp" android:autoStart="true" android:flipInterval="800">
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_0" android:contentDescription="@string/sono_capivara"/>
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_1" android:contentDescription="@string/sono_capivara"/>
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_2" android:contentDescription="@string/sono_capivara"/>
-            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/sono_capi_3" android:contentDescription="@string/sono_capivara"/>
-        </ViewFlipper>
-    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:orientation="vertical">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sono_ha" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
-        <Chronometer android:id="@+id/sono_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sono_curto" android:maxLines="1" android:includeFontPadding="false" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
+        <Chronometer android:id="@+id/sono_time" android:maxLines="1" android:includeFontPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:textColor="@color/sono_time" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
     </LinearLayout>
     <TextView android:id="@+id/sono_wake" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center"
