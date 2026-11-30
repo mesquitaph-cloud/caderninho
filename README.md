@@ -867,6 +867,7 @@ mesmos, porque o texto cita os itens pelo número.
   observação "Rotina da noite") ou anotado perto: no cartão, a partir de 2 h antes da noite; no Diário, até
   2 h de outro passo. O de manhã deixou de aparecer marcado. Dias antigos com os 4 também se juntam. Gráficos,
   relatório e Tarefas continuam contando cada passo. Sem SQL.
+  **Item 123** (29/11): com os 4 passos feitos, o cartão sai da tela Hoje (`&feitos=1` no cenário).
 - **48 · Expandir o SEO do Soneca** (Patrick, 07/11): fazer o Soneca aparecer mais nas buscas. Primeiro
   entender como funciona, depois ver como automatizar a otimização. A decidir: onde vale o esforço, já
   que o Soneca agora é só app. As opções são a busca dentro da App Store e da Play Store (ASO: nome,
