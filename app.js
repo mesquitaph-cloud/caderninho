@@ -1638,7 +1638,7 @@ $('ask').addEventListener('click', async e => {
 // bebê acordado (item 95). O × dispensa só por hoje, neste celular (cad-noite82-dia); a família liga e desliga
 // em "Lembrar de começar a rotina da noite?" (item 102, supabase/030). Item 122: um passo fixo de ambiente
 // (registro 'care' com esse nome) mais as tarefas com "Incluir na rotina da noite" (routines.night,
-// supabase/035) Item 104: só contam com todos. Até lá, as marcas ficam neste celular; no último, os que faltam
+// supabase/035). Item 104: só contam com todos. Até lá, as marcas ficam neste celular; no último, os que faltam
 // são gravados juntos, e o Diário mostra todos numa linha só.
 const N82_DIA = 'cad-noite82-dia';
 const N82_CALM = 'Deixar o ambiente calmo: menos luz, barulho e estímulos';
@@ -3151,6 +3151,10 @@ function rHead(title, sub, { back, edit, trash } = {}) {
     + (trash ? `<button class="tr" data-act="${trash}" aria-label="Tirar da rotina">${TRASH}</button>` : '')
     + '<button class="x" data-act="close" aria-label="Fechar">×</button></div></div>';
 }
+// Cabeçalho da tarefa (item 122): a própria tarefa é o destaque, com o ícone dela; o que se faz vai embaixo.
+function tHead(kind, sub, name, { back, edit, trash } = {}) {
+  return rHead(name, sub, { back, edit, trash }).replace('class="shead rhead">', 'class="shead rhead thead">').replace('<h3>', `<span class="thi" aria-hidden="true">${ICON[kind]}</span><h3>`);
+}
 function rPanel(head, body, foot = '', rest = '') {
   S.sfix = true;
   const top = $('sheetIn').querySelector('.sbody')?.scrollTop || 0;
@@ -3704,7 +3708,7 @@ function drawTask() {
     foot = rSave('care', 'Marcar agora', 'tTick');
   }
   body += pastRows(mine.filter(e => e.t < t0 && e.t >= addDays(t0, -7)).slice(-5).reverse().map(e => [cap1(whenText(e.t)) + (e.kind === 'ointment' ? ' · ' + e.ointments.join(', ') : ''), byText(e)]));
-  rPanel(rHead(taskName(r), taskWhen(r), { back: fromList(S.from) ? 'toTasks' : '', edit: 'tEdit' }), body, foot);
+  rPanel(tHead(r.kind, taskWhen(r), taskName(r), { back: fromList(S.from) ? 'toTasks' : '', edit: 'tEdit' }), body, foot);
 }
 function taskForm(r, from, kind, ret) {
   const k = r ? r.kind : kind, sc = r?.schedule || (k === 'ointment' ? 'diaper' : 'fixed');
@@ -3718,21 +3722,21 @@ function drawTaskForm() {
   const k = S.kind;
   let h = '';
   if (k === 'care') h += `<div class="g2"><input class="field rf span2" id="tName" maxlength="40" placeholder="Nome da tarefa" aria-label="Nome da tarefa" value="${esc(S.name)}"></div>`;
-  h += `<div class="g2 k-care rq" style="background:none">${k === 'ointment'
+  h += `<div class="g2 k-care rq tseg" style="background:none">${k === 'ointment'
     ? opt('Na troca de fralda', S.sched === 'diaper', 'tSched', 'diaper', 1) + opt('Todo dia', S.sched === 'day', 'tSched', 'day', 1)
     : opt('Todo dia', S.sched === 'day', 'tSched', 'day', 1) + opt('Quando precisar', S.sched === 'need', 'tSched', 'need', 1)}</div>`;
   if (S.sched === 'day') {
-    h += `<div class="g2"><button class="cell rsw span2" role="switch" aria-checked="${S.timed}" data-act="tTimed"><span>Com horário</span><span class="sw${S.timed ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`
+    h += `<div class="g2 twhen"><button class="cell rsw span2" role="switch" aria-checked="${S.timed}" data-act="tTimed"><span>Com horário</span><span class="sw${S.timed ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`
       + (S.timed ? formTimes() : stepCell('tPer', S.per, S.per === 1 ? 'vez por dia' : 'vezes por dia', 'Menos uma vez', 'Mais uma vez')) + '</div>';
   }
   if (k === 'ointment') {
-    h += `<div class="rg2"><div class="lbl">Pomadas</div>${S.items.map((n, i) => `<div class="li"><span>${esc(n)}</span><button data-act="tRmItem" data-val="${i}">Tirar</button></div>`).join('')}`
+    h += `<div class="rg2 toint"><div class="lbl">Pomadas</div>${S.items.map((n, i) => `<div class="li"><span>${esc(n)}</span><button data-act="tRmItem" data-val="${i}">Tirar</button></div>`).join('')}`
       + (S.addOpen || !S.items.length ? `<div class="addrow"><input class="field" id="tItem" maxlength="40" placeholder="Nome da pomada" value="${esc(S.item)}"><button class="small" data-act="tAddItem">Adicionar</button></div>`
                                       : (S.items.length < 12 ? '<button class="ghost" data-act="tNewItem">+ Nova pomada</button>' : '')) + '</div>';
   }
-  h += `<div class="g2"><button class="cell rsw span2" role="switch" aria-checked="${S.night}" data-act="tNight"><span>Incluir na rotina da noite</span><span class="sw${S.night ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
-  const sub = k === 'care' ? (S.r ? S.r.name : '') : TASK_NAME[k];
-  rPanel(rHead(S.r ? 'Editar tarefa' : 'Programar tarefa', sub, { trash: S.r ? 'tStop' : '' }), h, rSave('care', 'Salvar', 'tSave'), clockWin('care'));
+  h += `<div class="g2 tnight"><button class="cell rsw span2" role="switch" aria-checked="${S.night}" data-act="tNight"><span class="tmoon" aria-hidden="true">${ICON.sleep}</span><span>Incluir na rotina da noite</span><span class="sw${S.night ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
+  const name = k === 'care' && S.r ? S.r.name : TASK_NAME[k];
+  rPanel(tHead(k, S.r ? 'Editar tarefa' : 'Programar tarefa', name, { trash: S.r ? 'tStop' : '' }), h, rSave('care', 'Salvar', 'tSave'), clockWin('care'));
 }
 async function saveTask(btn) {
   const k = S.kind, name = S.name.trim();
