@@ -124,8 +124,8 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
   as notificações." ("Continuar" abre o pedido do Android); quando o Android não pede mais, "Permita as
   notificações para ver o sono na tela de bloqueio e receber o aviso da janela de sono." ("Abrir ajustes").
   Permitir ou abrir os ajustes liga a chave Sono, com o aviso da janela. Não aparece com a chave Sono ou "Todas
-  as notificações" desligada. Se for o primeiro registro, entra no lugar do pedido do lembrete de 3 h (sem a
-  permissão, a chave do lembrete fica desligada) e não há pedido de avaliação nele. No Perfil, "Janela de sono"
+  as notificações" desligada. No registro em que aparece, não há pedido de avaliação (o pedido do lembrete de
+  3 h saiu com o item 120). No Perfil, "Janela de sono"
   e "Sono na tela de bloqueio" viraram uma chave, **Sono** ("Tempo dormindo na tela de bloqueio e aviso da
   janela de sono."): liga e desliga as duas; quem tinha só uma ligada vê a chave ligada, e nada muda até tocar.
   "Todas as notificações" desligada para as duas. No iPhone não há esse pedido, e o cronômetro aparece mesmo com
@@ -387,6 +387,7 @@ mesmos, porque o texto cita os itens pelo número.
     - Teste: `testes/servidor.mjs` com o cenário `app-lembrete` (app do Android de mentira, família nova).
   **Fase 2 (servidor, depois):** aviso que conta o que a família toda anotou e e-mail para quem criou
   a conta e nunca anotou.
+  **Substituído em 29/11 pelo item 120** (o que está acima fica como histórico).
 - **31 · Ajustar a tela Respostas do pediatra** (Patrick, 06/11). A decidir (com prévia): o que mudar.
 - **32 · Botão de salvar do Sono muito para baixo** (Patrick, 06/11): reorganizar as telas de registro
   para melhorar o uso, a começar pelo Sono. A decidir (com prévia): o que sobe, o que se junta.
@@ -642,6 +643,28 @@ mesmos, porque o texto cita os itens pelo número.
   O i do popup abre "Quando a janela muda?". Neste celular fica só a última janela mostrada
   (`cad-janela-vista-<bebê>`). O popup fala em 7 dias; a conta ainda usa 14 quando faltam registros
   (decisão de texto, 29/11).
+- **120 · Lembrete de registrar com limite de envios** (Patrick, 29/11; textos e regras aprovados em 29/11;
+  prévia do Perfil https://claude.ai/artifact/MZm9tjhJUhDdgcwGCJmtG2). **Substitui o item 30**, inclusive os
+  avisos das 17h nos dias 1, 3 e 7. No lugar dos avisos de 3 em 3 horas, uma mensagem por situação da família
+  (dias com registro, de todos os bebês), às 15h, nos dias 1, 3 e 7 sem anotar:
+    - Nunca anotou: "Está difícil fazer {nome} dormir? O Soneca ajuda a calcular a janela de sono."
+    - 1 a 3 dias: "Você está quase lá! Faltam X dias de registros para o Soneca calcular a janela de sono de
+      {nome}." (X do contador do item 73)
+    - 4 dias ou mais: "Dificuldade para fazer {nome} dormir? O Soneca mostra a janela de sono de cada hora do
+      dia."
+    - Última, no dia 10, só para quem já tinha anotado: "Percebemos que nossos lembretes não estão surtindo
+      efeito. Sem registros, não conseguimos calcular a janela de sono de {nome}. Vamos suspender os lembretes
+      para não incomodar." Quem nunca anotou fica sem ela (Patrick, 29/11).
+  Qualquer registro que chega ao celular cancela os avisos e recomeça a contagem (a partir da hora em que se
+  anotou). Janela de sono, remédios e tarefas não mudam. **Sem chave própria:** a linha "Me lembrar de
+  registrar" saiu do Perfil; vale "Todas as notificações", também para quem tinha desligado a linha antiga. O
+  lembrete não pede permissão: sem a permissão que o app já tem, não há aviso. Título do aviso: "Soneca".
+  **Também não há aviso** sem a data de nascimento, com 12 meses ou mais (o app não calcula janela) e com
+  "Acompanhar o sono" desligado, porque todos os textos falam da janela. Quem já estava parado conta a partir
+  da primeira abertura da versão nova neste celular (`cad-lembrete-desde`). **Limite sem servidor:** com o app
+  fechado, o celular não sabe do que outra pessoa da família anotou, e o aviso marcado toca mesmo assim.
+  Regra em `lembrete.js`; testes em `testes/lembrete.mjs` e no cenário `app-lembrete&perm=granted`. Sem
+  mudança no banco. **Falta publicar (compilação nova) e testar em celular.**
 - **74 · Botão i na faixa da janela de sono** (Patrick, 16/11; texto B aprovado palavra por palavra em
   16/11; prévia https://claude.ai/artifact/CwMbW5wBXU16qahyEjvv8G; programado em 17/11). No cartão do
   bebê, no fim da primeira linha da faixa acordada, um "i" na tinta do sono (alvo de 44 px). Aparece sempre
