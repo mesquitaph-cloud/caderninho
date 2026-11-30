@@ -1638,7 +1638,7 @@ $('ask').addEventListener('click', async e => {
 // bebê acordado (item 95). O × dispensa só por hoje, neste celular (cad-noite82-dia); a família liga e desliga
 // em "Lembrar de começar a rotina da noite?" (item 102, supabase/030). Item 122: um passo fixo de ambiente
 // (registro 'care' com esse nome) mais as tarefas com "Incluir na rotina da noite" (routines.night,
-// supabase/034). Item 104: só contam com todos. Até lá, as marcas ficam neste celular; no último, os que faltam
+// supabase/035) Item 104: só contam com todos. Até lá, as marcas ficam neste celular; no último, os que faltam
 // são gravados juntos, e o Diário mostra todos numa linha só.
 const N82_DIA = 'cad-noite82-dia';
 const N82_CALM = 'Deixar o ambiente calmo: menos luz, barulho e estímulos';
@@ -3744,7 +3744,7 @@ async function saveTask(btn) {
   if (k === 'ointment' && !S.items.length) { S.err = 'Escreva o nome de pelo menos uma pomada.'; return drawTaskForm(); }
   const row = { name: k === 'care' ? name : null, schedule: sched, times, per_day: sched === 'count' ? S.per : null,
                 items: k === 'ointment' ? S.items : null };
-  // Só vai quando muda: sem o 034 no banco, o resto das tarefas continua salvando.
+  // Só vai quando muda: sem o 035 no banco, o resto das tarefas continua salvando.
   if (S.night !== !!S.r?.night) row.night = S.night;
   const r0 = S.r, ret = S.ret, added = S.items, from = S.from;
   const s0 = S, conf = startConfirm(btn);
