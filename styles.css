@@ -1660,3 +1660,7 @@ svg .m-lull{fill:var(--ninar)}
 .sheet .sbody .rg2.toint .lbl{padding-inline:16px}
 .sheet .sbody .rg2.toint .li{padding-inline:16px}
 @media (max-width:374px){.sheet.sfix .shead.thead{gap:8px}.thead .thi{width:44px;height:44px;border-radius:14px}.thead .thi svg{width:22px;height:22px}.thead h3{font-size:20px}}
+/* Aqui o horário é um ajuste entre outros: uma linha como a de "Com horário", não o destaque da folha. */
+.g2.twhen .cell.tbig{min-height:56px;justify-content:flex-start;padding-block:8px}
+.g2.twhen .cell.tbig .v{font-size:20px;line-height:28px}
+.g2.twhen .rtime .rmx{left:auto;right:60px}
