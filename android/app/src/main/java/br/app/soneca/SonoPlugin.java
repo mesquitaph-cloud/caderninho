@@ -9,8 +9,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 // Ponte do sono na tela de bloqueio: update({state}) guarda o estado e mostra (ou fecha) a notificação;
-// get() devolve {state}; o evento "changed" avisa quando o "Acordou" de lá mudou algo. Aqui não se pede a
-// permissão de notificações: aparece para quem já permitiu.
+// get() devolve {state}; o evento "changed" avisa quando o "Acordou" de lá mudou algo. A permissão de
+// notificações é pedida pelo app (sonoAsk, no app.js); sem ela, a notificação não aparece.
 @CapacitorPlugin(name = "Sono")
 public class SonoPlugin extends Plugin {
     private static SonoPlugin current;
