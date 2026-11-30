@@ -520,10 +520,11 @@ if (CEN === 'aviso83') {
 // "noite82" (item 82, 22/11): o cartão da rotina da noite. O relógio vai para ?hora=HH:MM (padrão 17:10, uma
 // hora antes da noite das 18h); ?inicio=H muda o começo da noite do bebê (16 a 23); ?semnome=1 tira o nome do
 // bebê; ?banho=1 deixa a tarefa Banho às 17:00 na rotina da família; ?feitos=1 já traz os 4 passos anotados
-// (item 123: o cartão não aparece). Sem cartões de boas-vindas.
+// (item 123: o cartão não aparece); ?passos=1 põe Banho e Massagem na rotina da noite (item 122). Sem cartões
+// de boas-vindas.
 if (CEN === 'noite82') {
   const P = new URLSearchParams(location.search);
-  for (const k of ['hora', 'inicio', 'semnome', 'banho', 'feitos']) if (P.get(k) != null) sessionStorage.setItem('teste-n82-' + k, P.get(k));
+  for (const k of ['hora', 'inicio', 'semnome', 'banho', 'feitos', 'passos']) if (P.get(k) != null) sessionStorage.setItem('teste-n82-' + k, P.get(k));
   const g = k => sessionStorage.getItem('teste-n82-' + k);
   const [H, M] = (g('hora') || '17:10').split(':').map(Number), off = sod(NOW) + H * 36e5 + M * MIN - NOW, RD = Date;
   window.Date = class extends RD { constructor(...a) { a.length ? super(...a) : super(RD.now() + off); } static now() { return RD.now() + off; } };
@@ -538,6 +539,7 @@ if (CEN === 'noite82') {
   }
   T.routines = T.routines || [];
   if (g('banho')) T.routines.push({ id: 'r-b', family_id: kid.family_id, baby_id: kid.id, kind: 'bath', name: null, schedule: 'fixed', times: ['17:00:00'], per_day: null, items: null, stopped_at: null, created_by: U.me, created_at: '2026-09-01T00:00:00Z' });
+  if (g('passos')) for (const [id, kind] of [['r-n1', 'bath'], ['r-n2', 'massage']]) T.routines.push({ id, family_id: kid.family_id, baby_id: kid.id, kind, name: null, schedule: 'need', times: null, per_day: null, items: null, night: true, stopped_at: null, created_by: U.me, created_at: '2026-09-01T00:00:00Z' });
 }
 
 // "janela-noite" (item 95): a Helena com 4 meses, noite das 19h às 7h e 7 dias em que a janela dela dá

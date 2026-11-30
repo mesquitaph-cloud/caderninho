@@ -1636,37 +1636,59 @@ $('ask').addEventListener('click', async e => {
 /* ---------- Cartão da rotina da noite (item 82, prévia aprovada em 22/11) ---------- */
 // Na tela Hoje, a partir de 1 h antes de a noite do bebê começar (noite.js) até o começo dela, e só com o
 // bebê acordado (item 95). O × dispensa só por hoje, neste celular (cad-noite82-dia); a família liga e desliga
-// em "Lembrar de começar a rotina da noite?" (item 102, supabase/030). Os 4 passos são tarefas normais (item
-// 29): Banho = 'bath'; os outros, 'care' com o nome. Item 104: só contam com os 4. Até lá, as marcas ficam
-// neste celular; no 4º, os que faltam são gravados juntos, e o Diário mostra os 4 numa linha só.
+// em "Lembrar de começar a rotina da noite?" (item 102, supabase/030). Item 122: um passo fixo de ambiente
+// (registro 'care' com esse nome) mais as tarefas com "Incluir na rotina da noite" (routines.night,
+// supabase/034). Item 104: só contam com todos. Até lá, as marcas ficam neste celular; no último, os que faltam
+// são gravados juntos, e o Diário mostra todos numa linha só.
 const N82_DIA = 'cad-noite82-dia';
-const N82 = [['Com o bebê', [['bath', 'Banho'], ['care', 'Levar o bebê para um ambiente com menos estímulos']]],
-             ['Para a casa', [['care', 'Diminuir as luzes'], ['care', 'Fazer menos barulho']]]];
-// O banho do cartão: o marcado por ele (observação N82_BANHO) ou um anotado até 2 h de outro passo (ou, no
-// cartão, a partir de 2 h antes da noite, para o de manhã não contar). A mesma folga nos dois, para o banho
-// marcado no cartão sempre entrar na linha do Diário.
-const N82_FOLGA = 2 * HOUR, N82_BANHO = 'Rotina da noite';
-const n82Marked = e => (e.note || '').trim() === N82_BANHO;
-const n82Done = (k, nome) => { const now = Date.now(), d0 = startOfDay(now), ini = d0 + nightNow(st.baby).start * HOUR;
-  return sortedEntries().some(e => e.t >= d0 && e.kind === k && (k === 'care' ? (e.note || '').trim().toLowerCase() === nome.toLowerCase() : n82Marked(e) || e.t >= ini - N82_FOLGA)); };
-// Até o 4º passo, as marcas ficam só neste celular (só as de hoje); o × apaga, e nada vai para o banco.
+const N82_CALM = 'Deixar o ambiente calmo: menos luz, barulho e estímulos';
+// Os 3 passos de ambiente de antes do 122: valem pelo passo fixo (app antigo na família e dias antigos).
+const N82_OLD = ['Levar o bebê para um ambiente com menos estímulos', 'Diminuir as luzes', 'Fazer menos barulho'];
+const n82Steps = () => [['care', N82_CALM], ...st.routines.filter(r => r.night).map(r => [r.kind, taskName(r), r])];
+// Uma tarefa da família conta se foi marcada pelo cartão (observação N82_NOTA; 'care' leva o nome) ou anotada
+// a partir de 2 h antes da noite, para a da manhã não contar. A mesma folga na linha do Diário.
+const N82_FOLGA = 2 * HOUR, N82_NOTA = 'Rotina da noite';
+const n82Marked = e => (e.note || '').trim() === N82_NOTA;
+const n82Note = e => (e.note || '').trim().toLowerCase();
+const n82Is = (e, k, nome) => e.kind === k && (k !== 'care' || n82Note(e) === nome.toLowerCase());
+function n82Done(k, nome) {
+  const d0 = startOfDay(Date.now()), ini = d0 + nightNow(st.baby).start * HOUR - N82_FOLGA;
+  const today = sortedEntries().filter(e => e.t >= d0), has = n => today.some(e => n82Is(e, 'care', n));
+  if (nome === N82_CALM) return has(N82_CALM) || N82_OLD.every(has);
+  return today.some(e => n82Is(e, k, nome) && ((k !== 'care' && n82Marked(e)) || e.t >= ini));
+}
+// Até o último passo, as marcas ficam só neste celular (só as de hoje); o × apaga, e nada vai para o banco.
 const N82_MARCAS = 'cad-noite82-marcas';
 const n82Key = () => localDate(Date.now()) + '|' + st.baby.id;
 const n82Pend = () => { try { const v = JSON.parse(lsGet(N82_MARCAS)); return v.k === n82Key() ? v.l : []; } catch { return []; } };
 const n82SetPend = l => lsSet(N82_MARCAS, JSON.stringify({ k: n82Key(), l }));
 let n82Busy = false;
-// No Diário, os 4 passos do dia viram uma linha só (os registros continuam separados no banco).
-const N82_TIT = 'Rotina da noite iniciada', N82_STEPS = N82.flatMap(g => g[1]);
-const n82Care = e => e.kind === 'care' && N82_STEPS.some(([k, n]) => k === 'care' && n.toLowerCase() === (e.note || '').trim().toLowerCase());
+// No Diário, os passos do dia viram uma linha só (os registros continuam separados no banco).
+const N82_TIT = 'Rotina da noite iniciada';
+// O passo fixo só é gravado pelo cartão com tudo marcado: se está no dia, a rotina começou. A linha junta ele,
+// o que foi gravado no mesmo instante e as tarefas da rotina feitas até 2 h antes. Assim, mudar a rotina depois
+// não desfaz a linha dos dias anteriores.
 function n82Group(day) {
-  const care = day.filter(n82Care);
-  if (new Set(care.map(e => e.note.trim().toLowerCase())).size < N82_STEPS.length - 1) return [];
+  const calm = day.filter(e => n82Is(e, 'care', N82_CALM)).sort((a, b) => b.t - a.t)[0];
+  if (!calm) return n82GroupOld(day);
+  const out = day.filter(e => e.t === calm.t && (e === calm || e.kind === 'care' || n82Marked(e)));
+  for (const [k, nome] of n82Steps().slice(1)) {
+    if (out.some(e => n82Is(e, k, nome))) continue;
+    const e = day.filter(e => n82Is(e, k, nome) && e.t <= calm.t && calm.t - e.t <= N82_FOLGA).sort((a, b) => b.t - a.t)[0];
+    if (e) out.push(e);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+// Dias de antes do 122: os 3 passos de ambiente e o banho.
+function n82GroupOld(day) {
+  const care = day.filter(e => e.kind === 'care' && N82_OLD.some(n => n.toLowerCase() === n82Note(e)));
+  if (new Set(care.map(n82Note)).size < N82_OLD.length) return [];
   // Um banho só: o marcado pelo cartão ou, sem ele, o mais perto dos outros passos.
   const far = e => Math.min(...care.map(c => Math.abs(c.t - e.t)));
   const bath = day.filter(e => e.kind === 'bath' && (n82Marked(e) || far(e) <= N82_FOLGA)).sort((a, b) => n82Marked(b) - n82Marked(a) || far(a) - far(b))[0];
   return bath ? [...care, bath].sort((a, b) => a.t - b.t) : [];
 }
-const n82Name = e => e.kind === 'bath' ? 'Banho' : e.note;
+const n82Name = e => e.kind === 'care' ? e.note : TASK_NAME[e.kind];
 const n82Row = l => `<button class="row" data-n82day="${startOfDay(l[0].t)}"><span class="h">${hm(l[l.length - 1].t)}</span><span class="d k-sleep">${ICON.sleep}</span><span><span class="l">${N82_TIT}</span></span></button>`;
 function n82Sheet(d0) { S = { mode: 'n82', d0 }; drawN82(); $('sheet').scrollTop = 0; }
 function drawN82() {
@@ -1683,21 +1705,21 @@ function n82Started() {
 // Grava de uma vez os passos que faltam, todos no mesmo horário. Se um falhar, desfaz os outros.
 async function n82Save() {
   const t = Date.now(), saved = [];
-  for (const [k, n] of N82_STEPS.filter(([k, n]) => !n82Done(k, n))) {
-    const row = await addEntry({ kind: k, t, note: k === 'care' ? n : N82_BANHO });
+  for (const [k, n, r] of n82Steps().filter(([k, n]) => !n82Done(k, n))) {
+    const row = await addEntry({ kind: k, t, note: k === 'care' ? n : N82_NOTA, ...(k === 'ointment' ? { ointments: r.items } : {}) });
     if (!row) { for (const id of saved) await deleteEntry(id); return false; }
     saved.push(row.id);
   }
   return true;
 }
-const n82Full = marks => N82_STEPS.every(([k, n]) => n82Done(k, n) || marks.includes(n));
-// O 4º passo pode vir de fora do cartão (o banho anotado em Tarefas, ou por outra pessoa): a rotina fecha
+const n82Full = marks => n82Steps().every(([k, n]) => n82Done(k, n) || marks.includes(n));
+// O último passo pode vir de fora do cartão (o banho anotado em Tarefas, ou por outra pessoa): a rotina fecha
 // sozinha. Se a gravação falhar, espera o próximo toque no cartão.
 let n82Stuck = false;
 async function n82Auto() {
   const marks = n82Pend();
   if (n82Busy || n82Stuck || !marks.length || !n82Full(marks)) return;
-  if (N82_STEPS.every(([k, n]) => n82Done(k, n))) { n82SetPend([]); return render(); }
+  if (n82Steps().every(([k, n]) => n82Done(k, n))) { n82SetPend([]); return render(); }
   n82Busy = true;
   let ok = false;
   try { ok = await n82Save(); } finally { n82Busy = false; }
@@ -1710,8 +1732,8 @@ function noite82Card() {
   if (!b || st.nightCard === false || lsGet(N82_DIA) === localDate(now)) return '';
   const ini = startOfDay(now) + nightNow(b).start * HOUR;
   if (now < ini - HOUR || now >= ini) return '';
-  // Item 123: com os 4 feitos, o cartão sai. As marcas que sobraram saem junto, para o n82Auto não regravar um passo apagado depois.
-  if (N82_STEPS.every(([k, n]) => n82Done(k, n))) { if (n82Pend().length) n82SetPend([]); return ''; }
+  // Item 123: com tudo feito, o cartão sai. As marcas que sobraram saem junto, para o n82Auto não regravar um passo apagado depois.
+  if (n82Steps().every(([k, n]) => n82Done(k, n))) { if (n82Pend().length) n82SetPend([]); return ''; }
   // Item 95 (25/11): com o bebê dormindo, o cartão espera ele acordar, para a tela não ficar poluída.
   if (liveOpen(sleepIntervals(sortedEntries()).open, now) !== null) return '';
   const nome = (b.name || '').trim() ? deName(b) : 'do bebê';
@@ -1719,15 +1741,18 @@ function noite82Card() {
   return `<section class="card bv n82" aria-labelledby="n82T"><button class="x" data-n82="x" aria-label="Fechar">×</button>`
     + `<div class="bvtop">${CAPI}<h3 id="n82T">Hora de começar a rotina de sono ${esc(nome)}</h3></div>`
     + '<p>Essa rotina, repetida todas as noites, pode ajudar o bebê a dormir melhor.</p>'
-    + N82.map(([g, l]) => `<div class="n82g"><div class="n82l">${g}</div>` + l.map(([k, n]) => { const on = n82Done(k, n) || n82Pend().includes(n);
-        return `<button class="n82t${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" data-n82="${esc(k + '|' + n)}"><span class="sgi"><span class="n82b">${on ? CHECK : ''}</span><span>${esc(n)}</span></span></button>`; }).join('') + '</div>').join('')
-    + '</section>';
+    + '<div class="n82g">' + n82Steps().map(([k, n]) => { const on = n82Done(k, n) || n82Pend().includes(n);
+        return `<button class="n82t${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" data-n82="${esc(k + '|' + n)}"><span class="sgi"><span class="n82b">${on ? CHECK : ''}</span><span>${esc(n)}</span></span></button>`; }).join('') + '</div>'
+    + '<button class="lnk n82add" data-n82="build">+ Montar minha rotina</button></section>';
 }
 $('paneHome').addEventListener('click', async e => {
   const b = e.target.closest('[data-n82]'); if (!b) return;
   if (b.dataset.n82 === 'x') { n82SetPend([]); lsSet(N82_DIA, localDate(Date.now())); return render(); }
+  if (b.dataset.n82 === 'build') return tasksSheet();
   const [k, ...n] = b.dataset.n82.split('|'), nome = n.join('|'), pend = n82Pend();
   if (n82Busy || n82Done(k, nome)) return;
+  // A pomada pede quais foram passadas, como em "Hora da tarefa".
+  if (k === 'ointment') { const r = st.routines.find(x => x.kind === k); return r && taskScreen(r, 'home'); }
   n82Stuck = false;
   if (pend.includes(nome)) { n82SetPend(pend.filter(x => x !== nome)); return render(); }
   const marks = [...pend, nome], full = n82Full(marks);
@@ -3686,7 +3711,7 @@ function taskForm(r, from, kind, ret) {
   S = { mode: 'taskform', r: r || null, kind: k, from, ret: ret || null, name: r?.name || '',
         sched: sc === 'need' || sc === 'diaper' ? sc : 'day', timed: sc !== 'count',
         times: r && sc === 'fixed' ? taskTimes(r) : ['09:00'], per: r?.per_day || 3, items: [...(r?.items || [])], item: '', addOpen: false,
-        dateSet: true, base: startOfDay(Date.now()), time: '09:00', openT: false, err: '' };
+        night: !!r?.night, dateSet: true, base: startOfDay(Date.now()), time: '09:00', openT: false, err: '' };
   drawTaskForm();
 }
 function drawTaskForm() {
@@ -3705,6 +3730,7 @@ function drawTaskForm() {
       + (S.addOpen || !S.items.length ? `<div class="addrow"><input class="field" id="tItem" maxlength="40" placeholder="Nome da pomada" value="${esc(S.item)}"><button class="small" data-act="tAddItem">Adicionar</button></div>`
                                       : (S.items.length < 12 ? '<button class="ghost" data-act="tNewItem">+ Nova pomada</button>' : '')) + '</div>';
   }
+  h += `<div class="g2"><button class="cell rsw span2" role="switch" aria-checked="${S.night}" data-act="tNight"><span>Incluir na rotina da noite</span><span class="sw${S.night ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
   const sub = k === 'care' ? (S.r ? S.r.name : '') : TASK_NAME[k];
   rPanel(rHead(S.r ? 'Editar tarefa' : 'Programar tarefa', sub, { trash: S.r ? 'tStop' : '' }), h, rSave('care', 'Salvar', 'tSave'), clockWin('care'));
 }
@@ -3718,6 +3744,8 @@ async function saveTask(btn) {
   if (k === 'ointment' && !S.items.length) { S.err = 'Escreva o nome de pelo menos uma pomada.'; return drawTaskForm(); }
   const row = { name: k === 'care' ? name : null, schedule: sched, times, per_day: sched === 'count' ? S.per : null,
                 items: k === 'ointment' ? S.items : null };
+  // Só vai quando muda: sem o 034 no banco, o resto das tarefas continua salvando.
+  if (S.night !== !!S.r?.night) row.night = S.night;
   const r0 = S.r, ret = S.ret, added = S.items, from = S.from;
   const s0 = S, conf = startConfirm(btn);
   const q = r0 ? sb.from('routines').update(row).eq('id', r0.id)
@@ -3782,6 +3810,7 @@ async function taskAction(a, v, btn) {
   if (!timeAction(a, v)) {
     if (a === 'tSched') S.sched = v;
     else if (a === 'tTimed') S.timed = !S.timed;
+    else if (a === 'tNight') S.night = !S.night;
     else if (a === 'tPer') S.per = Math.max(1, Math.min(12, S.per + (+v)));
     else if (a === 'tNewItem') S.addOpen = true;
     else if (a === 'tAddItem') { const n = S.item.trim().slice(0, 40); if (n && !S.items.includes(n) && S.items.length < 12) S.items.push(n); S.item = ''; S.addOpen = false; }

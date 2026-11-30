@@ -234,17 +234,18 @@ button.ck::before{content:"";position:absolute;inset:-8px;border-radius:50%}
 .cbox.n82pop{align-items:center;text-align:center;gap:16px;padding:24px 16px}
 .n82pop .n82moon{width:64px;height:64px;border-radius:50%;background:var(--sleep);color:var(--c-sleep);display:grid;place-items:center}
 .n82pop .n82moon svg{width:34px;height:34px}
-/* Cartão da rotina da noite (item 82): cor de sono, dois grupos de ações para marcar; feito em menta */
+/* Cartão da rotina da noite (itens 82 e 122): cor de sono, os passos para marcar; feito em menta */
 .card.bv.n82{background:var(--sleep-soft);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
 .n82 .bvtop .capi{width:52px}
 .n82>.x{width:36px;height:36px;top:6px;right:6px;display:grid;place-items:center;color:var(--muted);font-size:22px;border-radius:50%}
-.n82 .n82l{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 2px 6px}
 .n82 .n82g{display:flex;flex-direction:column;gap:6px}
 .n82 .n82t{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:9px 12px;text-align:left;font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px}
 .n82 .n82b{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--muted);flex:none;display:grid;place-items:center}
 .n82 .n82b svg{width:14px;height:14px}
 .n82 .n82t.on .n82b{background:var(--feed);border-color:var(--feed);color:var(--feed-ink)}
 .n82 .n82t.on{color:var(--muted)}
+.n82 .n82t .sgi>span:last-child{min-width:0;overflow-wrap:anywhere}
+.n82 .n82add{align-self:center;min-height:44px;padding:0 16px}
 /* O botão Editar, enquanto o cartão fala dele */
 .act.k-edit.bvhl{border:2px solid var(--accent)}
 .act.k-edit.bvhl b,.act.k-edit.bvhl span{color:var(--ink)}
