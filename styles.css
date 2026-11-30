@@ -1308,7 +1308,10 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 .wsm{font-size:13px;color:var(--muted)}
 .wlist{margin:-6px 0 0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
 .wrem{border-left:3px solid var(--c-sleep);padding-left:10px}
-.winfo{display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.45}.winfo p{margin:0}
+.winfo{display:flex;flex-direction:column;gap:24px;font-size:15px;line-height:1.45}.winfo p{margin:0;padding:0 16px}
+/* i curto (item 101): na grade, 16 de recuo e 24 entre grupos */
+.sheet .in:has(>.winfo){gap:24px}.sheet .in:has(>.winfo)>.grab{margin-bottom:-8px}.sheet .in:has(>.winfo)>h3{padding:0 16px}
+.winfo .wtoday{padding:16px;gap:8px}
 /* Seis botões na linha (Ordenha e Comida): a letra diminui para "Mamada" e "Ordenha" não quebrarem */
 .n6 .rb b{font-size:11px;overflow-wrap:normal}
 /* Noite de cada bebê (item 65; prévias https://claude.ai/artifact/8qdYxEkgAWJ5LdszNH7bMZ e

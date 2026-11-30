@@ -475,6 +475,16 @@ if (CEN === 'janela' || CEN === 'app-janela') {
   if (dias) rmWhere(e => at(e) < sod(NOW) - (+dias - 1) * DAY && (e.kind === 'sleep' || e.kind === 'wake'));
   if (noite) kid.night = [{ from: ymd(NOW - 30 * DAY), start: +noite, end: 6 }];
   T.profiles.find(p => p.id === U.me).sleep_alert = CEN === 'app-janela';
+  // Prévia do i curto (item 101): ?nome=Bia troca o nome; ?propria=1 põe 14 dias de sonecas que dão 1h a 1h45.
+  for (const k of ['nome', 'propria']) if (q.get(k)) sessionStorage.setItem('teste-' + k, q.get(k));
+  if (sessionStorage.getItem('teste-nome')) { kid.name = sessionStorage.getItem('teste-nome'); kid.sex = 'F'; }
+  if (sessionStorage.getItem('teste-propria')) {
+    rmWhere(e => at(e) < NOW - 6 * 36e5 && (e.kind === 'sleep' || e.kind === 'wake'));
+    for (let d = 14; d >= 1; d--) {
+      add(dia(d + 1, 19), 'sleep'); add(dia(d, 6, 30), 'wake');
+      add(dia(d, 7, 50), 'sleep'); add(dia(d, 9), 'wake'); add(dia(d, 10, 25), 'sleep'); add(dia(d, 11, 30), 'wake');
+    }
+  }
 }
 
 // "app-versao" (item 72): o app do Android com a 1.0.3 instalada e a 1.0.5 liberada na loja: o cartão
