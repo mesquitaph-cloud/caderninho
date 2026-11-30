@@ -294,11 +294,10 @@ export function whenHtml(baby) {
     + '<p>O Soneca revê a janela uma vez por semana, com as sonecas anotadas nos últimos 7 dias.</p>';
 }
 
-/* ---------- o botão i da faixa (item 74, texto B aprovado palavra por palavra em 16/11) ---------- */
-// Prévia: https://claude.ai/artifact/CwMbW5wBXU16qahyEjvv8G. A folha que explica as regras da janela.
-// bw: o weekWin; baby: { name, sex }; months: a idade em meses (monthsOld). Devolve o HTML do meio da folha
-// (o título e o "Entendi" ficam com o app.js). Na janela do próprio bebê, o quadro Hoje e "Como a conta é
-// feita"; ainda pela idade, o quadro com a referência e a fonte.
+/* ---------- o botão i da faixa (item 74; texto curto, item 101, aprovado palavra por palavra em 30/11) ---------- */
+// Prévia: https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v (seção "i curto"). bw: o weekWin; baby:
+// { name, sex }; months: a idade em meses (monthsOld). Devolve o HTML do meio da folha; o título, o
+// interruptor e o "Entendi" ficam com o app.js.
 export const INFO_TITLE = 'Janela de sono';
 export function infoHtml(bw, baby, months) {
   const f = forms(baby.sex), nm = esc(baby.name), a = f.art.toLowerCase() + nm, da = f.da + ' ' + nm;
