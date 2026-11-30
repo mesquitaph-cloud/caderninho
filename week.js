@@ -1,6 +1,6 @@
 // Painel da semana: os 7 dias que terminam no dia escolhido.
 // Só junta o que foi registrado: não avalia o bebê. A referência para a idade vem pronta em "ref".
-import { MIN, HOUR, startOfDay, addDays, hm, dur, esc, dayTitle, shortDay, DIAS, label, detail, CARE, n1 } from './util.js';
+import { MIN, HOUR, startOfDay, addDays, hm, dur, esc, dayTitle, shortDay, DIAS, label, detail, CARE, n1, lullsOf } from './util.js';
 import { OLD_RULE, napsOf } from './noite.js';
 
 // "Dia a dia": uma barra por dia do que estiver escolhido. Em fraldas, a parte de baixo é das com cocô.
@@ -68,6 +68,9 @@ function dayStats(d0, evs, sleeps, now, rule = OLD_RULE) {
   };
 }
 
+// Ninar (item 121): o bloco vem antes do sono, na mesma barra, na cor do Ninar, e fica fora do total de sono.
+const lullKey = () => key('<rect class="m-lull" x="0" y="3" width="12" height="6" rx="2"/>');
+
 // Zoom (30/10): dois toques no gráfico mostram só 6 horas (das 0h, 6h, 12h ou 18h), com a hora de hora
 // em hora; z é a hora em que o trecho começa, ou null para o dia inteiro. O app guarda e troca o z.
 export const ZOOM_H = 6;
@@ -85,7 +88,7 @@ export const zoomHead = (z, cap) => z == null ? `<p class="cap">${cap}</p>`
 const ticks = (z, x, top, H, ly) => zTicks(z).map((h, i, all) => `<line class="gl" x1="${x(h)}" x2="${x(h)}" y1="${top - 4}" y2="${H}"/><text class="ax" x="${x(h)}" y="${ly}" text-anchor="${i === 0 ? 'start' : i === all.length - 1 ? 'end' : 'middle'}">${h}h</text>`).join('');
 
 // "Como foram os dias": uma linha por dia, de 0h a 24h (ou o trecho aproximado), com hoje no alto.
-function routineChart(all, sleeps, now, show, k, zoom) {
+function routineChart(all, sleeps, lulls, now, show, k, zoom) {
   const today = startOfDay(now), [h0, h1] = zSpan(zoom);
   const W = 360, LW = 58, CW = W - LW - 6, RH = 28, TOP = 20, H = TOP + all.length * RH + 2;
   const x = f => +(LW + f * CW).toFixed(1);
@@ -113,6 +116,10 @@ function routineChart(all, sleeps, now, show, k, zoom) {
       const t = topKind(e, k);
       if (t && show[t] !== false) s += TOP_MARK[t](cx, y + 3.8, 2.6);
     }
+    for (const l of lulls) {
+      const A = Math.max(l.start, a0), Z = Math.min(l.end, end);
+      if (Z > A) s += `<rect class="m-lull" x="${x(f(A))}" y="${y + 7}" width="${Math.max(3, (f(Z) - f(A)) * CW).toFixed(1)}" height="${RH - 14}" rx="1.5"/>`;
+    }
     if (d.d0 === today && inZ(now)) s += `<line class="now" x1="${x(f(now))}" x2="${x(f(now))}" y1="${y + 3}" y2="${y + RH - 3}"/>`;
     s += '</g>';
   });
@@ -139,6 +146,14 @@ export function dayLine({ d0, evs, sleeps, now, on, zoom = null }) {
     const A = Math.max(A0, a0), Z = Math.min(Z0, a1); if (Z <= A) continue;
     s += `<rect class="m-sleep" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(2, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="3"><title>${esc('Sono das ' + hm(A0) + ' às ' + hm(Z0) + ' · ' + dur(Z0 - A0))}</title></rect>`;
   }
+  // O Ninar: como o sono, a contagem é do dia inteiro e o desenho, do trecho aproximado.
+  let lulled = 0;
+  for (const l of lullsOf(evs, now)) {
+    const A0 = Math.max(l.start, d0), Z0 = Math.min(l.end, end); if (Z0 <= A0) continue;
+    lulled += Z0 - A0;
+    const A = Math.max(A0, a0), Z = Math.min(Z0, a1); if (Z <= A) continue;
+    s += `<rect class="m-lull" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(3, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="1.5"><title>${esc('Ninar das ' + hm(A0) + ' às ' + hm(Z0))}</title></rect>`;
+  }
   const dy = (y + RH - 4.3 * K).toFixed(1), top = y + 3.8 * K;
   for (const e of day) {
     if (!inZ(e.t)) continue;
@@ -159,6 +174,7 @@ export function dayLine({ d0, evs, sleeps, now, on, zoom = null }) {
     [KEY.diaper(), 'Xixi', n(e => e.kind === 'diaper' && e.pee)],
     [key('<circle class="m-diaper" cx="6" cy="6" r="5"/><circle class="m-poo" cx="6" cy="6" r="3"/>'), 'Cocô', n(e => e.kind === 'diaper' && e.poo)],
   ];
+  if (lulled) items.splice(1, 0, [lullKey(), 'Ninar', dur(lulled)]);
   if (k.pump) items.push([KEY.pump(), 'Ordenha', pump.reduce((a, e) => a + e.ml, 0) + ' ml']);
   if (k.symptom) items.push([KEY.symptom(), 'Sintomas', n(e => topKind(e, k) === 'symptom')]);
   if (k.med) items.push([KEY.med(), 'Remédio', n(e => topKind(e, k) === 'med')]);
@@ -261,7 +277,7 @@ export function weekHtml({ end, evs, sleep, now, show, metric, on, zoom = null, 
 
   let h = `<div class="card"><h3>Como foram os dias</h3>${zoomHead(zoom, 'Cada linha é um dia, de 0h a 24h. Toque num dia para ver os registros. Toque duas vezes para aproximar.')}
     <div class="flts">${FILTERS.filter(([f]) => k[f]).map(([f, t]) => `<button class="flt" data-flt="${f}" aria-pressed="${show[f] !== false}">${KEY[f]()}${t}</button>`).join('')}</div>
-    <div class="svgbox">${routineChart(all, sleeps, now, show, k, zoom)}</div>${show.diaper !== false ? LGD_DIAPER : ''}</div>`;
+    <div class="svgbox">${routineChart(all, sleeps, lullsOf(evs, now), now, show, k, zoom)}</div>${show.diaper !== false ? LGD_DIAPER : ''}</div>`;
 
   h += `<div class="card"><h3>Média por dia</h3>${cap ? `<p class="cap">${cap}</p>` : ''}<div class="tiles">
     ${tile('--c-sleep', 'Sono', dur(avg(d => d.slept)), (avg(d => d.nap) >= MIN ? 'de dia: ' + dur(avg(d => d.nap)) + ' · ' : '') + 'maior sono seguido: ' + (longest ? dur(longest[1] - longest[0]) : '—'))}

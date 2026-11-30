@@ -41,6 +41,10 @@
   --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-wakes:#A79BE0;--c-feed:#6FB596;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
   --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);}
+/* Ninar (item 121): azul claro de dia, lilás à noite */
+:root{--ninar:#A3DDE6;--ninar-ink:#10525E;--c-ninar:#0F5C66;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ninar:#6B4272;--ninar-ink:#F0CFF3;--c-ninar:#FFCBF0;}}
+:root[data-theme="dark"]{--ninar:#6B4272;--ninar-ink:#F0CFF3;--c-ninar:#FFCBF0;}
 html{touch-action:manipulation}body{overflow-x:clip}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:24px;padding-block:20px 48px;-webkit-tap-highlight-color:transparent}
 /* App do Android: a tela vai até em cima, embaixo do relógio; o conteúdo começa depois dele. */
@@ -1609,3 +1613,20 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
   .dose.slim .skipbtn{padding:0 8px;font-size:12px}
   .dose.slim:has(.skipbtn) .di{padding-right:8px}
 }
+
+/* Ninar (item 121) */
+.k-ninar{--kbg:var(--ninar);background:var(--ninar);color:var(--ninar-ink)}
+.row .d.k-ninar svg,.rb.k-ninar svg,.lc .ic.k-ninar svg{color:var(--c-ninar)}
+.shape.s-ninar path{fill:var(--ninar)}
+.ext.nin .tx{margin-right:auto}
+.nbtns{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex:none;width:96px}
+.nbtns button{position:relative;overflow:hidden;font-weight:500}
+.nbtns .nok{padding:11px 0;font-size:16px;color:var(--ink)}
+.nstop{font-size:13px;padding:5px 0;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;color:inherit;width:72px;align-self:center}
+.nbtns .sgi{display:block}
+.nbtns .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.nbtns .sgok svg{width:20px;height:20px}
+svg .m-lull{fill:var(--ninar)}
+.sgo.k-ninar{background:var(--ninar);color:var(--ink)}.sgo.k-ninar svg{color:var(--c-ninar)}
+.save.sgo.nstart{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--c-ninar)}.sgo.nstart svg{color:var(--c-ninar)}
+.rb.k-ninar .sgi{display:flex;flex-direction:column;align-items:center;gap:4px}.rb.k-ninar .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.rb.k-ninar .sgok svg{width:26px;height:26px}

@@ -5,4 +5,8 @@
     <color name="sono_time">#9CC8F0</color>
     <color name="sono_botao_fundo">#9CC8F0</color>
     <color name="sono_botao_texto">#1F4E80</color>
+    <!-- Ninar (item 121): azul claro de dia, lilás à noite -->
+    <color name="ninar_time">#D29BDB</color>
+    <color name="ninar_botao_fundo">#DDBBE9</color>
+    <color name="ninar_botao_texto">#572A6B</color>
 </resources>

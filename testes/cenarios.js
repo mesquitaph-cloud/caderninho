@@ -570,3 +570,15 @@ if (CEN === 'janela-noite') {
 const DATA = new URLSearchParams(location.search).get('data');
 if (DATA !== null) sessionStorage.setItem('teste-data', DATA);
 if (sessionStorage.getItem('teste-data')) window.testeHoje = Date.parse(sessionStorage.getItem('teste-data') + 'T12:00:00');
+// "ninar" (item 121): a Helena acordada desde 13:50, com ninadas antes de algumas sonecas (relógio às 14:05
+// de 29/11).
+if (CEN === 'ninar') {
+  rmWhere(e => at(e) > dia(0, 13, 45));
+  rmWhere(e => (e.kind === 'sleep' || e.kind === 'wake') && at(e) >= dia(0, 12, 30));
+  add(dia(0, 12, 40), 'sleep'); add(dia(0, 13, 50), 'wake');
+  for (let d = 0; d <= 6; d++) {
+    const s = entries.filter(e => e.kind === 'sleep' && at(e) >= dia(d, 6) && at(e) < dia(d - 1, 0)).sort((a, b) => at(a) - at(b));
+    s.forEach((e, i) => { const m = [25, 18, 32, 15, 22][(i + d) % 5]; if (i % 2 === 0) add(at(e) - m * MIN, 'ninar', { duration_min: m, author_id: ME }); });
+  }
+  entries.sort((a, b) => at(a) - at(b));
+}

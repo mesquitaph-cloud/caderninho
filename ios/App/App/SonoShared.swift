@@ -7,13 +7,18 @@ import AppIntents
 // start, key, url, apikey}, horários em milissegundos. O botão acrescenta {woke, sent, failed} e, com a chave
 // do supabase/033, grava o "Acordou" sem abrir o app. Entra no app e no widget; o que só o app faz (abrir a
 // Atividade e enviar) fica fora do widget (WIDGET). A mamada continua em MamadaShared.swift.
+// Ninar (item 121): a mesma Atividade, com lull = true (e em "sleep" o id da ninada) e os botões "Dormiu" e
+// "Parar". O toque acrescenta {woke (a hora do toque), act}. No "Dormiu" enviado, o estado vira o do sono
+// novo (com "from", a ninada) e a mesma Atividade passa a mostrar o sono.
 
 @available(iOS 16.1, *)
 struct SonoAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var start: Date    // quando dormiu
         var woke: Date?    // depois do "Acordou"
-        var sent: Bool     // o "Acordou" já chegou ao banco
+        var sent: Bool     // o toque já chegou ao banco
+        var lull: Bool? = nil     // ninando (e não dormindo)
+        var act: String? = nil    // no Ninar, o botão tocado: "slept" ou "stop"
     }
 }
 
@@ -28,6 +33,16 @@ struct SonoState: Codable {
     var woke: Double?
     var sent: Bool?
     var failed: Bool?
+    var lull: Bool?
+    var act: String?
+    var from: String?
+}
+
+// A resposta da lull_with_key (supabase/034).
+struct LullAnswer: Codable {
+    var status: String
+    var sleep: String?
+    var key: String?
 }
 
 extension Notification.Name {
@@ -37,6 +52,9 @@ extension Notification.Name {
 enum SonoStore {
     // Igual ao app: depois de 14 horas o "Dormiu" é tratado como esquecido.
     static let longSleep: Double = 14 * 60 * 60
+    // E uma ninada sem fim, depois de 3 horas (LONG_LULL no util.js).
+    static let longLull: Double = 3 * 60 * 60
+    static func limit(_ s: SonoState) -> Double { s.lull == true ? longLull : longSleep }
     static var defaults: UserDefaults? { UserDefaults(suiteName: "group.br.app.soneca") }
 
     static func raw() -> String? { defaults?.string(forKey: "sono") }
@@ -58,14 +76,15 @@ enum SonoLive {
     // com ele na tela. Depois de 8 horas o iPhone encerra a Atividade; abrir o app abre outra.
     static func sync() async {
         let acts = Activity<SonoAttributes>.activities
-        guard let s = SonoStore.load(), Date().timeIntervalSince1970 - s.start / 1000 < SonoStore.longSleep else {
+        guard let s = SonoStore.load(), Date().timeIntervalSince1970 - s.start / 1000 < SonoStore.limit(s),
+              !(s.act == "stop" && s.sent == true) else {
             for a in acts { await a.end(nil, dismissalPolicy: .immediate) }
             return
         }
         if s.woke != nil { return }
         let start = Date(timeIntervalSince1970: s.start / 1000)
-        let content = ActivityContent(state: SonoAttributes.ContentState(start: start, woke: nil, sent: false),
-                                      staleDate: start.addingTimeInterval(SonoStore.longSleep))
+        let content = ActivityContent(state: SonoAttributes.ContentState(start: start, woke: nil, sent: false, lull: s.lull),
+                                      staleDate: start.addingTimeInterval(SonoStore.limit(s)))
         let live = acts.first { $0.activityState == .active || $0.activityState == .stale }
         for a in acts where a.id != live?.id { await a.end(nil, dismissalPolicy: .immediate) }
         if let live {
@@ -79,11 +98,59 @@ enum SonoLive {
     static func finish(_ s: SonoState, sent: Bool) async {
         guard let woke = s.woke else { return }
         let content = ActivityContent(state: SonoAttributes.ContentState(
-            start: Date(timeIntervalSince1970: s.start / 1000), woke: Date(timeIntervalSince1970: woke / 1000), sent: sent),
+            start: Date(timeIntervalSince1970: s.start / 1000), woke: Date(timeIntervalSince1970: woke / 1000), sent: sent,
+            lull: s.lull, act: s.act),
             staleDate: nil)
         for a in Activity<SonoAttributes>.activities {
             await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(sent ? 8 : 4 * 60 * 60)))
         }
+    }
+
+    // "Parar" enviado: o cartão some na hora.
+    static func endAll() async {
+        for a in Activity<SonoAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+    }
+
+    // "Dormiu" ou "Parar" do Ninar, com a chave de uso restrito. Devolve a resposta do banco, ou nil sem rede.
+    static func postLull(_ s: SonoState) async -> LullAnswer? {
+        guard let key = s.key, let tapped = s.woke, let url = URL(string: s.url + "/rest/v1/rpc/lull_with_key") else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var r = URLRequest(url: url, timeoutInterval: 6)
+        r.httpMethod = "POST"
+        r.setValue(s.apikey, forHTTPHeaderField: "apikey")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try? JSONSerialization.data(withJSONObject: ["k": key, "tapped_at": iso.string(from: Date(timeIntervalSince1970: tapped / 1000)), "slept": s.act == "slept"])
+        guard let (data, response) = try? await URLSession.shared.data(for: r),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? JSONDecoder().decode(LullAnswer.self, from: data)
+    }
+
+    // O toque no cartão do Ninar: guarda a hora no celular, envia e troca o cartão.
+    static func lullTap(_ act: String) async {
+        guard var s = SonoStore.load(), s.lull == true, s.woke == nil else {
+            await sync()
+            return
+        }
+        s.woke = (Date().timeIntervalSince1970 * 1000).rounded()
+        s.act = act
+        SonoStore.save(s)
+        NotificationCenter.default.post(name: .sonoMudou, object: nil)
+        let answer = await postLull(s)
+        // O app pode ter resolvido ou trocado o estado enquanto a rede respondia.
+        if var cur = SonoStore.load(), cur.woke == s.woke, cur.sleep == s.sleep {
+            if act == "slept", let sleep = answer?.sleep, let key = answer?.key, let tapped = s.woke {
+                SonoStore.save(SonoState(sleep: sleep, baby: s.baby, family: s.family, start: tapped, key: key,
+                                         url: s.url, apikey: s.apikey, from: s.sleep))
+                await sync()
+            } else {
+                let sent = answer?.status == "ok" || answer?.status == "already"
+                if sent { cur.sent = true } else { cur.failed = true }
+                SonoStore.save(cur)
+                if sent { await endAll() } else { await finish(cur, sent: false) }
+            }
+        }
+        NotificationCenter.default.post(name: .sonoMudou, object: nil)
     }
 
     // Grava o "Acordou" com a chave de uso restrito. Devolve a resposta do banco, ou nil sem rede.
@@ -111,7 +178,7 @@ struct SonoAcordouIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET
-        guard var s = SonoStore.load(), s.woke == nil else {
+        guard var s = SonoStore.load(), s.woke == nil, s.lull != true else {
             await SonoLive.sync()
             return .result()
         }
@@ -128,6 +195,33 @@ struct SonoAcordouIntent: LiveActivityIntent {
             await SonoLive.finish(cur, sent: sent)
         }
         NotificationCenter.default.post(name: .sonoMudou, object: nil)
+        #endif
+        return .result()
+    }
+}
+
+// "Dormiu" e "Parar" do cartão do Ninar (item 121), como o "Acordou".
+@available(iOS 17.0, *)
+struct NinarDormiuIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Dormiu"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        #if !WIDGET
+        await SonoLive.lullTap("slept")
+        #endif
+        return .result()
+    }
+}
+
+@available(iOS 17.0, *)
+struct NinarPararIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Parar"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        #if !WIDGET
+        await SonoLive.lullTap("stop")
         #endif
         return .result()
     }

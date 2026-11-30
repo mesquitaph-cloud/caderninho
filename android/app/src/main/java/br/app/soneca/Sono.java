@@ -32,12 +32,18 @@ import org.json.JSONObject;
 // botão "Acordou". O estado vem do app (sono-bloqueio.js): {sleep, baby, family, start, key, url, apikey},
 // horários em ms. O botão acrescenta {woke, sent, failed} e, com a chave do supabase/033, grava o "Acordou"
 // sem abrir o app; sem internet, o SonoSendJob envia quando ela voltar (ou o app, ao abrir).
+// Ninar (item 121): a mesma notificação, com lull = true (e em "sleep" o id da ninada) e os botões "Dormiu" e
+// "Parar". O toque acrescenta {woke (a hora do toque), act}. No "Dormiu" enviado, o estado vira o do sono novo
+// (com "from", a ninada) e a notificação passa a mostrar o sono.
 final class Sono {
     static final String PREFS = "soneca_sono", KEY = "state", ACT_WAKE = "br.app.soneca.SONO_ACORDOU";
+    static final String ACT_SLEPT = "br.app.soneca.NINAR_DORMIU", ACT_STOP = "br.app.soneca.NINAR_PARAR";
     private static final String CHANNEL = "sono_bloqueio";
     private static final int ID = 1216, JOB = 1216;
     // Igual ao app: depois de 14 horas o "Dormiu" é tratado como esquecido.
     private static final long LONG_SLEEP = 14 * 60 * 60 * 1000L;
+    // E uma ninada sem fim, depois de 3 horas (LONG_LULL no util.js).
+    private static final long LONG_LULL = 3 * 60 * 60 * 1000L;
 
     private Sono() {}
 
@@ -56,15 +62,16 @@ final class Sono {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (t == null) { nm.cancel(ID); return; }
         if (t.has("woke")) return;
-        long now = System.currentTimeMillis(), start = t.optLong("start"), left = start + LONG_SLEEP - now;
+        boolean lull = t.optBoolean("lull");
+        long now = System.currentTimeMillis(), start = t.optLong("start"), left = start + (lull ? LONG_LULL : LONG_SLEEP) - now;
         if (left <= 0) { nm.cancel(ID); return; }
         NotificationCompat.Builder b = builder(c);
         if (b == null) return;
         long base = SystemClock.elapsedRealtime() - (now - start);
-        b.setSubText("dormiu " + hhmm(start))
+        b.setSubText((lull ? "ninando desde " : "dormiu ") + hhmm(start))
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
-            .setCustomContentView(views(c, R.layout.sono_small, base))
-            .setCustomBigContentView(views(c, R.layout.sono_big, base))
+            .setCustomContentView(views(c, lull ? R.layout.ninar_small : R.layout.sono_small, base, lull))
+            .setCustomBigContentView(views(c, lull ? R.layout.ninar_big : R.layout.sono_big, base, lull))
             .setOngoing(true)
             .setTimeoutAfter(left);
         nm.notify(ID, b.build());
@@ -75,8 +82,10 @@ final class Sono {
         NotificationCompat.Builder b = builder(c);
         if (b == null) return;
         long woke = t.optLong("woke"), start = t.optLong("start");
-        b.setSubText("dormiu " + hhmm(start))
-            .setContentTitle((sent ? "✓ " : "") + "Acordou às " + hhmm(woke))
+        boolean lull = t.optBoolean("lull");
+        String did = !lull ? "Acordou às " : "stop".equals(t.optString("act")) ? "Parou às " : "Dormiu às ";
+        b.setSubText((lull ? "ninando desde " : "dormiu ") + hhmm(start))
+            .setContentTitle((sent ? "✓ " : "") + did + hhmm(woke))
             .setContentText(sent ? "Dormiu " + dur(woke - start) : "Abra o Soneca com internet para enviar.")
             .setOngoing(false)
             .setAutoCancel(true);
@@ -107,20 +116,31 @@ final class Sono {
             .setContentIntent(PendingIntent.getActivity(c, 11, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
     }
 
-    private static RemoteViews views(Context c, int layout, long base) {
+    private static RemoteViews views(Context c, int layout, long base, boolean lull) {
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         v.setChronometer(R.id.sono_time, base, null, true);
-        Intent i = new Intent(c, SonoReceiver.class).setAction(ACT_WAKE);
-        v.setOnClickPendingIntent(R.id.sono_wake, PendingIntent.getBroadcast(c, 12, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+        v.setOnClickPendingIntent(R.id.sono_wake, tap(c, lull ? ACT_SLEPT : ACT_WAKE, lull ? 13 : 12));
+        if (lull) v.setOnClickPendingIntent(R.id.ninar_stop, tap(c, ACT_STOP, 14));
         return v;
     }
 
+    private static PendingIntent tap(Context c, String action, int code) {
+        Intent i = new Intent(c, SonoReceiver.class).setAction(action);
+        return PendingIntent.getBroadcast(c, code, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     // O toque em "Acordou": guarda a hora no celular antes de tentar enviar.
-    static JSONObject tapped(Context c) {
+    static JSONObject tapped(Context c, String action) {
         JSONObject t = load(c);
         if (t == null) { show(c, null); return null; }
         if (t.has("woke")) return null;
-        try { t.put("woke", System.currentTimeMillis()); } catch (JSONException e) { return null; }
+        // Um botão de uma notificação antiga não vale para o que está em andamento agora.
+        boolean lull = !ACT_WAKE.equals(action);
+        if (lull != t.optBoolean("lull")) { show(c, t); return null; }
+        try {
+            t.put("woke", System.currentTimeMillis());
+            if (lull) t.put("act", ACT_STOP.equals(action) ? "stop" : "slept");
+        } catch (JSONException e) { return null; }
         save(c, t);
         return t;
     }
@@ -130,26 +150,46 @@ final class Sono {
         JSONObject t = load(c);
         if (t == null || !t.has("woke") || t.optBoolean("sent")) return true;
         String key = t.isNull("key") ? "" : t.optString("key");
-        String answer = key.isEmpty() ? null : post(t, key);
+        boolean lull = t.optBoolean("lull"), slept = "slept".equals(t.optString("act"));
+        String answer = key.isEmpty() ? null : post(t, key, lull, slept);
+        // No Ninar a resposta é um objeto: {status, sleep, key}.
+        JSONObject obj = null;
+        if (lull && answer != null) {
+            try { obj = new JSONObject(answer); answer = obj.optString("status"); } catch (JSONException e) { answer = null; }
+        }
         boolean sent = "ok".equals(answer) || "already".equals(answer);
         // O app pode ter resolvido ou trocado o estado enquanto a rede respondia.
         JSONObject cur = load(c);
         if (cur == null || cur.optLong("woke") != t.optLong("woke")) return true;
+        // "Dormiu" do Ninar enviado: passa a ser o sono em andamento, com a chave do "Acordou" dele.
+        if (sent && lull && slept && obj.has("sleep")) {
+            try {
+                JSONObject next = new JSONObject().put("sleep", obj.getString("sleep")).put("baby", cur.optString("baby"))
+                    .put("family", cur.optString("family")).put("start", cur.optLong("woke")).put("key", obj.getString("key"))
+                    .put("url", cur.optString("url")).put("apikey", cur.optString("apikey")).put("from", cur.optString("sleep"));
+                save(c, next);
+                show(c, next);
+            } catch (JSONException e) { return true; }
+            return true;
+        }
         try { cur.put(sent ? "sent" : "failed", true); } catch (JSONException e) { return true; }
         save(c, cur);
-        showDone(c, cur, sent);
+        // "Parar" enviado: a notificação some.
+        if (sent && lull) c.getSystemService(NotificationManager.class).cancel(ID);
+        else showDone(c, cur, sent);
         // Sem resposta do banco: tenta de novo. Sem chave ou chave recusada: fica para o app.
         return sent || key.isEmpty() || "invalid".equals(answer);
     }
 
-    private static String post(JSONObject t, String key) {
+    private static String post(JSONObject t, String key, boolean lull, boolean slept) {
         HttpURLConnection h = null;
         try {
             SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
             iso.setTimeZone(TimeZone.getTimeZone("UTC"));
-            byte[] body = new JSONObject().put("k", key).put("woke_at", iso.format(new Date(t.optLong("woke"))))
-                .toString().getBytes(StandardCharsets.UTF_8);
-            h = (HttpURLConnection) new URL(t.optString("url") + "/rest/v1/rpc/wake_with_key").openConnection();
+            JSONObject json = new JSONObject().put("k", key).put(lull ? "tapped_at" : "woke_at", iso.format(new Date(t.optLong("woke"))));
+            if (lull) json.put("slept", slept);
+            byte[] body = json.toString().getBytes(StandardCharsets.UTF_8);
+            h = (HttpURLConnection) new URL(t.optString("url") + "/rest/v1/rpc/" + (lull ? "lull_with_key" : "wake_with_key")).openConnection();
             h.setConnectTimeout(4000);
             h.setReadTimeout(4000);
             h.setRequestMethod("POST");
@@ -160,7 +200,9 @@ final class Sono {
             if (h.getResponseCode() != 200) return null;
             try (Scanner s = new Scanner(h.getInputStream(), "UTF-8")) {
                 s.useDelimiter("\\A");
-                return s.hasNext() ? s.next().replace("\"", "").trim() : null;
+                if (!s.hasNext()) return null;
+                String r = s.next().trim();
+                return lull ? r : r.replace("\"", "");
             }
         } catch (Exception e) {
             return null;
