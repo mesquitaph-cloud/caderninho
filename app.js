@@ -14,6 +14,7 @@ import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
          novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
+import { remPlan } from './lembrete.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
 import { sleepLock } from './sono-bloqueio.js';
 import { ONB_KEY, LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
@@ -830,6 +831,7 @@ async function loadEntries() {
   if (st.baby?.id !== b.id) return;
   for (const p of q) applyEntry(fresh, p);
   st.entries = fresh; entriesFrom = t0; st.entriesFor = b.id; st.entriesAt = Date.now();
+  remLater();
 }
 // Mês antigo do resumo (Patrick, 02/11: voltar até o nascimento): busca só o que falta, da véspera do
 // mês até onde o celular já tem, e junta aos outros. Fica até o próximo recarregamento. O que chega ao
@@ -915,7 +917,7 @@ function subscribe(fid) {
   if (st.channel) sb.removeChannel(st.channel);
   st.channel = sb.channel('familia-' + fid)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'entries', filter: 'family_id=eq.' + fid }, async p => {
-      applyEntry(st.entries, p); entryQ?.push(p); olderQ?.push(p);
+      applyEntry(st.entries, p); entryQ?.push(p); olderQ?.push(p); remLater();
       if (p.eventType !== 'DELETE' && st.baby && p.new.baby_id === st.baby.id) await loadNames([p.new.author_id, p.new.done_by]);
       refresh();
     })
@@ -1173,7 +1175,7 @@ $('sleepWin').addEventListener('click', e => {
 // O aviso no celular: quem disse Sim no onboarding, e só com "Acompanhar o sono" ligado na família (item 65). Fica no perfil da pessoa
 // (sleep_alert, 024) e, sem o 024, só neste celular.
 /* Botão central das notificações (item 63, no item 75): vale só neste celular, numa chave só. Ausente = ligado;
-   '0' = desligado. Não mexe nas chaves de cada aviso (cad-janela, cad-lembrete, cad-medalert-<bebê>,
+   '0' = desligado. Não mexe nas chaves de cada aviso (cad-janela, cad-medalert-<bebê>,
    cad-tarefaalert-<bebê>): por isso, ao ligar de novo, cada aviso volta como estava. Desligado, nada é agendado
    (as quatro rotinas de agendamento olham allOn()) e o que já estava agendado é cancelado. */
 const NOTIF_ALL = 'cad-avisos';
@@ -1289,9 +1291,9 @@ async function setNightCard(on) {
   if (error) { st.nightCard = !on; render(); toast(errMsg(error)); }
 }
 async function setTrack(on) {
-  st.track = on; render(); winSyncLater();
+  st.track = on; render(); winSyncLater(); remLater();
   const { error } = await sb.from('family_settings').upsert({ family_id: st.family.id, sleep_track: on });
-  if (error) { st.track = !on; render(); winSyncLater(); toast(errMsg(error)); }
+  if (error) { st.track = !on; render(); winSyncLater(); remLater(); toast(errMsg(error)); }
 }
 // A tela de edição: Começa (16h a 23h), Termina (4h a 9h), a régua de 24 h e os exemplos no botão i.
 function nightSheet(b) {
@@ -1894,11 +1896,9 @@ async function addEntry(ev) {
   // 23505: a dose já foi marcada (duas pessoas marcaram juntas). Recarrega para mostrar quem marcou.
   if (error?.code === '23505') { toast('Alguém já marcou esta dose.'); await loadEntries(); refresh(); return null; }
   if (error) { toast('Não foi possível salvar. Confira a conexão.'); return null; }
-  st.entries.set(data.id, withT(data)); st.freshId = data.id; render();
-  // Um pedido só por registro: o do sono (item 116) entra no lugar do pedido do lembrete, e quem viu um
-  // dos dois não vê o pedido de avaliação.
-  sonoAsk(st.entries.get(data.id)).catch(() => false)
-    .then(shown => remAfterEntry(data).then(asked => { if (!shown && !asked) askReview(data); }));
+  st.entries.set(data.id, withT(data)); st.freshId = data.id; render(); remLater();
+  // Quem viu o pedido do sono (item 116) não vê o de avaliação no mesmo registro.
+  sonoAsk(st.entries.get(data.id)).catch(() => false).then(shown => { if (!shown) askReview(data); });
   return data;
 }
 // Pedido de avaliação na loja, só no app. A janela é a do próprio celular (a Apple não aceita outra): o
@@ -2006,29 +2006,17 @@ function verCard() {
 }
 $('ask').addEventListener('click', e => { if (e.target.closest('[data-ver]') || e.target.closest('.ver .save')) closeAsk(); });
 
-/* ---------- Lembrete para anotar (item 30, prévia aprovada em 07/11) ---------- */
-// Vale só neste celular e vem ligado: só a chave do Perfil desliga. A cada registro feito aqui, o app remarca
-// três avisos, de 3 em 3 horas sem registro; os que cairiam entre 18h e 7h não tocam (nem passam para a
-// manhã). Os três passarem sem nenhum registro neste celular desliga a chave. Quem começa a anotar neste
-// celular depois desta versão recebe também um aviso às 17h nos dias 1, 3 e 7; no dia de um deles, o de
-// 3 horas não toca. A permissão do celular é pedida uma vez, logo depois de um registro.
-const REM = 'cad-lembrete', REM_EVERY = 3 * HOUR, REM_N = 3, REM_IDS = [9101, 9102, 9103], ONB_IDS = [9111, 9113, 9117];
-const remOn = () => lsGet(REM) !== '0';
-const remCancel = async () => medNotif?.cancel({ notifications: [...REM_IDS, ...ONB_IDS].map(id => ({ id })) });
-const quietHour = t => { const h = new Date(t).getHours(); return h >= 18 || h < 7; };
-const remSlots = () => { try { return JSON.parse(lsGet('cad-lembrete-at') || '[]'); } catch { return []; } };
-// "Como vai a Helena?", "O primeiro dia do Pedro": o nome com o artigo, quando o sexo está anotado.
-const aNome = b => artigo(b, 'a ', 'o ', '') + b.name, daNome = b => artigo(b, 'da ', 'do ', 'de ') + b.name;
-// Os avisos da primeira semana: dia 1 (o do primeiro registro, se foi antes das 17h), dia 3 e dia 7.
-function onbList(b) {
-  const f = +lsGet('cad-lembrete-1o'); if (!f) return [];
-  return [[0, 'O primeiro dia ' + daNome(b) + ' no Soneca', 'Veja no Diário tudo o que foi anotado.', 'day'],
-          [2, 'A semana ' + daNome(b) + ' já aparece', 'Na aba Semana, os dias lado a lado: sono, mamadas e fraldas.', 'week'],
-          [6, 'O resumo da semana ' + daNome(b), 'Sono, mamadas e fraldas dos últimos 7 dias, para ver e mandar para a família.', 'week']]
-    .map(([n, title, body, go], i) => ({ id: ONB_IDS[i], t: atTime(addDays(startOfDay(f), n), '17:00'), title, body, go }))
-    .filter(x => x.t > f);
-}
-// A permissão de avisos do celular: pede só se ainda não tem. Devolve se ficou liberada e se a janela apareceu.
+/* ---------- Lembrete de registrar (item 120, no lugar do item 30; textos e regras aprovados em 29/11) ---------- */
+// Até 4 avisos locais por parada, conforme a situação da família (regra e textos em lembrete.js). Segue a
+// chave "Todas as notificações" e usa a permissão que o app já tem: não pede nenhuma. Todo registro que chega
+// a este celular (feito aqui ou por outra pessoa) remarca e recomeça a contagem. Sem servidor: com o app
+// fechado, o celular não fica sabendo do que outra pessoa anotou.
+// REM_OLD: os avisos do item 30 que ainda estejam marcados no celular. cad-lembrete-desde: a primeira vez
+// desta regra neste celular (quem já tinha parado antes conta daí). cad-lembrete-at: o que foi marcado.
+const REM_IDS = [9121, 9122, 9123, 9124], REM_OLD = [9101, 9102, 9103, 9111, 9113, 9117];
+const remCancel = async () => medNotif?.cancel({ notifications: [...REM_IDS, ...REM_OLD].map(id => ({ id })) });
+const remSaved = () => { try { return JSON.parse(lsGet('cad-lembrete-at')) || {}; } catch { return {}; } };
+// A permissão de avisos do celular (das chaves do Perfil e dos outros avisos): pede só se ainda não tem. Devolve se ficou liberada e se a janela apareceu.
 const NOTIF_DENIED = 'Permita as notificações do Soneca nas configurações do celular.';
 const notifGranted = async () => (await medNotif.checkPermissions().catch(() => ({}))).display === 'granted';
 async function notifPerm() {
@@ -2036,59 +2024,36 @@ async function notifPerm() {
   const p = await medNotif.requestPermissions().catch(() => ({}));
   return { ok: p.display === 'granted', asked: true };
 }
-// Três avisos passaram sem registro: desliga a chave, e o Perfil explica por quê.
-function remCheck() {
-  const s = remSlots();
-  if (remOn() && s.length === REM_N && s[REM_N - 1] < Date.now()) { lsSet(REM, '0'); lsSet('cad-lembrete-auto', '1'); lsSet('cad-lembrete-at', null); }
-}
-async function remSync(base) {
-  if (!medNotif) return;
+let remTimer = 0, remQueue = Promise.resolve();
+const remLater = () => { if (medNotif) { clearTimeout(remTimer); remTimer = setTimeout(remSync, 1500); } };
+// Uma de cada vez: duas remarcações juntas deixariam avisos sobrando.
+const remSync = () => remQueue = remQueue.then(remRun);
+async function remRun() {
+  const fam = st.family, b = st.baby;
+  // Só com os registros do bebê aberto já no celular (o X da mensagem 2 sai deles).
+  if (!medNotif || !fam || !b || st.entriesFor !== b.id) return;
   try {
+    let since = +lsGet('cad-lembrete-desde');
+    if (!since) lsSet('cad-lembrete-desde', String(since = Date.now()));
+    if (!allOn() || st.track === false || !(await notifGranted())) { await remCancel(); return lsSet('cad-lembrete-at', null); }
+    // A família inteira, todos os bebês. Sem resposta, o que está marcado fica como está.
+    const { data, error } = await sb.from('entries').select('at,created_at').eq('family_id', fam.id)
+      .order('created_at', { ascending: false }).limit(1000);
+    if (error || st.family !== fam || st.baby !== b) return;
+    // "Sem anotar" conta da hora em que se anotou (created_at), não do horário escrito no registro.
+    const last = data.reduce((m, e) => Math.max(m, Date.parse(e.created_at || e.at)), 0);
+    const base = Math.max(since, last || Date.parse(b.created_at) || 0);
+    const days = new Set(data.map(e => startOfDay(Date.parse(e.at)))).size;
+    const now = Date.now(), old = remSaved(), passed = old.base === base ? old.ats.filter(t => t <= now) : [];
+    const plan = remPlan({ base, days, now, sent: passed.length > 0, baby: b, rule: ruleOf(b), sleeps: sleepIntervals(sortedEntries()).out });
     await remCancel();
     lsSet('cad-lembrete-at', null);
-    const b = st.baby;
-    if (!b || !remOn() || !allOn() || !(await notifGranted())) return;
+    if (!plan.length) return;
     if (ANDROID) await medNotif.createChannel({ id: 'lembrete', name: 'Lembrete para anotar', importance: 3, visibility: 1 });
-    const now = Date.now(), onb = onbList(b), onbDays = new Set(onb.map(x => startOfDay(x.t)));
-    const slots = [];
-    for (let k = 1; slots.length < REM_N && k <= 16; k++) {
-      const t = base + k * REM_EVERY;
-      if (t > now + 5000 && !quietHour(t) && !onbDays.has(startOfDay(t))) slots.push(t);
-    }
-    const n = (id, t, title, body, go) => ({ id, title, body, schedule: { at: new Date(t), allowWhileIdle: true },
-      channelId: 'lembrete', smallIcon: 'ic_stat_mamada', extra: { baby: b.id, go } });
-    const list = [...slots.map((t, i) => n(REM_IDS[i], t, 'Como vai ' + aNome(b) + '?', 'Se teve mamada, sono ou fralda, dá para anotar com o horário certo.', 'day')),
-                  ...onb.filter(x => x.t > now + 5000).map(x => n(x.id, x.t, x.title, x.body, x.go))];
-    if (list.length) await medNotif.schedule({ notifications: list });
-    lsSet('cad-lembrete-at', JSON.stringify(slots));
+    await medNotif.schedule({ notifications: plan.map(x => ({ id: REM_IDS[x.i], title: 'Soneca', body: x.body,
+      schedule: { at: new Date(x.at), allowWhileIdle: true }, channelId: 'lembrete', smallIcon: 'ic_stat_mamada', extra: { baby: b.id, go: 'day' } })) });
+    lsSet('cad-lembrete-at', JSON.stringify({ base, ats: [...passed, ...plan.map(x => x.at)] }));
   } catch {}
-}
-// Depois de um registro feito neste celular. Devolve true quando mostrou a janela de permissão.
-async function remAfterEntry(e) {
-  if (!medNotif) return false;
-  remCheck();
-  if (lsGet('cad-lembrete-1o') == null) {
-    // Quem já tinha anotado antes desta versão não recebe os avisos da primeira semana.
-    const before = [...st.entries.values()].some(x => x.id !== e.id && x.author_id === st.user.id);
-    lsSet('cad-lembrete-1o', before ? '0' : String(Date.now()));
-  }
-  let asked = false;
-  if (remOn() && allOn() && lsGet('cad-lembrete-pedido') == null) {
-    lsSet('cad-lembrete-pedido', '1');
-    const p = await notifPerm(); asked = p.asked;
-    if (!p.ok) lsSet(REM, '0');
-  }
-  await remSync(Date.now());
-  return asked;
-}
-// A chave do Perfil. Ligar pede a permissão se ainda não tem; negada, a chave fica desligada.
-async function setReminder(on) {
-  if (on) {
-    if (!(await notifPerm()).ok) { toast(NOTIF_DENIED); return drawProfilePane(); }
-  }
-  lsSet(REM, on ? '1' : '0'); lsSet('cad-lembrete-auto', null);
-  drawProfilePane();
-  await remSync(Date.now());
 }
 // Tocar num aviso do lembrete abre a tela Hoje ou a Semana (o "ouvido" fica junto do aviso do remédio).
 let remTap = null;
@@ -2110,7 +2075,7 @@ async function deleteEntry(id) {
   st.entries.delete(id);
   // A pomada da troca de fralda vai junto (no banco, apagada em cascata).
   for (const e of [...st.entries.values()]) if (e.diaper_id === id) st.entries.delete(e.id);
-  render(); return true;
+  render(); remLater(); return true;
 }
 
 /* ---------- painel de registro ---------- */
@@ -3322,7 +3287,7 @@ async function askAlerts(k, saved) {
   askConfirm(ALERT_ASK[k], '', ALERT_ASK.yes, async () => {
     if (!(await notifPerm()).ok) return toast(NOTIF_DENIED);
     // Com "Todas as notificações" desligado, o Sim religa: cada aviso volta como estava.
-    if (!allOn()) { lsSet(NOTIF_ALL, null); winSync(); medAlertsSync(); taskAlertsSync(); remSync(Date.now()); }
+    if (!allOn()) { lsSet(NOTIF_ALL, null); winSync(); medAlertsSync(); taskAlertsSync(); remLater(); }
     await (med ? setMedAlert : setTaskAlert)(true);
     badgeSync();
     if (st.tab === 'profile') drawProfilePane();
@@ -3731,7 +3696,7 @@ async function taskAction(a, v, btn) {
 
 // Aviso na hora da tarefa (só no app, como o do remédio): o celular agenda os horários fixos dos próximos
 // dias que ninguém marcou. Só com a chave ligada (vem desligada), guardada neste celular, por bebê.
-// O iPhone guarda no máximo 64 avisos: 48 do remédio, 6 do lembrete e 10 das tarefas.
+// O iPhone guarda no máximo 64 avisos: 48 do remédio, 4 do lembrete e 10 das tarefas.
 const TASK_ALERT_MAX = 10;
 let taskAlertTimer = 0;
 const taskAlertsLater = () => { if (medNotif) { clearTimeout(taskAlertTimer); taskAlertTimer = setTimeout(taskAlertsSync, 900); } };
@@ -4465,10 +4430,9 @@ const SONO_ASK = { text: 'Para ver o sono na tela de bloqueio, permita as notifi
   settings: 'Abrir ajustes', no: 'Agora não' };
 const SONO_ASKED = 'cad-sono-pedido';
 // Permitiu: liga as duas coisas e marca o que estava esperando a permissão.
-async function sonoAllow(remBack) {
-  if (remBack) lsSet(REM, null);
+async function sonoAllow() {
   await setSleepKeys(true);
-  medAlertsSync(); taskAlertsSync(); remSync(Date.now()); badgeSync(); sono?.sync();
+  medAlertsSync(); taskAlertsSync(); remLater(); badgeSync(); sono?.sync();
 }
 // Depois de salvar um registro. true = a janela apareceu.
 async function sonoAsk(e) {
@@ -4480,17 +4444,14 @@ async function sonoAsk(e) {
   await new Promise(res => setTimeout(res, 1200));   // depois de o painel fechar
   if (!$('ask').hidden) return false;
   lsSet(SONO_ASKED, '1');
-  // Se o lembrete de 3 horas ainda não pediu, este entra no lugar; sem a permissão, a chave dele fica desligada.
-  const first = remOn() && lsGet('cad-lembrete-pedido') == null;
-  if (first) { lsSet('cad-lembrete-pedido', '1'); lsSet(REM, '0'); }
   const blocked = perm === 'denied';
   askConfirm(blocked ? SONO_ASK.blocked : SONO_ASK.text, '', blocked ? SONO_ASK.settings : SONO_ASK.go, async () => {
     if (!blocked) {
-      if ((await medNotif.requestPermissions().catch(() => ({}))).display === 'granted') await sonoAllow(first);
+      if ((await medNotif.requestPermissions().catch(() => ({}))).display === 'granted') await sonoAllow();
       return;
     }
     // O aviso é marcado e o sono aparece quando a pessoa volta dos ajustes com as notificações ligadas.
-    await sonoAllow(first);
+    await sonoAllow();
     try { await mamadaPlugin.openSettings(); } catch { toast(NOTIF_DENIED); }
   }, 'save', SONO_ASK.no);
   $('ask').firstElementChild.classList.add('sonoperm');
@@ -4506,16 +4467,12 @@ const THEMES = [['light', 'Claro'], ['dark', 'Escuro'], ['', 'Do celular']];
 const medAny = () => st.babies.some(b => lsGet(alertKey(b.id)) === '1');
 const taskAny = () => st.babies.some(b => lsGet(taskAlertKey(b.id)) === '1');
 function notifBlock() {
-  remCheck();
-  const all = allOn(), rem = remOn(), off = !all;
+  const all = allOn(), off = !all;
   const row = (act, on, title, sub) => `<button class="li tg" role="switch" aria-checked="${on}" data-act="${act}"${act !== 'nAll' && off ? ' disabled' : ''}><span>${title}${sub ? `<small class="tsub">${sub}</small>` : ''}</span><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`;
-  const remSub = !rem && lsGet('cad-lembrete-auto') ? 'Desligado depois de 3 lembretes seguidos sem registro. Ligue de novo quando quiser.'
-    : 'Avisa depois de 3 horas sem registro feito neste celular. Entre 18h e 7h, não avisa.';
   return '<div class="sec" id="profNotif"><h4>Notificações neste celular</h4>'
     + row('nAll', all, 'Todas as notificações')
     + row('nSono', sleepNotifOn(), 'Sono', 'Tempo dormindo na tela de bloqueio e aviso da janela de sono.')
     + row('nMed', medAny(), 'Remédios') + row('nTask', taskAny(), 'Tarefas')
-    + row('nRem', rem, 'Me lembrar de registrar', esc(remSub))
     + '</div>';
 }
 // Se o iPhone ou o Android bloquear as notificações do Soneca, o toque leva aos ajustes do celular (item 63).
@@ -4539,9 +4496,8 @@ async function cancelAllNotif() {
 // Um interruptor de aviso: ligar pede a permissão se ainda não tem; bloqueada, mostra o caminho dos ajustes.
 async function notifSwitch(a) {
   if (a === 'nSono') return setSleepNotif(!sleepNotifOn());
-  const on = { nMed: !medAny(), nTask: !taskAny(), nRem: !remOn() }[a];
+  const on = { nMed: !medAny(), nTask: !taskAny() }[a];
   if (on && !(await notifPerm()).ok) return notifBlocked();
-  if (a === 'nRem') return setReminder(on);
   const key = a === 'nMed' ? alertKey : taskAlertKey;
   for (const b of st.babies) lsSet(key(b.id), on ? '1' : '0');
   drawProfilePane();
@@ -4558,8 +4514,8 @@ async function setAllNotif(on) {
   drawProfilePane();
   badgeSync();
   sono?.later();
-  if (!on) return cancelAllNotif();
-  winSync(); medAlertsSync(); taskAlertsSync(); remSync(Date.now());
+  if (!on) { remLater(); return cancelAllNotif(); }
+  winSync(); medAlertsSync(); taskAlertsSync(); remLater();
 }
 function drawProfilePane() {
   const theme = lsGet('cad-theme') || '';
@@ -4775,8 +4731,7 @@ async function paneAction(a, v, btn) {
   if (a === 'copyApp') return navigator.clipboard.writeText(REFER_TEXT + ' ' + LINK_BASE + '/').then(() => toast('Texto copiado'), () => toast('Selecione o endereço e copie'));
   if (a === 'feedback') return feedbackSheet();
   if (a === 'nAll') return setAllNotif(!allOn());
-  if (['nSono', 'nMed', 'nTask', 'nRem'].includes(a)) return notifSwitch(a);
-  if (a === 'reminder') return setReminder(!remOn());
+  if (['nSono', 'nMed', 'nTask'].includes(a)) return notifSwitch(a);
   // Fora da conta, nenhum lembrete com o nome do bebê.
   if (a === 'logout') { await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
   if (a === 'delAccount') return accountSheet();

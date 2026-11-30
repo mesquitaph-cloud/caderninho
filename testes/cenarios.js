@@ -207,7 +207,7 @@ if (CEN === 'app-remedio' || CEN === 'app-tarefas' || CEN === 'app-janela' || CE
 }
 
 // "app-lembrete" (07/11): o app do Android com a família nova do "bv-nova" (a Ana e o Pedro, sem registros),
-// para o cartão "Tudo pronto" e o lembrete de 3 horas. "app-avaliar": o mesmo app com a rotina da Carol,
+// para o cartão "Tudo pronto" e o lembrete de registrar (item 120). "app-avaliar": o mesmo app com a rotina da Carol,
 // para o pedido de avaliação. Os avisos agendados ficam em window.avisos; os que já tocaram, em
 // window.tocados; a janela de permissão, em window.permissoes (quantas vezes apareceu).
 if (CEN === 'app-lembrete' || CEN === 'app-avaliar') {
