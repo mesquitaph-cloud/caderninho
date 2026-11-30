@@ -594,8 +594,6 @@ textarea.field.short{min-height:76px}
 .opt small{display:block;font-size:12px;font-weight:500;opacity:.8}
 .tgl{display:flex;flex-direction:column;gap:6px}
 .li .tsub{display:block;font-size:12.5px}
-/* Sono na tela de bloqueio (item 116): a linha do Perfil, com o i e a chave */
-.sono-li>span:first-child{flex:1;min-width:0}.sono-li .tri{margin:0}.li .swb{display:flex;padding:4px 0 4px 8px}
 /* ---------- Relatório para pediatra: Ver antes ---------- */
 .rpview{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--surface2);padding:0 12px calc(24px + env(safe-area-inset-bottom,0px))}
 .rp-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:794px;margin:0 auto 12px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;background:var(--surface2)}
@@ -691,6 +689,9 @@ svg.rp-days{display:block;width:100%;min-width:520px;height:auto}
 .cbox h3{margin:0;font-family:var(--display);font-weight:500;font-size:19px;text-wrap:balance}
 .cbox p{margin:0;color:var(--muted)}
 .cbox .row2{margin-top:10px}
+/* Pedido das notificações no primeiro Dormiu, no Android (item 116): só a frase, no meio */
+.cbox.sonoperm h3{font-size:16px;font-weight:400;line-height:1.45;text-align:center}
+.cbox.sonoperm .row2 button{font-size:16px;white-space:nowrap;padding-inline:8px}
 /* Pedido de avaliação no Android (item 23): o texto no meio, o botão da loja e "Agora não" */
 .cbox.rate{text-align:center;gap:12px;padding:24px 20px 12px}
 .cbox.rate p{color:var(--ink);font-family:var(--display);font-size:18px;font-weight:500;text-wrap:balance}

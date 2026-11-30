@@ -211,11 +211,12 @@ if (CEN === 'app-remedio' || CEN === 'app-tarefas' || CEN === 'app-janela' || CE
 // para o pedido de avaliação. Os avisos agendados ficam em window.avisos; os que já tocaram, em
 // window.tocados; a janela de permissão, em window.permissoes (quantas vezes apareceu).
 if (CEN === 'app-lembrete' || CEN === 'app-avaliar') {
-  const real = window.Capacitor, perm = { display: 'prompt' };
+  // ?perm=denied (o Android não pede mais) ou ?perm=granted: o pedido do primeiro Dormiu (item 116).
+  const real = window.Capacitor, perm = { display: new URLSearchParams(location.search).get('perm') || 'prompt' };
   window.avisos = []; window.tocados = []; window.permissoes = 0; window.avaliacoes = [];
   const LN = {
     checkPermissions: async () => ({ ...perm }),
-    requestPermissions: async () => { window.permissoes++; perm.display = 'granted'; return { ...perm }; },
+    requestPermissions: async () => { window.permissoes++; if (perm.display !== 'denied') perm.display = 'granted'; return { ...perm }; },
     createChannel: async c => { (window.canais ||= []).push(c); },
     getPending: async () => ({ notifications: window.avisos.map(n => ({ ...n })) }),
     getDeliveredNotifications: async () => ({ notifications: window.tocados.map(n => ({ ...n })) }),

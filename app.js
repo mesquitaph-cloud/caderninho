@@ -1208,7 +1208,9 @@ async function winSync() {
     if ((lsGet(key) || '') === want) return;
     await medNotif.cancel({ notifications: [{ id: winId(b.id) }] });
     lsSet(key, want || null);
-    if (!want || !(await notifGranted())) return;
+    if (!want) return;
+    // Sem permissão, não fica como marcado: quando a pessoa permitir, o aviso é marcado.
+    if (!(await notifGranted())) return lsSet(key, null);
     if (ANDROID) await medNotif.createChannel({ id: 'janela', name: 'Janela de sono', importance: 4, visibility: 1, vibration: true });
     await medNotif.schedule({ notifications: [{ id: winId(b.id), title: n.title, body: n.body, schedule: { at: new Date(n.at), allowWhileIdle: true },
       channelId: 'janela', smallIcon: 'ic_stat_sono', extra: { baby: b.id, go: 'day' } }] });
@@ -1893,8 +1895,10 @@ async function addEntry(ev) {
   if (error?.code === '23505') { toast('Alguém já marcou esta dose.'); await loadEntries(); refresh(); return null; }
   if (error) { toast('Não foi possível salvar. Confira a conexão.'); return null; }
   st.entries.set(data.id, withT(data)); st.freshId = data.id; render();
-  // A janela de permissão do lembrete e o pedido de avaliação nunca no mesmo registro.
-  remAfterEntry(data).then(asked => { if (!asked) askReview(data); });
+  // Um pedido só por registro: o do sono (item 116) entra no lugar do pedido do lembrete, e quem viu um
+  // dos dois não vê o pedido de avaliação.
+  sonoAsk(st.entries.get(data.id)).catch(() => false)
+    .then(shown => remAfterEntry(data).then(asked => { if (!shown && !asked) askReview(data); }));
   return data;
 }
 // Pedido de avaliação na loja, só no app. A janela é a do próprio celular (a Apple não aceita outra): o
@@ -4422,8 +4426,9 @@ async function saveFamName(btn) {
   closeSheet(); toast('Salvo');
 }
 
-// O sono na tela de bloqueio (item 116): aparece sozinho no celular que está com o sono aberto no app; a chave
-// do Perfil, só deste aparelho, vem ligada. O código nativo é o plugin "Sono" (iPhone e Android).
+// O sono na tela de bloqueio (item 116): aparece sozinho no celular que está com o sono aberto no app. No
+// Perfil, uma chave só, "Sono", liga e desliga isto e o aviso da janela de sono; vem ligada. Quem tinha só um
+// dos dois ligado vê a chave ligada, e nada muda até tocar nela. O código nativo é o plugin "Sono".
 const SONO_KEY = 'cad-sono-bloqueio';
 const sonoOn = () => lsGet(SONO_KEY) !== '0';
 const sonoPlugin = NATIVE ? window.Capacitor.registerPlugin('Sono') : null;
@@ -4433,17 +4438,64 @@ function sonoSnapshot() {
   if (!st.family || !b || st.entriesFor !== b.id) return null;
   const evs = sortedEntries(), open = liveOpen(sleepIntervals(evs).open, Date.now());
   const e = open === null ? null : evs.find(x => x.kind === 'sleep' && x.t === open);
-  return { on: sonoOn(), baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
+  return { on: sonoOn() && allOn(), baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
     gone: s => !st.families.some(f => f.id === s.family) || (s.family === st.family.id && !st.babies.some(x => x.id === s.baby)),
     reload: async id => { if (st.baby?.id === id) { await loadEntries(); render(); } } };
 }
 const sono = sonoPlugin ? sleepLock({ plugin: sonoPlugin, sb, url: SUPABASE_URL, apikey: SUPABASE_KEY, snapshot: sonoSnapshot }) : null;
-// A linha do Perfil, com o i (textos aprovados em 29/11, prévia v02 do item 116).
-let sonoTip = false;
-const sonoRow = () => '<div class="sec" id="profSono"><div class="li sono-li"><span>Sono na tela de bloqueio</span>'
-  + `<button class="tri" data-act="sonoTip" aria-expanded="${sonoTip}" aria-label="Sobre o sono na tela de bloqueio">i</button>`
-  + `<button class="swb" role="switch" aria-checked="${sonoOn()}" data-act="sonoLock" aria-label="Sono na tela de bloqueio"><span class="sw${sonoOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`
-  + (sonoTip ? '<p class="dim">Mostra neste celular há quanto tempo o bebê dorme.</p>' : '') + '</div>';
+const sleepNotifOn = () => winOn() || sonoOn();
+async function setSleepKeys(on) {
+  lsSet(SONO_KEY, on ? null : '0');
+  await setWinAlert(on);
+  sono?.later();
+}
+// A chave "Sono" do Perfil. No iPhone o cronômetro não depende das notificações: liga mesmo com elas bloqueadas.
+async function setSleepNotif(on) {
+  const ok = !on || (await notifPerm()).ok;
+  if (!ok && ANDROID) return notifBlocked();
+  await setSleepKeys(on);
+  if (!ok) return notifBlocked();
+  drawProfilePane();
+}
+// Android: a permissão de notificações é uma só, para o sono na tela de bloqueio e o aviso da janela de sono.
+// No primeiro Dormiu sem ela, uma vez neste celular, o Soneca pede de novo; quando o Android não mostra mais
+// o pedido dele ('denied'), a janela leva aos ajustes. Textos e prévia v04 aprovados em 29/11.
+const SONO_ASK = { text: 'Para ver o sono na tela de bloqueio, permita as notificações.', go: 'Continuar',
+  blocked: 'Permita as notificações para ver o sono na tela de bloqueio e receber o aviso da janela de sono.',
+  settings: 'Abrir ajustes', no: 'Agora não' };
+const SONO_ASKED = 'cad-sono-pedido';
+// Permitiu: liga as duas coisas e marca o que estava esperando a permissão.
+async function sonoAllow(remBack) {
+  if (remBack) lsSet(REM, null);
+  await setSleepKeys(true);
+  medAlertsSync(); taskAlertsSync(); remSync(Date.now()); badgeSync(); sono?.sync();
+}
+// Depois de salvar um registro. true = a janela apareceu.
+async function sonoAsk(e) {
+  if (!ANDROID || !medNotif || e?.kind !== 'sleep' || lsGet(SONO_ASKED) || !allOn() || !sleepNotifOn()) return false;
+  // Só o "Dormiu" que deixa o bebê dormindo.
+  if (liveOpen(sleepIntervals(sortedEntries()).open, Date.now()) !== e.t) return false;
+  const perm = (await medNotif.checkPermissions().catch(() => null))?.display;
+  if (!perm || perm === 'granted') return false;
+  await new Promise(res => setTimeout(res, 1200));   // depois de o painel fechar
+  if (!$('ask').hidden) return false;
+  lsSet(SONO_ASKED, '1');
+  // Se o lembrete de 3 horas ainda não pediu, este entra no lugar; sem a permissão, a chave dele fica desligada.
+  const first = remOn() && lsGet('cad-lembrete-pedido') == null;
+  if (first) { lsSet('cad-lembrete-pedido', '1'); lsSet(REM, '0'); }
+  const blocked = perm === 'denied';
+  askConfirm(blocked ? SONO_ASK.blocked : SONO_ASK.text, '', blocked ? SONO_ASK.settings : SONO_ASK.go, async () => {
+    if (!blocked) {
+      if ((await medNotif.requestPermissions().catch(() => ({}))).display === 'granted') await sonoAllow(first);
+      return;
+    }
+    // O aviso é marcado e o sono aparece quando a pessoa volta dos ajustes com as notificações ligadas.
+    await sonoAllow(first);
+    try { await mamadaPlugin.openSettings(); } catch { toast(NOTIF_DENIED); }
+  }, 'save', SONO_ASK.no);
+  $('ask').firstElementChild.classList.add('sonoperm');
+  return true;
+}
 
 /* ---------- Perfil ---------- */
 // O que é só da pessoa: o nome, a aparência neste celular, as famílias de que participa, indicar o
@@ -4458,12 +4510,13 @@ function notifBlock() {
   const all = allOn(), rem = remOn(), off = !all;
   const row = (act, on, title, sub) => `<button class="li tg" role="switch" aria-checked="${on}" data-act="${act}"${act !== 'nAll' && off ? ' disabled' : ''}><span>${title}${sub ? `<small class="tsub">${sub}</small>` : ''}</span><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`;
   const remSub = !rem && lsGet('cad-lembrete-auto') ? 'Desligado depois de 3 lembretes seguidos sem registro. Ligue de novo quando quiser.'
-    : 'Avisa depois de 3 horas sem registro feito neste celular. Entre 18h e 7h, não avisa. Vale só neste aparelho.';
+    : 'Avisa depois de 3 horas sem registro feito neste celular. Entre 18h e 7h, não avisa.';
   return '<div class="sec" id="profNotif"><h4>Notificações neste celular</h4>'
-    + row('nAll', all, 'Todas as notificações', 'Só neste celular. Os outros membros não mudam.')
-    + row('nWin', winOn(), 'Janela de sono') + row('nMed', medAny(), 'Remédios') + row('nTask', taskAny(), 'Tarefas')
+    + row('nAll', all, 'Todas as notificações')
+    + row('nSono', sleepNotifOn(), 'Sono', 'Tempo dormindo na tela de bloqueio e aviso da janela de sono.')
+    + row('nMed', medAny(), 'Remédios') + row('nTask', taskAny(), 'Tarefas')
     + row('nRem', rem, 'Me lembrar de registrar', esc(remSub))
-    + '<p class="dim">Ao ligar de novo, cada aviso volta como estava.</p></div>';
+    + '</div>';
 }
 // Se o iPhone ou o Android bloquear as notificações do Soneca, o toque leva aos ajustes do celular (item 63).
 // TEXTO PROVISÓRIO, NÃO APROVADO: o título e o botão abaixo (o corpo é NOTIF_DENIED, que já existia). Trocar
@@ -4485,10 +4538,10 @@ async function cancelAllNotif() {
 }
 // Um interruptor de aviso: ligar pede a permissão se ainda não tem; bloqueada, mostra o caminho dos ajustes.
 async function notifSwitch(a) {
-  const on = { nWin: !winOn(), nMed: !medAny(), nTask: !taskAny(), nRem: !remOn() }[a];
+  if (a === 'nSono') return setSleepNotif(!sleepNotifOn());
+  const on = { nMed: !medAny(), nTask: !taskAny(), nRem: !remOn() }[a];
   if (on && !(await notifPerm()).ok) return notifBlocked();
   if (a === 'nRem') return setReminder(on);
-  if (a === 'nWin') { await setWinAlert(on); drawProfilePane(); return; }
   const key = a === 'nMed' ? alertKey : taskAlertKey;
   for (const b of st.babies) lsSet(key(b.id), on ? '1' : '0');
   drawProfilePane();
@@ -4496,10 +4549,15 @@ async function notifSwitch(a) {
 }
 // O botão central. Ligar de novo religa só a chave central: cada aviso volta como estava.
 async function setAllNotif(on) {
-  if (on && !(await notifPerm()).ok) return notifBlocked();
+  if (on && !(await notifPerm()).ok) {
+    // No iPhone, o sono na tela de bloqueio não depende das notificações: a chave religa mesmo assim.
+    if (!ANDROID) { lsSet(NOTIF_ALL, null); sono?.later(); }
+    return notifBlocked();
+  }
   lsSet(NOTIF_ALL, on ? null : '0');
   drawProfilePane();
   badgeSync();
+  sono?.later();
   if (!on) return cancelAllNotif();
   winSync(); medAlertsSync(); taskAlertsSync(); remSync(Date.now());
 }
@@ -4510,9 +4568,7 @@ function drawProfilePane() {
   let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
   h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
   if (medNotif) h += notifBlock();
-  if (sono) h += sonoRow();
-  h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div>`
-    + '<p class="dim">"Do celular" segue o modo noturno do celular. Vale só neste aparelho.</p></div>';
+  h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
       ? `<div class="li"><span>${esc(x.name)} <small>Aberta agora</small></span></div>`
       : `<div class="li"><span>${esc(x.name)}</span><button data-act="switchFam" data-val="${esc(x.id)}">Abrir</button></div>`).join('')
@@ -4713,15 +4769,13 @@ async function paneAction(a, v, btn) {
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
   if (a === 'theme') return setTheme(v);
-  if (a === 'sonoTip') { sonoTip = !sonoTip; return drawProfilePane(); }
-  if (a === 'sonoLock') { lsSet(SONO_KEY, sonoOn() ? '0' : null); sono?.later(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
   if (a === 'newFam') return onbStart('profile');
   if (a === 'shareApp') return navigator.share({ title: 'Soneca', text: REFER_TEXT, url: LINK_BASE + '/' }).catch(() => {});
   if (a === 'copyApp') return navigator.clipboard.writeText(REFER_TEXT + ' ' + LINK_BASE + '/').then(() => toast('Texto copiado'), () => toast('Selecione o endereço e copie'));
   if (a === 'feedback') return feedbackSheet();
   if (a === 'nAll') return setAllNotif(!allOn());
-  if (['nWin', 'nMed', 'nTask', 'nRem'].includes(a)) return notifSwitch(a);
+  if (['nSono', 'nMed', 'nTask', 'nRem'].includes(a)) return notifSwitch(a);
   if (a === 'reminder') return setReminder(!remOn());
   // Fora da conta, nenhum lembrete com o nome do bebê.
   if (a === 'logout') { await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }

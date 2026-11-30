@@ -106,7 +106,7 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
 - **Sono na tela de bloqueio (item 116, ramo `claude/sono-tela-bloqueio-116`, 29/11; prévia v02 aprovada:
   https://claude.ai/artifact/Nf9JZWhU2kXbGyFwNban3P):** enquanto o bebê dorme, o iPhone (Atividade ao Vivo e
   Ilha Dinâmica, iOS 17+) e o Android (notificação fixa) mostram a capivara, há quanto tempo e o botão
-  **Acordou**. Liga sozinho; no Perfil há a chave "Sono na tela de bloqueio", só do aparelho. Código:
+  **Acordou**. Liga sozinho; no Perfil, a chave **Sono** (abaixo). Código:
   `sono-bloqueio.js`, `ios/App/App/Sono*.swift`, `ios/App/MamadaWidget/SonoWidget.swift` e
   `android/.../Sono*.java`. **Antes de publicar, rodar `supabase/033_acordar_pela_tela_de_bloqueio.sql`**
   (chave de uso restrito por sono, para o botão gravar com o app fechado). **Ainda não compilado nem testado
@@ -116,8 +116,25 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
   e sem internet. Limites: aparece só no celular que está com o sono aberto no app (os outros, ao abrir o
   Soneca; um "Acordou" anotado em outro celular só fecha o cartão quando o app é aberto); um cartão por vez
   (gêmeos: o do último bebê aberto); o iPhone encerra a Atividade depois de 8 horas (abrir o app abre outra);
-  no Android 13+ o app não pede a permissão de notificações por causa do sono (aparece para quem já permitiu).
   Para testar no computador: `?cenario=app-sono`.
+- **Sono: uma permissão e uma chave (item 116, 29/11; prévias v04 e v05 aprovadas no mesmo quadro):** no
+  Android, a permissão de notificações é uma só e vale para o sono na tela de bloqueio e o aviso da janela de
+  sono. Quem já permitiu não vê nada. No primeiro "Dormiu" sem ela (salvo no app, deixando o bebê dormindo), uma
+  vez neste celular (`cad-sono-pedido`): quem negou ou pulou vê "Para ver o sono na tela de bloqueio, permita
+  as notificações." ("Continuar" abre o pedido do Android); quando o Android não pede mais, "Permita as
+  notificações para ver o sono na tela de bloqueio e receber o aviso da janela de sono." ("Abrir ajustes").
+  Permitir ou abrir os ajustes liga a chave Sono, com o aviso da janela. Não aparece com a chave Sono ou "Todas
+  as notificações" desligada. Se for o primeiro registro, entra no lugar do pedido do lembrete de 3 h (sem a
+  permissão, a chave do lembrete fica desligada) e não há pedido de avaliação nele. No Perfil, "Janela de sono"
+  e "Sono na tela de bloqueio" viraram uma chave, **Sono** ("Tempo dormindo na tela de bloqueio e aviso da
+  janela de sono."): liga e desliga as duas; quem tinha só uma ligada vê a chave ligada, e nada muda até tocar.
+  "Todas as notificações" desligada para as duas. No iPhone não há esse pedido, e o cronômetro aparece mesmo com
+  as notificações bloqueadas. Saíram do Perfil os textos embaixo de "Todas as notificações" e da Aparência, o
+  "Vale só neste aparelho" do lembrete e "Ao ligar de novo, cada aviso volta como estava". Também corrigido: o
+  aviso da janela sem permissão não fica mais guardado como marcado. Sem mudança no banco. Para testar no
+  computador: `?cenario=app-lembrete` (`&perm=denied` ou `&perm=granted`). **Falta compilar no Codemagic e
+  testar no Android:** o pedido do sistema, "Abrir ajustes" e voltar, e quem permitiu e depois desligou nos
+  ajustes (o Android pode não mostrar o pedido depois de "Continuar").
 
 - **Noite de cada bebê (item 65, no `main` pelo #97 em 13/11; SQL 025 rodado em 13/11):** cada família
   escolhe a noite de cada bebê e liga ou desliga "Acompanhar o sono". Falta publicar: no site, com o
