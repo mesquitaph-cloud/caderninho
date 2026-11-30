@@ -3,4 +3,8 @@
     <string name="sono_ha">Dormindo há</string>
     <string name="sono_acordou">Acordou</string>
     <string name="sono_capivara">Capivara dormindo</string>
+    <string name="ninar_ha">Ninando há</string>
+    <string name="ninar_dormiu">Dormiu</string>
+    <string name="ninar_parar">Parar</string>
+    <string name="ninar_capivara">Capivara</string>
 </resources>

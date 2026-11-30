@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fechada: capivara pequena, o tempo, "Dormiu" e o "Parar" menor numa linha (48 dp). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:gravity="center_vertical">
+    <ImageView android:layout_width="44dp" android:layout_height="23dp" android:src="@drawable/sono_capi_0" android:contentDescription="@string/ninar_capivara"/>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:orientation="vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/ninar_ha" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
+        <Chronometer android:id="@+id/sono_time" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/ninar_time" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
+    </LinearLayout>
+    <TextView android:id="@+id/sono_wake" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:textSize="14sp" android:fontFamily="sans-serif-medium"
+        android:background="@drawable/ninar_botao" android:text="@string/ninar_dormiu" android:textColor="@color/ninar_botao_texto" android:layout_marginStart="8dp" android:paddingStart="16dp" android:paddingEnd="16dp"/>
+    <TextView android:id="@+id/ninar_stop" android:layout_width="wrap_content" android:layout_height="30dp" android:gravity="center" android:textSize="12sp" android:fontFamily="sans-serif-medium"
+        android:background="@drawable/ninar_parar" android:text="@string/ninar_parar" android:textColor="@color/ninar_time" android:layout_marginStart="8dp" android:paddingStart="10dp" android:paddingEnd="10dp"/>
+</LinearLayout>

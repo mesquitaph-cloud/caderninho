@@ -4,13 +4,14 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
-// O botão "Acordou" da notificação do sono: grava sem abrir o app.
+// Os botões da notificação ("Acordou" no sono; "Dormiu" e "Parar" no Ninar): gravam sem abrir o app.
 public class SonoReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent i) {
-        if (!Sono.ACT_WAKE.equals(i.getAction())) return;
+        String a = i.getAction();
+        if (!Sono.ACT_WAKE.equals(a) && !Sono.ACT_SLEPT.equals(a) && !Sono.ACT_STOP.equals(a)) return;
         Context c = context.getApplicationContext();
-        if (Sono.tapped(c) == null) return;
+        if (Sono.tapped(c, a) == null) return;
         SonoPlugin.changed();
         PendingResult pending = goAsync();
         new Thread(() -> {

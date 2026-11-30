@@ -36,6 +36,14 @@ public class SonoPlugin extends Plugin {
             call.resolve();
             return;
         }
+        // Depois de um "Dormiu" do Ninar enviado pela tela de bloqueio, o app, ainda sem o sono novo, não pode
+        // trazer a ninada de volta.
+        if (t != null && old != null && t.optBoolean("lull") && old.optString("from").equals(t.optString("sleep"))
+            && System.currentTimeMillis() - old.optLong("start") < 30000) {
+            changed();
+            call.resolve();
+            return;
+        }
         Sono.save(getContext(), t);
         Sono.show(getContext(), t);
         call.resolve();

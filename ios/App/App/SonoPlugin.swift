@@ -28,6 +28,14 @@ public class SonoPlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve()
             return
         }
+        // Depois de um "Dormiu" do Ninar enviado pela tela de bloqueio, o app, ainda sem o sono novo, não pode
+        // trazer a ninada de volta.
+        if let d = raw?.data(using: .utf8), let new = try? JSONDecoder().decode(SonoState.self, from: d),
+           let old = SonoStore.load(), new.lull == true, old.from == new.sleep, Date().timeIntervalSince1970 - old.start / 1000 < 30 {
+            notifyListeners("changed", data: [:])
+            call.resolve()
+            return
+        }
         SonoStore.saveRaw(raw)
         if #available(iOS 16.2, *) {
             Task { await SonoLive.sync(); call.resolve() }

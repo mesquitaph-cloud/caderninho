@@ -129,6 +129,11 @@ nem no acordou que o fecha. No resumo, conta quantas vezes foi marcado, sem "de 
 sem a marca pode ter sido sozinho também.
 _Evite_: dormiu sozinha (parece onde dormiu), autoacalmar, treinamento do sono
 
+**Ninar** (29/11, item 121):
+O tempo do começo da ninada até o bebê dormir (**Dormiu**) ou até a família desistir (**Parar**). Não entra
+no total de sono. Com o bebê dormindo, começar a ninar grava o **Acordou**.
+_Evite_: embalar, pôr para dormir (como nome do registro)
+
 **Fralda**:
 Registro de uma troca de fralda, com xixi, cocô ou os dois. Com cocô, pode dizer o tamanho (pequeno,
 médio, grande, Cocolossal) e marcar o alerta marrom.

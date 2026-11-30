@@ -11,6 +11,10 @@ import AppIntents
 private let ceu = Color(red: 156.0 / 255, green: 200.0 / 255, blue: 240.0 / 255)          // --sleep (dia)
 private let ceuTinta = Color(red: 31.0 / 255, green: 78.0 / 255, blue: 128.0 / 255)   // --sleep-ink (dia)
 private let capiTraco = Color(red: 230.0 / 255, green: 205.0 / 255, blue: 181.0 / 255) // --mascot (noite)
+// Ninar (item 121): o cartão é sempre escuro, então vai o lilás da noite (prévia v02 e v04 aprovadas em 29/11).
+private let lilas = Color(red: 221.0 / 255, green: 187.0 / 255, blue: 233.0 / 255)      // botão
+private let lilasTinta = Color(red: 87.0 / 255, green: 42.0 / 255, blue: 107.0 / 255)   // texto do botão
+private let lilasTempo = Color(red: 210.0 / 255, green: 155.0 / 255, blue: 219.0 / 255) // tempo
 private let cartao = Color(red: 43.0 / 255, green: 47.0 / 255, blue: 54.0 / 255)      // --lock
 
 private func hhmm(_ d: Date) -> String {
@@ -121,36 +125,61 @@ private struct Tempo: View {
 // Duas colunas iguais (vão 8), 16 entre os grupos.
 private struct SonoCartao: View {
     let s: SonoAttributes.ContentState
+    private var lull: Bool { s.lull == true }
+    private var cor: Color { lull ? lilasTempo : ceu }
+    private var topo: String { "Soneca · " + (lull ? "ninando desde " : "dormiu ") + hhmm(s.start) }
+    private func feito(_ woke: Date) -> String {
+        if !lull { return "Acordou às " + hhmm(woke) }
+        return (s.act == "stop" ? "Parou às " : "Dormiu às ") + hhmm(woke)
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Soneca · dormiu " + hhmm(s.start)).font(.subheadline.weight(.medium))
+            Text(topo).font(.subheadline.weight(.medium))
             if let woke = s.woke {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text((s.sent ? "✓ " : "") + "Acordou às " + hhmm(woke)).font(.title3.weight(.medium)).foregroundStyle(ceu)
+                    Text((s.sent ? "✓ " : "") + feito(woke)).font(.title3.weight(.medium)).foregroundStyle(cor)
                     Text(s.sent ? "Dormiu " + dur(woke.timeIntervalSince(s.start)) : "Abra o Soneca com internet para enviar.")
                         .font(.subheadline).opacity(0.85)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(spacing: 8) {
-                    CapivaraDormindo(start: s.start).frame(maxWidth: .infinity, alignment: .leading)
+                    Group {
+                        if lull { CapivaraDesenho(largura: 104).accessibilityLabel("Capivara") }
+                        else { CapivaraDormindo(start: s.start) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(alignment: .trailing, spacing: 0) {
-                        Text("Dormindo há").font(.subheadline).opacity(0.8)
-                        Tempo(start: s.start).font(.system(size: 34, weight: .medium)).foregroundStyle(ceu)
+                        Text(lull ? "Ninando há" : "Dormindo há").font(.subheadline).opacity(0.8)
+                        Tempo(start: s.start).font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
                     }
                     .frame(maxWidth: .infinity, alignment: .trailing)
                 }
-                Button(intent: SonoAcordouIntent()) {
-                    Text("Acordou").frame(maxWidth: .infinity)
+                if lull {
+                    // "Dormiu" na largura toda e, 8 abaixo, o "Parar" menor.
+                    VStack(spacing: 8) {
+                        Button(intent: NinarDormiuIntent()) { grande("Dormiu", lilas, lilasTinta) }.buttonStyle(.plain)
+                        Button(intent: NinarPararIntent()) {
+                            Text("Parar").font(.footnote.weight(.medium)).padding(.horizontal, 26).padding(.vertical, 5)
+                                .overlay(Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .frame(maxWidth: .infinity)
+                } else {
+                    Button(intent: SonoAcordouIntent()) { grande("Acordou", ceu, ceuTinta) }.buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
-                .font(.body.weight(.medium))
-                .padding(.vertical, 10)
-                .foregroundStyle(ceuTinta)
-                .background(ceu, in: Capsule())
             }
         }
         .foregroundStyle(.white)
+    }
+    private func grande(_ texto: String, _ fundo: Color, _ tinta: Color) -> some View {
+        Text(texto)
+            .font(.body.weight(.medium))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .foregroundStyle(tinta)
+            .background(fundo, in: Capsule())
     }
 }
 
@@ -170,9 +199,9 @@ struct SonoLiveActivity: Widget {
                 CapivaraDesenho(largura: 34, traco: 1.6)
             } compactTrailing: {
                 if let woke = ctx.state.woke {
-                    Text(hhmm(woke)).foregroundStyle(ceu)
+                    Text(hhmm(woke)).foregroundStyle(ctx.state.lull == true ? lilasTempo : ceu)
                 } else {
-                    Tempo(start: ctx.state.start).frame(maxWidth: 60).foregroundStyle(ceu)
+                    Tempo(start: ctx.state.start).frame(maxWidth: 60).foregroundStyle(ctx.state.lull == true ? lilasTempo : ceu)
                 }
             } minimal: {
                 CapivaraDesenho(largura: 24, traco: 1.3)

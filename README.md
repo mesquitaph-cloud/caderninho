@@ -9,6 +9,18 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Ninar (29/11, item 121, no código, falta publicar)
+
+- `supabase/034_ninar.sql` já está no banco (conferido por consulta em 29/11).
+- Ninada é um registro `ninar` em `entries`; sem `duration_min`, está em andamento. Fica fora do total de sono.
+  Um Dormiu posterior a encerra; sem fim por 3 horas, é tratada como esquecida (`lullOf`, em `util.js`).
+- Tela de bloqueio: o mesmo plugin "Sono", com `lull: true`. **Swift e Java ainda não foram compilados nem
+  testados em aparelho.**
+- Quem não atualizar o app vê a ninada de outra pessoa da família como um registro "Outros", sem ícone.
+- Tela de edição aprovada em 29/11. Falta pôr as cores do Ninar no moodboard, se aprovado.
+- Testes: `node --no-warnings testes/ninar.mjs`; cenário `ninar` no `testes/servidor.mjs`.
+- Prévias: https://claude.ai/artifact/XQCt3vCTei78bhK66Mvh34
+
 ## Popup para escolher o que vai na mamadeira (29/11, item 98, no código, falta publicar)
 
 - Para quem usa mamadeira (marcou no onboarding ou já anotou uma) e está sem o padrão no bebê aberto

@@ -45,6 +45,8 @@ export const ICON = {
   profile: `<svg viewBox="0 0 24 24" ${P}><circle cx="10" cy="7.5" r="3.5"/><path d="M3 20a7 7 0 0 1 9.6-6.5"/><circle cx="17.5" cy="17.5" r="2.4"/><path d="M19.9 17.5h1.5M18.7 19.6l.75 1.3M16.3 19.6l-.75 1.3M15.1 17.5h-1.5M16.3 15.4l-.75-1.3M18.7 15.4l.75-1.3"/></svg>`,
 };
 ICON.wake = ICON.sleep;
+// Ninar (item 121): o berço de balanço.
+ICON.ninar = `<svg viewBox="0 0 24 24" ${P}><path d="M4 11h16a8 7 0 0 1-16 0z"/><path d="M4 11a8 7 0 0 1 8-7v7"/><path d="M3 19c5 3 13 3 18 0"/></svg>`;
 
 export const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -152,6 +154,26 @@ function sleepBefore(evs, wake) {
   for (const e of evs) { if (e.t >= wake.t) break; s = nextOpen(s, e); }
   return s;
 }
+// Ninar (item 121): um registro "ninar" sem duração é a ninada em andamento. Fica fora do sono
+// (sleepIntervals só olha "sleep" e "wake"). Um "Dormiu" anotado depois (outro celular, a tela do Sono)
+// encerra a ninada na hora dele. Sem nada disso, depois de 3 horas ela é tratada como esquecida: fica na
+// linha do tempo sem duração e sai da faixa e dos gráficos.
+export const LONG_LULL = 3 * HOUR;
+// { start, end, open } de uma ninada, ou null (esquecida). evs: os registros em ordem.
+export function lullOf(e, evs, now) {
+  if (e.duration_min != null) return { start: e.t, end: e.t + e.duration_min * MIN, open: false };
+  const slept = evs.find(x => x.kind === 'sleep' && x.t >= e.t && x.t - e.t <= LONG_LULL);
+  if (slept) return { start: e.t, end: slept.t, open: false };
+  return now - e.t <= LONG_LULL ? { start: e.t, end: Math.max(e.t, now), open: true } : null;
+}
+export const lullsOf = (evs, now) => evs.filter(e => e.kind === 'ninar').map(e => lullOf(e, evs, now)).filter(Boolean);
+// A ninada em andamento (a mais nova), ou null.
+export function openLull(evs, now) {
+  for (let i = evs.length - 1; i >= 0; i--) if (evs[i].kind === 'ninar' && lullOf(evs[i], evs, now)?.open) return evs[i];
+  return null;
+}
+// A duração que vai para o banco quando a ninada termina em "end": de 1 a 600 minutos.
+export const lullMinutes = (start, end) => Math.min(600, Math.max(1, Math.round((end - start) / MIN)));
 // Sintomas: o que a família marca no botão Sintomas. Vômito também está lá, mas grava o registro
 // de vômito de sempre. "Outro": o que aconteceu vai na observação.
 export const SYMPTOM = { febre: 'Febre', colica: 'Cólica', choro: 'Choro inconsolável', diarreia: 'Diarreia', muco: 'Muco nas fezes',
@@ -183,6 +205,10 @@ export function label(e, evs, sex) {
     if (e.src !== 'breast') return 'Mamada';
     const min = (e.left_min || 0) + (e.right_min || 0);
     return (e.side ? cap(SIDE[e.side]) : 'Peito') + (min ? ' · ' + dur(min * MIN) : '');
+  }
+  if (e.kind === 'ninar') {
+    const l = lullOf(e, evs, Date.now());
+    return !l ? 'Ninar' : l.open ? 'Ninando' : 'Ninar · ' + dur(l.end - e.t);
   }
   if (e.kind === 'pump') return 'Ordenha · ' + e.ml + ' ml';
   const lap = e.lap_min ? dur(e.lap_min * MIN) + ' no colo' : '';

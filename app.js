@@ -2,7 +2,7 @@ import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
-         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal } from './util.js';
+         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes } from './util.js';
 import { weekHtml, dayLine, zoomHead, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
 import { MILESTONES, motorRange, motorChart, refHtml, kg, parseKg, parseCm, cmText, ageOn, sortWeights, sortMilestones, weightChart, growthChart, growthWindow, MAX_MONTHS } from './growth.js';
@@ -998,6 +998,67 @@ const babyChips = () => st.babies.map(x => `<button data-baby="${esc(x.id)}" cla
 // Sono que nunca terminou (Bruno, 17/10): um "Dormiu" sem "Acordou" há mais de 14 horas (decidido em
 // 27/10) vira a pergunta "Ainda dormindo?" e fica fora dos gráficos e das médias até alguém corrigir.
 const liveOpen = (open, now) => open !== null && now - open > LONG_SLEEP ? null : open;
+/* Ninar (item 121; prévia v04 aprovada em 29/11: https://claude.ai/artifact/XQCt3vCTei78bhK66Mvh34). Um
+   registro "ninar" sem duração é a ninada em andamento (regras em util.js; banco no supabase/034). "Dormiu"
+   encerra a ninada e começa o sono; "Parar" só encerra. A chave do Perfil, só deste aparelho, vem ligada. */
+const NINAR_KEY = 'cad-ninar';
+const ninarOn = () => lsGet(NINAR_KEY) !== '0';
+let ninarTip = false, ninarBusy = false;
+const ninarRow = () => '<div class="sec" id="profNinar"><div class="li sono-li"><span>Ninar</span>'
+  + `<button class="tri" data-act="ninarTip" aria-expanded="${ninarTip}" aria-label="Sobre o Ninar">i</button>`
+  + `<button class="swb" role="switch" aria-checked="${ninarOn()}" data-act="ninarSw" aria-label="Ninar"><span class="sw${ninarOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`
+  + (ninarTip ? '<p class="dim">Conta o tempo até o bebê dormir. Não entra no total de sono.</p>' : '') + '</div>';
+const ninarOpen = () => openLull(sortedEntries(), Date.now());
+// Encerra no banco só se ainda estiver aberta: se outro celular encerrou antes, recarrega e devolve false.
+async function ninarClose(n, end) {
+  const { data, error } = await sb.from('entries').update({ duration_min: lullMinutes(n.t, end) }).eq('id', n.id).is('duration_min', null).select();
+  if (error) { toast('Não foi possível salvar. Confira a conexão.'); return false; }
+  if (!data?.length) { await loadEntries(); render(); return false; }
+  st.entries.set(n.id, withT(data[0])); return true;
+}
+// O Desfazer do "Dormiu" e do "Parar": apaga o sono (se houve) e a ninada volta a contar.
+async function ninarUndo(id, sleepId) {
+  if (sleepId && !await deleteEntry(sleepId)) return;
+  const { data, error } = await sb.from('entries').update({ duration_min: null }).eq('id', id).select().single();
+  if (error) return toast('Não foi possível salvar. Confira a conexão.');
+  st.entries.set(id, withT(data)); render();
+}
+// Os botões da faixa: Dormiu (slept) e Parar. O "Dormiu" fecha a ninada pelo próprio addEntry.
+async function ninarEnd(btn, slept) {
+  const n = ninarOpen(); if (!n || ninarBusy) return;
+  ninarBusy = stripBusy = true; btn.disabled = true;
+  const t = Date.now(), conf = confirmSave(btn, slept ? ICON.sleep : CHECK);
+  let row = null, ok = false;
+  try {
+    if (slept) { row = await addEntry({ kind: 'sleep', t }); ok = !!row; }
+    else ok = await ninarClose(n, t);
+    if (ok) await conf?.done;
+  } finally { ninarBusy = stripBusy = false; }
+  if (!ok) { conf?.cancel(); btn.disabled = false; return render(); }
+  render();
+  toast((slept ? 'Dormiu às ' : 'Salvo às ') + hm(t), () => ninarUndo(n.id, row?.id));
+}
+// Com o bebê dormindo, um toque em Ninar grava o "Acordou" e já começa a ninada, sem confirmar (29/11).
+async function ninarFromSleep(btn) {
+  if (ninarBusy) return;
+  ninarBusy = true;
+  const t = Date.now(), conf = confirmSave(btn, ICON.ninar);
+  try {
+    if (await addEntry({ kind: 'wake', t }) && await addEntry({ kind: 'ninar', t: t + 1 })) await conf?.done;
+    else conf?.cancel();
+  } finally { ninarBusy = false; closePop(); render(); }
+}
+async function ninarStart(btn) {
+  const t = S.time === S.t0 && S.base === startOfDay(Date.now()) ? Date.now() : computeT();
+  if (ninarOpen()) return closeSheet();
+  busy(btn, true);
+  const conf = confirmSave(btn, ICON.ninar);
+  const row = await addEntry({ kind: 'ninar', t });
+  if (!row) { conf?.cancel(); return busy(btn, false); }
+  await conf?.done;
+  closeSheet();
+}
+
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
 function renderHome() {
@@ -1688,7 +1749,7 @@ $('paneHome').addEventListener('click', async e => {
 // Anotação livre. Um toque anota; segurar abre os últimos 3 dias daquele registro. Desde 07/11 toda família
 // tem os mesmos botões (saiu Família › Botões da tela inicial).
 const BTN = {
-  feed: ['Mamada', 'k-feed'], sleep: ['Sono', 'k-sleep'], diaper: ['Fralda', 'k-diaper'],
+  feed: ['Mamada', 'k-feed'], sleep: ['Sono', 'k-sleep'], ninar: ['Ninar', 'k-ninar'], diaper: ['Fralda', 'k-diaper'],
   med: ['Remédio', 'k-med'], symptom: ['Sintomas', 'k-symptom'], pump: ['Ordenha', 'k-pump'], care: ['Tarefas', 'k-care'],
 };
 const FIXED = ['feed', 'sleep', 'diaper'];
@@ -1705,7 +1766,7 @@ function symptomSub(last, now) {
 // sem Ordenha; com "Já come", o botão Comida. Nenhum registro some dos resumos.
 const rowKeys = () => [...FIXED, ...(isOn('pump') && st.baby?.feeding !== 'bottle' ? ['pump'] : []),
   ...(st.baby?.eats_food ? ['food'] : []), 'more'];
-const popKeys = () => [...['med', 'symptom', 'care'].filter(isOn), 'other'];
+const popKeys = () => [...(ninarOn() ? ['ninar'] : []), ...['med', 'symptom', 'care'].filter(isOn), 'other'];
 // Contador de pendências (item 113): doses e tarefas de hoje que passaram da hora e ninguém marcou nem pulou
 // ("Hoje não" conta como pulada, só neste celular). Tarefa sem horário não conta. Sem nada, some.
 const lateMeds = id => todayDoses().filter(d => d.state === 'late' && (!id || d.m.id === id)).length;
@@ -1743,6 +1804,7 @@ function openPop() {
   $('popIn').classList.toggle('n6', rowKeys().length > 5);
   $('popIn').innerHTML = ks.map(k => k === 'other'
     ? `<button class="rb k-other" data-k="other">${ICON.edit}<b>Livre</b></button>`
+    : k === 'ninar' ? `<button class="rb k-ninar" data-k="ninar" aria-label="Anotar ninar"><span class="sgi">${ICON.ninar}<b>Ninar</b></span></button>`
     : `<button class="rb ${BTN[k][1]}" data-k="${k}" aria-label="Anotar ${esc(ADD[k])}${pendingText(pendingOf(k))}. Segure para ver os últimos 3 dias">${ICON[k]}<b>${BTN[k][0]}</b>${badge(pendingOf(k))}</button>`).join('');
   $('pop').style.bottom = (window.innerHeight - bt.top + 12) + 'px';
   $('pop').hidden = $('popScrim').hidden = false;
@@ -1763,21 +1825,23 @@ function closePop() {
 // terminar, estreita e desce de volta para dentro dele. Com as duas ao mesmo tempo, fica a da mamada.
 let stripK = null, stripBusy = false, stripReady = false;
 function stripHtml(k, open, now, warn) {
+  if (k === 'ninar') return `<div class="ext k-ninar nin">${CAPI}<span class="tx"><small>Ninando há</small><span class="t" id="stripT">${dur(now - ninarOpen().t)}</span></span><span class="nbtns"><button class="spill nok" data-strip="slept"><span class="sgi">Dormiu</span></button><button class="nstop" data-strip="stop"><span class="sgi">Parar</span></button></span></div>`;
   if (k === 'sleep') return `<div class="ext k-sleep${warn ? ' nn' : ''}">${CAPI_Z}<span class="tx"><small>Dormindo há</small><span class="t" id="stripT">${dur(now - open)}</span></span><button class="spill" data-strip="wake">Acordou</button>${warn ? '<p class="nnl">' + NAP_ASLEEP_TEXT + '</p>' : ''}</div>`;
   const t = ftGet();
   return `<div class="ext k-feed" data-strip="open" role="button" tabindex="0" aria-label="Abrir o cronômetro da mamada"><span class="fi">${ICON.feed}</span><span class="tx"><small>${t.run ? 'Mamando há' : 'Mamada pausada'}</small><span class="t" id="stripT">${dur(ftTotal(t, now))}</span><small class="sd">${t.run ? 'no ' + FT_SIDE[t.run] : 'começou às ' + hhmm(t.start)}</small></span><button class="spill" data-strip="end">Terminar</button></div>`;
 }
 function renderDock(last, open, now, sleeps) {
   const warn = napWarn(open, now, sleeps);
-  const want = ftGet() ? 'feed' : open !== null ? 'sleep' : null;
+  const want = ftGet() ? 'feed' : open !== null ? 'sleep' : ninarOpen() ? 'ninar' : null;
   if (stripBusy) return;
   if (want !== stripK && stripK && stripReady && !reduceMotion() && !$('dock').hidden) { closeStrip(); return; }
   const opening = want && want !== stripK && stripReady && !reduceMotion() && !$('dock').hidden;
   stripK = want; stripReady = true;
-  renderGrid(last, open, now, want);
+  renderGrid(last, open, now, want === 'ninar' ? null : want);
   // A faixa do sono que já está na tela só troca o tempo: recriá-la reiniciava os zz no meio do ciclo.
   const keep = want === 'sleep' && $('strip').querySelector(warn ? '.ext.k-sleep.nn' : '.ext.k-sleep:not(.nn)');
   if (keep) $('stripT').textContent = dur(now - open);
+  else if (want === 'ninar' && $('strip').querySelector('.ext.nin')) $('stripT').textContent = dur(now - ninarOpen().t);
   else $('strip').innerHTML = want ? stripHtml(want, open, now, warn) : '';
   $('din').classList.toggle('on', !!want);
   // Com a tela de registro aberta (ou fechando), a faixa espera escondida: a tela encolhe até ela.
@@ -1870,7 +1934,7 @@ function enterFresh() {
 }
 
 // O nome de cada botão no "Anotar…" e no título dos últimos 3 dias.
-const ADD = { feed: 'mamada', sleep: 'sono', diaper: 'fralda', med: 'remédio', symptom: 'sintoma', pump: 'ordenha', care: 'tarefa' };
+const ADD = { ninar: 'ninar', feed: 'mamada', sleep: 'sono', diaper: 'fralda', med: 'remédio', symptom: 'sintoma', pump: 'ordenha', care: 'tarefa' };
 
 /* ---------- gravar registros ---------- */
 // As colunas do sintoma só vão no sintoma, e as do tamanho do cocô só quando há tamanho ou alerta:
@@ -1885,6 +1949,7 @@ function fields(ev) {
   if ('poo_size' in ev) Object.assign(f, { poo_size: ev.poo_size ?? null, poo_alert: ev.poo_alert ?? null });
   if (CARE[ev.kind]) f.duration_min = ev.duration_min ?? null;
   if ('lap_min' in ev) f.lap_min = ev.lap_min ?? null;
+  if (ev.kind === 'ninar') f.duration_min = ev.duration_min ?? null;
   if (ev.kind === 'burp') f.burp = ev.burp;
   if (ev.kind === 'ointment') { f.ointments = ev.ointments; f.diaper_id = ev.diaper_id ?? null; }
   // Quem fez e o "pegou no sono sozinha" também só vão quando há o que mandar (ou apagar): sem o 022.
@@ -1893,11 +1958,13 @@ function fields(ev) {
   return f;
 }
 async function addEntry(ev) {
+  const lull = ev.kind === 'sleep' ? ninarOpen() : null;
   const { data, error } = await sb.from('entries')
     .insert({ family_id: st.family.id, baby_id: st.baby.id, ...fields(ev) }).select().single();
   // 23505: a dose já foi marcada (duas pessoas marcaram juntas). Recarrega para mostrar quem marcou.
   if (error?.code === '23505') { toast('Alguém já marcou esta dose.'); await loadEntries(); refresh(); return null; }
   if (error) { toast('Não foi possível salvar. Confira a conexão.'); return null; }
+  if (lull && lull.t <= ev.t) await ninarClose(lull, ev.t);
   st.entries.set(data.id, withT(data)); st.freshId = data.id; render(); remLater();
   // Quem viu o pedido do sono (item 116) não vê o de avaliação no mesmo registro.
   sonoAsk(st.entries.get(data.id)).catch(() => false).then(shown => { if (!shown) askReview(data); });
@@ -2082,7 +2149,7 @@ async function deleteEntry(id) {
 
 /* ---------- painel de registro ---------- */
 let S = null;   // estado do painel aberto (null = fechado)
-const TITLE = { feed:'Mamada', pump:'Ordenha', sleep:'Sono', wake:'Sono', diaper:'Fralda', vomit:'Vômito', other:'Outros', med:'Remédio',
+const TITLE = { ninar:'Ninar', feed:'Mamada', pump:'Ordenha', sleep:'Sono', wake:'Sono', diaper:'Fralda', vomit:'Vômito', other:'Outros', med:'Remédio',
                 symptom:'Sintomas', care:'Tarefa avulsa' };
 // As opções do botão Sintomas, na ordem da tela. Vômito grava o registro de vômito de sempre.
 const SYMPTOM_OPTS = [['febre', 'Febre'], ['colica', 'Cólica'], ['choro', 'Choro inconsolável'], ['vomito', 'Vômito'],
@@ -2386,7 +2453,7 @@ function openEntry(k, edit, avulsa) {
   S.other = startOfDay(t) < addDays(startOfDay(Date.now()), -1);
   // Sono, Fralda e Ordenha (novos e edição) e Mamada nova abrem a tela curta.
   S.seg = !edit && S.sk === 'wake';
-  S.compact = S.k === 'sleep' || S.k === 'diaper' || S.k === 'pump' || (!edit && S.k === 'feed') || !!(edit && S.k === 'feed' && (edit.src === 'breast' || edit.src === 'bottle')); S.openO = false; S.openT = false; S.t0 = S.time;
+  S.compact = S.k === 'ninar' || S.k === 'sleep' || S.k === 'diaper' || S.k === 'pump' || (!edit && S.k === 'feed') || !!(edit && S.k === 'feed' && (edit.src === 'breast' || edit.src === 'bottle')); S.openO = false; S.openT = false; S.t0 = S.time;
   drawEntry();
 }
 // Cor do ajuste de horário para cada tipo de registro.
@@ -2475,7 +2542,9 @@ function drawSleepCompact() {
   h += timeRow('sleep');
   // "Dormiu agora" salva com a hora de agora; mexeu em algo, o botão vira "Salvar".
   const changed = S.openO || S.time !== S.t0 || S.base !== startOfDay(Date.now());
-  h += sfoot('sleep', changed ? 'Salvar' : S.sk === 'sleep' ? 'Dormiu agora' : 'Acordou agora');
+  let foot = sfoot('sleep', changed ? 'Salvar' : S.sk === 'sleep' ? 'Dormiu agora' : 'Acordou agora');
+  if (S.sk === 'sleep' && ninarOn() && !ninarOpen() && !S.seg) foot = foot.replace('<button class="save', `<button class="save sgo nstart" data-act="ninar"><span class="sgi">${ICON.ninar}<span>Começar a ninar</span></span></button><button class="save`);
+  h += foot;
   openPanel(h);
 }
 // Edição do Sono (item 88): a grade da edição da Mamada. Dormiu | Acordou; minutos no colo; horário grande e
@@ -2631,8 +2700,23 @@ function ointNudge() {
 // A pomada marcada numa troca de fralda.
 const diaperOint = id => { for (const e of st.entries.values()) if (e.kind === 'ointment' && e.diaper_id === id) return e; return null; };
 
+function drawNinarNew() {
+  const changed = S.time !== S.t0 || S.base !== startOfDay(Date.now());
+  openPanel(head('Ninar') + timeRow('ninar') + sfoot('ninar', changed ? 'Salvar' : 'Ninar agora'));
+}
+// Edição do Ninar: a grade da edição do Sono. Minutos (só na ninada encerrada) e o horário em que começou.
+function drawNinarEdit() {
+  S.sfix = true;
+  const tc = timeCells(' tbig span2', 'ninar');
+  let h = editHead() + '<div class="sbody">';
+  if (S.edit.duration_min != null) h += '<div class="g2 k-ninar" style="background:none"><div class="lbl span2">Duração</div><div class="cell mlcell span2 nmin"><div class="step"><button data-act="lapstep" data-val="-1" aria-label="Menos 1 minuto">−</button>'
+    + `<input id="durIn" inputmode="numeric" value="${esc(S.dmin)}" aria-label="Minutos ninando"><em>min</em><button data-act="lapstep" data-val="1" aria-label="Mais 1 minuto">+</button></div></div></div>`;
+  h += `<div class="g2">${tc.cell}</div></div>` + sfoot('ninar', 'Salvar') + tc.rest;
+  openPanel(h);
+}
 function drawEntry() {
   const k = S.k, c = 'k-' + k;
+  if (k === 'ninar') return S.edit ? drawNinarEdit() : drawNinarNew();
   if (S.compact && k === 'sleep') return S.edit ? drawSleepEditCompact() : drawSleepCompact();
   if (S.compact && S.edit && k === 'feed') return drawFeedEditCompact();
   if (S.compact && k === 'feed' && !S.manual && !ftGet()) return drawFeedCompact();
@@ -2739,6 +2823,16 @@ function daySeg() {
 }
 async function saveEntry(btn) {
   const k = S.k;
+  if (k === 'ninar') {
+    if (!S.edit) return ninarStart(btn);
+    const min = +S.dmin;
+    if (S.edit.duration_min != null && !(min >= 1 && min <= 600)) { S.err = 'O tempo vai de 1 a 600 minutos.'; return drawEntry(); }
+    busy(btn, true);
+    const conf = confirmSave(btn, CHECK), t = computeT();
+    if (await updateEntry(S.edit.id, { kind: 'ninar', t, note: S.edit.note, duration_min: S.edit.duration_min != null ? min : null })) { await conf?.done; closeSheet(); toast(savedText({ kind: 'ninar', t })); }
+    else { conf?.cancel(); busy(btn, false); }
+    return;
+  }
   if (k === 'diaper' && !S.pee && !S.poo) { S.err = 'Marque xixi, cocô ou os dois.'; return drawEntry(); }
   if (k === 'other' && !S.note.trim()) { S.err = 'Escreva o que aconteceu.'; return drawEntry(); }
   if (k === 'feed' && !S.src) { S.err = 'Escolha peito ou mamadeira.'; return drawEntry(); }
@@ -2834,7 +2928,7 @@ async function setDiaperOint(did, ev, names) {
 /* ---------- últimos 3 dias de um botão ---------- */
 // Tocar no botão (fora do +) mostra hoje, ontem e anteontem daquele registro, do mais novo para o
 // mais antigo, com a hora, o detalhe e quem anotou. Tocar numa linha abre para editar.
-const HIST = { feed: ['Mamadas', ['feed']], sleep: ['Sono', ['sleep', 'wake']], diaper: ['Fraldas', ['diaper']], med: ['Remédios', ['med']],
+const HIST = { ninar: ['Ninar', ['ninar']], feed: ['Mamadas', ['feed']], sleep: ['Sono', ['sleep', 'wake']], diaper: ['Fraldas', ['diaper']], med: ['Remédios', ['med']],
                symptom: ['Sintomas', ['symptom', 'vomit']], pump: ['Ordenhas', ['pump']], care: ['Tarefas', Object.keys(CARE)] };
 function histSheet(k) {
   if (!st.baby) return babySheet(null);
@@ -4405,7 +4499,9 @@ function sonoSnapshot() {
   if (!st.family || !b || st.entriesFor !== b.id) return null;
   const evs = sortedEntries(), open = liveOpen(sleepIntervals(evs).open, Date.now());
   const e = open === null ? null : evs.find(x => x.kind === 'sleep' && x.t === open);
+  const n = openLull(evs, Date.now());
   return { on: sonoOn() && allOn(), baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
+    lull: n ? { id: n.id, start: n.t } : null, knows: id => st.entries.has(id),
     gone: s => !st.families.some(f => f.id === s.family) || (s.family === st.family.id && !st.babies.some(x => x.id === s.baby)),
     reload: async id => { if (st.baby?.id === id) { await loadEntries(); render(); } } };
 }
@@ -4526,6 +4622,7 @@ function drawProfilePane() {
   let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
   h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
   if (medNotif) h += notifBlock();
+  h += ninarRow();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
       ? `<div class="li"><span>${esc(x.name)} <small>Aberta agora</small></span></div>`
@@ -4727,6 +4824,8 @@ async function paneAction(a, v, btn) {
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
   if (a === 'theme') return setTheme(v);
+  if (a === 'ninarTip') { ninarTip = !ninarTip; return drawProfilePane(); }
+  if (a === 'ninarSw') { lsSet(NINAR_KEY, ninarOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
   if (a === 'newFam') return onbStart('profile');
   if (a === 'shareApp') return navigator.share({ title: 'Soneca', text: REFER_TEXT, url: LINK_BASE + '/' }).catch(() => {});
@@ -4828,6 +4927,7 @@ $('sheetIn').addEventListener('click', async e => {
     return askConfirm('Apagar este registro?', label(e, sortedEntries(), st.baby.sex) + ', ' + askWhen(e.t) + '. Não dá para desfazer.', 'Apagar',
       async () => { if (await deleteEntry(e.id)) { closeSheet(); toast('Registro apagado'); } });
   }
+  else if (a === 'ninar') return ninarStart(b);
   else if (a === 'save') return saveEntry(b);
   else if (a === 'openO') S.openO = !S.openO;
   else if (a === 'openT') { S.openT = true; S.tsnap = { time: S.time, base: S.base, dateSet: S.dateSet }; S.dm = 'h'; }
@@ -4871,6 +4971,7 @@ $('grid').addEventListener('click', e => {
 });
 $('popIn').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b || held) return;
+  if (b.dataset.k === 'ninar' && !ninarOpen() && liveOpen(sleepIntervals(sortedEntries()).open, Date.now()) !== null) return ninarFromSleep(b);
   // Os de Outros crescem do próprio botão e voltam para o Outros.
   const from = fromBtn(b, 'more');
   closePop(); sheetFrom = from; openEntry(b.dataset.k); sheetFrom = null;
@@ -4882,6 +4983,7 @@ $('strip').addEventListener('click', async e => {
   const a = e.target.closest('[data-strip]')?.dataset.strip; if (!a) return;
   if (a === 'end') return ftFinish();
   if (a === 'open') return openEntry('feed');
+  if (a === 'slept' || a === 'stop') return ninarEnd(e.target.closest('[data-strip]'), a === 'slept');
   if (a === 'wake') {
     const row = await addEntry({ kind: 'wake', t: Date.now() });
     if (row) toast('Acordou às ' + hm(Date.parse(row.at)) + cheer({ kind: 'wake' }), () => deleteEntry(row.id));
