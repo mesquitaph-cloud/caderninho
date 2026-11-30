@@ -1649,8 +1649,6 @@ svg .m-lull{fill:var(--ninar)}
 .g2.twhen{gap:0;border-radius:20px;background:var(--surface2);padding:0}
 .g2.twhen>.cell,.g2.twhen .rtime .cell{background:none;border-radius:0;box-shadow:none}
 .g2.twhen>.rtime,.g2.twhen>.mlcell,.g2.twhen>.qk{border-top:1px solid var(--line)}
-.g2.twhen .cell.tbig{min-height:88px}
-.g2.twhen .cell.tbig .v{font-size:40px;line-height:48px}
 .g2.twhen .cell.tbig .pen{background:var(--care);color:var(--care-ink)}
 .g2.twhen>.cell.qk{color:var(--link)}
 .g2.tnight .cell.rsw{justify-content:flex-start;gap:12px;min-height:72px;background:var(--sleep-soft);box-shadow:inset 0 0 0 1px var(--line)}
