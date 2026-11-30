@@ -111,14 +111,12 @@ ok(!winNotice(N - 150 * MIN, { ref, nap, mid: 100 * MIN }, ana, rule0), '3 meses
 // 9. Botão i da faixa (item 74, texto B aprovado em 16/11): os números do quadro Hoje vêm do babyWin.
 ok(w7.n === 10, `quadro Hoje: 10 janelas nos 5 dias (${w7.n})`);
 const iOwn = infoHtml(w7, { name: 'Bia', sex: 'F' }, 2), iAge = infoHtml(wAge, { name: 'Leo', sex: null }, 1);
-ok(INFO_TITLE === 'Como funciona a janela de sono', 'título da folha');
-ok(iOwn.includes('<b>55 min a 1h40 acordada</b>') && iOwn.includes('A partir de 10 vezes em que a Bia ficou acordada antes de uma soneca, nos últimos 7 dias.'), 'janela própria: quadro Hoje');
-ok(iOwn.includes('Como a conta é feita') && !iOwn.includes('Cleveland') && !iOwn.includes('Nos primeiros dias'), 'janela própria: com a lista, sem a fonte');
-ok(iAge.includes('<b>1h a 2h acordado/a</b>') && iAge.includes('Referência para 1 mês. Faltam 2 dias de sonecas anotadas para a janela vir dos registros do/a Leo.'), 'pela idade: quadro Hoje, sem sexo anotado com barra');
-ok(iAge.includes('registros do/a próprio/a Leo.') && iAge.includes('Cleveland Clinic') && !iAge.includes('Como a conta'), 'pela idade: sem a lista, com a fonte');
-ok(infoHtml({ ...wAge, valid: 4 }, { name: 'Leo', sex: 'M' }, 2).includes('Referência para 2 meses. Falta 1 dia de sonecas anotadas para a janela vir dos registros do Leo.'), 'pela idade: Falta 1 dia, no singular');
-ok(infoHtml(w7, { name: '<b>', sex: 'M' }, 2).includes('o &lt;b&gt; costuma ficar acordado'), 'nome escapado');
-
+ok(INFO_TITLE === 'Janela de sono', 'título da folha');
+const texto = h => h.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+ok(texto(iOwn) === '|Quanto tempo a Bia costuma ficar acordada entre um sono e outro, durante o dia.|Hoje: 55 min a 1h40 acordada|Vem das sonecas da Bia nos últimos 7 dias e muda conforme ela cresce.|É uma estimativa. Os sinais de sono da Bia valem mais que o relógio.|', 'janela própria: a folha inteira');
+ok(texto(iAge) === '|Quanto tempo Leo costuma ficar acordado/a entre um sono e outro, durante o dia.|Hoje: 1h a 2h acordado/a|Referência para 1 mês (Cleveland Clinic). Faltam 2 dias de sonecas anotadas para vir dos registros do/a Leo.|É uma estimativa. Os sinais de sono do/a Leo valem mais que o relógio.|', 'pela idade, sem sexo anotado: forma com barra');
+ok(infoHtml({ ...wAge, valid: 4 }, { name: 'Leo', sex: 'M' }, 2).includes('Referência para 2 meses (Cleveland Clinic). Falta 1 dia de sonecas anotadas para vir dos registros do Leo.'), 'pela idade: Falta 1 dia, no singular');
+ok(infoHtml(w7, { name: 'Leo', sex: 'M' }, 2).includes('conforme ele cresce.') && infoHtml(w7, { name: 'Leo', sex: null }, 2).includes('conforme ele/a cresce.'), 'janela própria: ele e ele/a');
 // 10. Item 95 (25/11): o "perto da noite" usa a hora de agora. Noite às 19h, acordou 15h40, janela 1h15 a 2h45, soneca 40 min.
 const r95 = [75 * MIN, 165 * MIN], N19 = T + 19 * HOUR, A95 = T + 15 * HOUR + 40 * MIN, em = (hh, mm) => T + hh * HOUR + mm * MIN;
 const nn = now => nearNight(A95, r95, N19, 40 * MIN, 120 * MIN, now);

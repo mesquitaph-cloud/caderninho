@@ -294,34 +294,19 @@ export function whenHtml(baby) {
     + '<p>O Soneca revê a janela uma vez por semana, com as sonecas anotadas nos últimos 7 dias.</p>';
 }
 
-/* ---------- o botão i da faixa (item 74, texto B aprovado palavra por palavra em 16/11) ---------- */
-// Prévia: https://claude.ai/artifact/CwMbW5wBXU16qahyEjvv8G. A folha que explica as regras da janela.
-// bw: o weekWin; baby: { name, sex }; months: a idade em meses (monthsOld). Devolve o HTML do meio da folha
-// (o título e o "Entendi" ficam com o app.js). Na janela do próprio bebê, o quadro Hoje e "Como a conta é
-// feita"; ainda pela idade, o quadro com a referência e a fonte.
-export const INFO_TITLE = 'Como funciona a janela de sono';
+/* ---------- o botão i da faixa (item 74; texto curto, item 101, aprovado palavra por palavra em 30/11) ---------- */
+// Prévia: https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v (seção "i curto"). bw: o weekWin; baby:
+// { name, sex }; months: a idade em meses (monthsOld). Devolve o HTML do meio da folha; o título, o
+// interruptor e o "Entendi" ficam com o app.js.
+export const INFO_TITLE = 'Janela de sono';
 export function infoHtml(bw, baby, months) {
   const f = forms(baby.sex), nm = esc(baby.name), a = f.art.toLowerCase() + nm, da = f.da + ' ' + nm;
-  const faixa = fmtDur(bw.ref[0]) + ' a ' + fmtDur(bw.ref[1]) + ' ' + f.ac;
-  let h = `<p>A janela de sono é o tempo que ${a} costuma ficar ${f.ac} entre um sono e outro, durante o dia.</p>`;
-  if (bw.own) {
-    h += `<div class="wtoday"><span class="wsub">Hoje</span><b>${faixa}</b><span class="wsm">A partir de ${bw.n} vezes em que ${a} ficou ${f.ac} antes de uma soneca, nos últimos ${bw.days} dias.</span></div>`
-      + '<span class="wsub">Como a conta é feita</span><ul class="wlist">'
-      + `<li>Só conta o tempo ${f.ac} antes de uma soneca de dia. O tempo antes do sono da noite fica de fora.</li>`
-      + `<li>Se ${a} acorda e volta a dormir em menos de 15 min, conta como o mesmo sono.</li>`
-      + `<li>A janela fica em volta do tempo mais comum ${da}, com 45 min a 1h30 de largura, e nunca começa antes de 30 min ${f.ac}.</li>`
-      + `<li>A janela é revista uma vez por semana, com os últimos 7 dias (ou 14, quando faltam registros). Por isso ela acompanha ${a} crescendo.</li></ul>`;
-  } else {
-    const n = Math.max(1, NEED_DAYS - bw.valid), idade = months === 1 ? '1 mês' : months + ' meses';
-    h += `<div class="wtoday"><span class="wsub">Hoje</span><b>${faixa}</b><span class="wsm">Referência para ${idade}. `
-      + (n === 1 ? 'Falta 1 dia' : 'Faltam ' + n + ' dias') + ` de sonecas anotadas para a janela vir dos registros ${da}.</span></div>`
-      + `<p>Nos primeiros dias, ela vem de uma referência para a idade. Com 5 dias de sonecas anotadas, passa a vir dos registros ${f.da} ${f.propria} ${nm}.</p>`;
-  }
-  h += `<p>Se o aviso no celular estiver ligado, ele chega 5 min antes da janela, só durante o dia ${da}.</p>`
-    + '<p>Perto da noite, quando uma soneca pode atrapalhar o sono da noite, o Soneca diz isso no lugar da janela.</p>'
-    + `<p class="wrem">A janela é uma estimativa. Os sinais de sono ${da} valem mais que o relógio.</p>`;
-  if (!bw.own) h += '<p class="dim">Referência: Cleveland Clinic. Em bebês prematuros, vale a idade corrigida.</p>';
-  return h + '<p class="dim">Para desligar a janela: Família &gt; Sono.</p>';
+  const n = Math.max(1, NEED_DAYS - bw.valid), idade = months === 1 ? '1 mês' : months + ' meses';
+  const nota = bw.own ? `Vem das sonecas ${da} nos últimos 7 dias e muda conforme ${f.dela.slice(1)} cresce.`
+    : `Referência para ${idade} (Cleveland Clinic). ` + (n === 1 ? 'Falta 1 dia' : 'Faltam ' + n + ' dias') + ` de sonecas anotadas para vir dos registros ${da}.`;
+  return `<p>Quanto tempo ${a} costuma ficar ${f.ac} entre um sono e outro, durante o dia.</p>`
+    + `<div class="wtoday"><b>Hoje: ${fmtDur(bw.ref[0])} a ${fmtDur(bw.ref[1])} ${f.ac}</b><span class="wsm">${nota}</span></div>`
+    + `<p>É uma estimativa. Os sinais de sono ${da} valem mais que o relógio.</p>`;
 }
 
 // Um "Acordou" de mais de 12 horas atrás não vira contador: faltou anotar um sono.

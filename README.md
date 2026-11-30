@@ -718,7 +718,15 @@ mesmos, porque o texto cita os itens pelo número.
   e de onde ela vem (n janelas nos últimos 7 ou 14 dias; ou a referência da idade e quantos dias faltam),
   **Como a conta é feita** (só na janela do bebê), o aviso 5 min antes, a frase perto da noite, o lembrete
   "A janela é uma estimativa…", a fonte (só pela idade) e "Para desligar a janela: Família > Sono.".
-  Textos em `janela.js` (`infoHtml`); testes em `testes/janela.mjs`. Sem mudança no banco.
+  Textos em `janela.js` (`infoHtml`); testes em `testes/janela.mjs`. Sem mudança no banco. O texto desta
+  folha foi trocado em 30/11 (item 101, logo abaixo).
+- **101 · i curto na janela de sono** (Patrick, 30/11: a folha era longa demais; texto aprovado palavra por
+  palavra e v01 aprovada em 30/11, seção "i curto" de https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v).
+  A folha passa a se chamar "Janela de sono": o que é, o destaque **Hoje** com de onde a faixa vem, a frase
+  da estimativa, o interruptor **Mostrar a janela de sono** e "Entendi". O interruptor é o mesmo ajuste de
+  Família > Sono (`family_settings.sleep_track`, vale para a família toda); desligado, o i some junto com a
+  faixa e religar é por lá. O texto fala sempre em "7 dias", mesmo quando a conta usa 14 por falta de
+  registros. Só o i da janela; os outros "i" não mudaram. Sem mudança no banco. **Falta publicar.**
 - **75 · Bebê e família numa aba só, Perfil como configurações** (Patrick, 17/11; desenho aprovado na
   prévia https://claude.ai/artifact/Kd41UYQRrJE8JZbpvJGMZS e, para o onboarding, https://claude.ai/artifact/5XXuXWC9ai2hQVBngtLNvf;
   entra na 1.0.4, primeiro no TestFlight, com nova compilação). Barra de 5 para 4 abas (Tendências, Diário,

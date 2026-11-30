@@ -1231,7 +1231,7 @@ $('sleepWin').addEventListener('click', e => {
   if (!bw.ref) return;
   S = { mode: 'winInfo' };
   openPanel(`<div class="grab"></div><h3>${INFO_TITLE}</h3><div class="winfo">` + infoHtml(bw, b, monthsOld(b.birth_date, now))
-    + '</div><button class="save" data-act="close">Entendi</button>');
+    + fSwitch('winTrack', st.track !== false, 'Mostrar a janela de sono') + '</div><button class="save" data-act="close">Entendi</button>');
 });
 // O aviso no celular: quem disse Sim no onboarding, e só com "Acompanhar o sono" ligado na família (item 65). Fica no perfil da pessoa
 // (sleep_alert, 024) e, sem o 024, só neste celular.
@@ -4909,6 +4909,12 @@ $('sheetIn').addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || !S) return;
   const a = b.dataset.act, v = b.dataset.val;
   if (a === 'close') return closeSheet();
+  // O interruptor da folha do i: o mesmo ajuste de Família > Sono (vale para a família toda).
+  if (a === 'winTrack') {
+    const on = st.track === false;
+    b.setAttribute('aria-checked', on); b.querySelector('.sw').classList.toggle('on', on);
+    return setTrack(on);
+  }
   if (a === 'saveBaby') return saveBaby(b);
   if (a === 'askDelBaby') return askDelBaby();
   if (a === 'saveName') return saveName(b);
