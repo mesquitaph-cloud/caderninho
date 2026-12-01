@@ -9,6 +9,20 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Cartão do dia só com o gráfico (01/12, item 130, no código, falta publicar)
+
+Não muda o banco. Prévia v01 aprovada em 01/12 com um ajuste (quadro "Jornada - Diário":
+https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
+
+- Na aba Dia, o cartão fica só com o gráfico: saem o título, o texto e a legenda com as contagens.
+- **Um toque no gráfico abre um popup só com a legenda** (cor e nome). Sai o zoom por toque duplo neste
+  gráfico, e tocar numa marca deixa de abrir o registro (a lista abaixo continua abrindo). O zoom do painel
+  da semana não muda.
+- **Na faixa do alto, uma linha a mais:** "210 ml hoje" na mamada (só mamadeira; sem ml, não aparece) e
+  "total 9h24" no sono, dormindo ou acordado. São sempre os de hoje, mesmo olhando outro dia. A fralda não
+  mudou. As outras contagens saíram do Dia.
+- Conferir no celular: tocar no gráfico, fechar no Entendi e tocar fora; a faixa presa no alto ao rolar.
+
 ## Cartão do sono na tela de bloqueio (30/11, item 125, no código, falta publicar)
 
 - iPhone: com o relógio correndo, sai a linha de cima, porque a Apple pode cortar o cartão acima de 160 pontos.

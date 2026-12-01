@@ -273,15 +273,17 @@ svg .m-diaper{fill:var(--c-diaper)}
 svg .m-pump{fill:var(--c-pump)}
 svg .dot{stroke:var(--surface);stroke-width:1}
 svg .m-poo{fill:var(--c-poo)}
-/* Como foi o dia: as marcas da semana, maiores; sintomas num losango âmbar; tocar abre o registro */
+/* Gráfico do dia: as marcas da semana, maiores; sintomas num losango âmbar; tocar abre a legenda */
 svg .m-vomit{fill:var(--c-vomit)}
 svg .m-med{fill:var(--c-med)}
 svg .m-care{fill:var(--c-care)}
-svg .mk{cursor:pointer}
 svg .now,svg .gl,svg .base{pointer-events:none}
-.daycard h3{margin:0}
-.lgd.day{justify-content:flex-start;gap:4px 12px;color:var(--ink);font-size:12.5px}
-.lgd.day em{font-style:normal;color:var(--muted);font-weight:500}
+.daycard svg.chart{cursor:pointer}
+.lgd.daykey{display:grid;grid-template-columns:1fr 1fr;gap:16px 8px;color:var(--ink);font-size:15px;font-weight:400;justify-content:stretch}
+.lgd.daykey span{gap:8px}
+.lgd.daykey svg{width:16px;height:16px}
+.cbox.daylgd{padding:24px 16px 16px;gap:24px}
+.cbox.daylgd .save{margin:0}
 svg .vi{fill:#FFFFFF;font:500 10px var(--body);font-variant-numeric:tabular-nums}
 .lgd{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:12px;font-weight:500;color:var(--muted)}
 .lgd span{display:inline-flex;align-items:center;gap:5px}
@@ -1112,7 +1114,11 @@ body.pop-open #grid [data-k="more"]{box-shadow:inset 0 0 0 2px var(--ink)}
 .lc .ic{display:grid;place-items:center;flex:none;background:none}
 .lc .ic svg{width:18px;height:18px}
 .lc .ic.k-feed svg{color:var(--c-feed)}.lc .ic.k-sleep svg{color:var(--c-sleep)}.lc .ic.k-diaper svg{color:var(--c-diaper)}
+.lc{align-items:flex-start}
+.lc .ic{margin-top:7px}
 .lc>span:last-child{display:flex;flex-direction:column;min-width:0}
+.lc small.tot{margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.3}
+.lc small.tot+small.tot{margin-top:0}
 .lc small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lc b{font-weight:500;font-size:14.5px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Puxar para atualizar: a tela desce com o dedo e, no vão que abre, a capivara se desenha pelas bordas;
