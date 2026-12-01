@@ -9,21 +9,29 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
-## Sono que começa perto da noite conta como noite (01/12, item 133, no código, falta publicar)
+## Sono que começa perto da noite: sem a frase (01/12, item 133, no código, falta publicar)
 
-- **Regra:** o sono que começa até 1h antes do começo da noite do bebê já é o sono da noite (`NIGHT_LEAD`,
-  `nightFrom` em `noite.js`). Com ele em andamento, não aparece "Uma soneca longa agora pode atrapalhar a
-  noite." O caso de origem: 30/11, o bebê dormiu para a noite às 19h36 e a frase apareceu.
-- Vale também para as somas: sono de dia (Semana e Mês), "Como foram as noites", Tendências e a conta da janela
-  de sono. O relatório do pediatra não separa soneca de noite e não muda.
-- **Efeito a saber:** um sono curto nessa última hora, que termina antes da noite, passa a ser a hora de dormir;
-  o tempo acordado até o sono seguinte conta como despertar.
+- No sono que começa até 1h antes do começo da noite do bebê, não aparece "Uma soneca longa agora pode
+  atrapalhar a noite." (`asleepNearNight`, `janela.js`). O caso de origem: 30/11, o bebê dormiu para a noite
+  às 19h36 e a frase apareceu.
 - O sono que começou antes dessa hora: a frase some quando a noite começa (já era assim; a tela se atualiza a
-  cada 30 s). Se ele passa do começo da noite, conta inteiro como noite, como antes.
-- Os dias sem horário de noite salvo seguem a regra antiga (6h às 18h). Nos outros, a conta é refeita a partir
-  dos registros, inclusive nos dias passados. Sem SQL.
-- **Textos que ficaram como estavam, a decidir:** o i de Tendências › Sonecas ("entre 6h e 20h") e "Sono de dia
-  … das 6h às 20h" no resumo do mês, com o horário de cada bebê.
+  cada 30 s).
+- **Os registros não mudaram** (Patrick, 01/12): o sono que passa do começo da noite conta inteiro como noite,
+  e o que termina antes dele segue soneca, para um cochilo não virar a hora de dormir. Sem SQL.
+
+## Cartão do dia só com o gráfico (01/12, item 130, no código, falta publicar)
+
+Não muda o banco. Prévia v01 aprovada em 01/12 com um ajuste (quadro "Jornada - Diário":
+https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
+
+- Na aba Dia, o cartão fica só com o gráfico: saem o título, o texto e a legenda com as contagens.
+- **Um toque no gráfico abre um popup só com a legenda** (cor e nome). Sai o zoom por toque duplo neste
+  gráfico, e tocar numa marca deixa de abrir o registro (a lista abaixo continua abrindo). O zoom do painel
+  da semana não muda.
+- **Na faixa do alto, uma linha a mais:** "210 ml hoje" na mamada (só mamadeira; sem ml, não aparece) e
+  "total 9h24" no sono, dormindo ou acordado. São sempre os de hoje, mesmo olhando outro dia. A fralda não
+  mudou. As outras contagens saíram do Dia.
+- Conferir no celular: tocar no gráfico, fechar no Entendi e tocar fora; a faixa presa no alto ao rolar.
 
 ## Cartão do sono na tela de bloqueio (30/11, item 125, no código, falta publicar)
 
@@ -64,6 +72,7 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - Tela de bloqueio: o mesmo plugin "Sono", com `lull: true`. **Swift e Java ainda não foram compilados nem
   testados em aparelho.**
 - Quem não atualizar o app vê a ninada de outra pessoa da família como um registro "Outros", sem ícone.
+- Na edição, mudar o começo mantém o fim e recalcula a Duração; mudar a Duração mantém o começo (item 131).
 - Tela de edição aprovada em 29/11. Falta pôr as cores do Ninar no moodboard, se aprovado.
 - Testes: `node --no-warnings testes/ninar.mjs`; cenário `ninar` no `testes/servidor.mjs`.
 - Prévias: https://claude.ai/artifact/XQCt3vCTei78bhK66Mvh34
@@ -645,8 +654,7 @@ mesmos, porque o texto cita os itens pelo número.
 - **65 · Noite de cada bebê** (antes "Hora de dormir de cada família"; Patrick, 13/11; decidido e com
   textos aprovados em 13/11; no `main` pelo #97 em 13/11; `supabase/025_noite_do_bebe.sql` rodado pelo Patrick
   em 13/11, conferido no banco: os bebês começam com 18h às 6h desde 13/11; falta a próxima compilação): cada bebê tem a sua noite, começo (16h a 23h) e fim (4h a 9h), de hora
-  em hora, padrão 18h às 6h. Do começo em diante, todo sono é da noite, e o que começa até 1h antes também
-  (item 133, 01/12); um sono que começa antes disso e passa do
+  em hora, padrão 18h às 6h. Do começo em diante, todo sono é da noite; um sono que começa antes e passa do
   começo conta inteiro; despertar só depois do primeiro sono da noite; sai a regra do "primeiro sono de mais
   de 3 h". Vale daqui para frente: `babies.night` guarda desde quando vale cada horário, e os dias de antes
   ficam com a regra antiga (recalcular o histórico fica para uma segunda etapa). Muda: Tendências (Sono,

@@ -42,9 +42,7 @@ ok(!babyWin(days([1, 2, 3, 4, 5]), rule0, localDate(addDays(T, -400)), NOW).ref,
 const rule20 = nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 20, end: 6 }] });
 const d = addDays(T, -1);
 const s4 = [[d + 13 * HOUR, d + 14 * HOUR], [d + 15 * HOUR, d + 16 * HOUR], [d + 19 * HOUR, d + 19 * HOUR + 40 * MIN], [d + 20 * HOUR + 15 * MIN, addDays(d, 1) + 6 * HOUR]];
-ok(dayWindows(s4, rule20, d).join() === String(HOUR), 'noite às 20h: o sono das 19h já é da noite (item 133) e a janela que termina nele fica fora');
-const s4b = s4.map(([x, y]) => x === d + 19 * HOUR ? [d + 18 * HOUR + 59 * MIN, y] : [x, y]);
-ok(dayWindows(s4b, rule20, d).length === 2, 'noite às 20h: a soneca das 18h59 conta');
+ok(dayWindows(s4, rule20, d).join() === String(HOUR) + ',' + String(3 * HOUR), 'noite às 20h: a soneca das 19h conta; a janela que termina no sono das 20h15 fica fora');
 ok(dayWindows(s4, rule0, d).join() === String(HOUR), 'noite às 18h (padrão): o sono das 19h é da noite e fica fora');
 
 // 5. Perto da noite. Janela 1h a 1h45, soneca típica 40 min, noite às 18h.
@@ -145,7 +143,7 @@ ok(!dorme(em(17, 15), em(17, 45)) && dorme(em(17, 15), em(17, 46)) && dorme(em(1
 ok(NAP_ASLEEP_TEXT === 'Uma soneca longa agora pode atrapalhar a noite.' && NAP_LATE_TEXT === 'Uma soneca agora pode atrapalhar o sono da noite.', 'textos aprovados do item 95');
 ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(22, 0), em(22, 30)) && !dorme(em(18, 50), em(24, 30)), 'item 95, dormindo: some no começo da noite e não volta');
 
-// Item 133: o sono que começa até 1h antes da noite é o da noite. O caso de 30/11: dormiu 19h36, noite às 20h.
+// Item 133: no sono que começa até 1h antes da noite, sem a frase. O caso de 30/11: dormiu 19h36, noite às 20h.
 {
   const r20 = nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 20, end: 6 }] });
   ok(!asleepNearNight(em(19, 36), r95, r20, em(19, 37)), 'item 133: dormiu 19h36, noite às 20h, sem a frase');

@@ -126,60 +126,53 @@ function routineChart(all, sleeps, lulls, now, show, k, zoom) {
   return s + '</svg>';
 }
 
-// "Como foi o dia": o dia aberto numa linha só, com as mesmas marcas do painel da semana, um pouco
-// maiores. A contagem vai embaixo. Tocar numa marca abre o registro. on: se a família usa o botão.
-export function dayLine({ d0, evs, sleeps, now, on, zoom = null }) {
-  const k = shownKinds(on), [h0, h1] = zSpan(zoom);
+// O gráfico do dia (aba Dia): o dia aberto numa linha só, com as mesmas marcas do painel da semana, um
+// pouco maiores. Só o desenho; um toque abre a legenda (item 130). on: se a família usa o botão.
+export function dayLine({ d0, evs, sleeps, now, on }) {
+  const k = shownKinds(on);
   const d1 = addDays(d0, 1), end = Math.min(d1, now), day = evs.filter(e => e.t >= d0 && e.t < d1);
-  const a0 = at(d0, d1, h0), a1 = at(d0, d1, h1), inZ = t => t >= a0 && t <= a1;
   const K = 1.45, RH = 50, W = 360, LW = 8, CW = W - 2 * LW, TOP = 16, H = TOP + RH + 4, y = TOP, mid = y + RH / 2;
-  const x = t => +(LW + (t - a0) / (a1 - a0) * CW).toFixed(1);
-  const mark = (e, shape) => `<g class="mk" data-id="${esc(e.id)}"><circle class="hit" cx="${x(e.t)}" cy="${mid}" r="12"/>${shape}<title>${esc(hm(e.t) + ' · ' + [label(e, evs), detail(e)].filter(Boolean).join(' · '))}</title></g>`;
-  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="Como foi o dia, de ${h0}h a ${h1}h" data-zchart data-w="${W}" data-lw="${LW}" data-cw="${CW}">`;
-  s += ticks(zoom, h => x(at(d0, d1, h)), TOP, H, TOP - 6);
+  const x = t => +(LW + (t - d0) / (d1 - d0) * CW).toFixed(1);
+  const mark = (e, shape) => `<g>${shape}<title>${esc(hm(e.t) + ' · ' + [label(e, evs), detail(e)].filter(Boolean).join(' · '))}</title></g>`;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="button" aria-label="Gráfico do dia, de 0h a 24h. Tocar mostra a legenda" tabindex="0">`;
+  s += ticks(null, h => x(at(d0, d1, h)), TOP, H, TOP - 6);
   s += `<line class="base" x1="${LW}" x2="${LW + CW}" y1="${mid}" y2="${mid}"/>`;
-  // O sono da contagem é do dia inteiro; o desenho, só do trecho aproximado.
-  let slept = 0;
   for (const [a, z] of sleeps) {
-    const A0 = Math.max(a, d0), Z0 = Math.min(z, end); if (Z0 <= A0) continue;
-    slept += Z0 - A0;
-    const A = Math.max(A0, a0), Z = Math.min(Z0, a1); if (Z <= A) continue;
-    s += `<rect class="m-sleep" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(2, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="3"><title>${esc('Sono das ' + hm(A0) + ' às ' + hm(Z0) + ' · ' + dur(Z0 - A0))}</title></rect>`;
+    const A = Math.max(a, d0), Z = Math.min(z, end); if (Z <= A) continue;
+    s += `<rect class="m-sleep" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(2, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="3"><title>${esc('Sono das ' + hm(A) + ' às ' + hm(Z) + ' · ' + dur(Z - A))}</title></rect>`;
   }
-  // O Ninar: como o sono, a contagem é do dia inteiro e o desenho, do trecho aproximado.
-  let lulled = 0;
+  // O Ninar, no mesmo lugar do sono.
   for (const l of lullsOf(evs, now)) {
-    const A0 = Math.max(l.start, d0), Z0 = Math.min(l.end, end); if (Z0 <= A0) continue;
-    lulled += Z0 - A0;
-    const A = Math.max(A0, a0), Z = Math.min(Z0, a1); if (Z <= A) continue;
-    s += `<rect class="m-lull" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(3, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="1.5"><title>${esc('Ninar das ' + hm(A0) + ' às ' + hm(Z0))}</title></rect>`;
+    const A = Math.max(l.start, d0), Z = Math.min(l.end, end); if (Z <= A) continue;
+    s += `<rect class="m-lull" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(3, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="1.5"><title>${esc('Ninar das ' + hm(A) + ' às ' + hm(Z))}</title></rect>`;
   }
   const dy = (y + RH - 4.3 * K).toFixed(1), top = y + 3.8 * K;
   for (const e of day) {
-    if (!inZ(e.t)) continue;
     const cx = x(e.t);
     if (e.kind === 'feed') s += mark(e, `<circle class="m-feed" cx="${cx}" cy="${mid}" r="${(3.6 * K).toFixed(1)}"/>`);
     if (e.kind === 'diaper') s += mark(e, `<circle class="m-diaper dot" cx="${cx}" cy="${dy}" r="${(4 * K).toFixed(1)}"/>` + (e.poo ? `<circle class="m-poo dot" cx="${cx}" cy="${dy}" r="${(2.4 * K).toFixed(1)}"/>` : ''));
     const t = topKind(e, k);
     if (t) s += mark(e, TOP_MARK[t](cx, top, 2.6 * K));
   }
-  if (d0 === startOfDay(now) && inZ(now)) s += `<line class="now" x1="${x(now)}" x2="${x(now)}" y1="${TOP - 2}" y2="${H - 2}"/>`;
+  if (d0 === startOfDay(now)) s += `<line class="now" x1="${x(now)}" x2="${x(now)}" y1="${TOP - 2}" y2="${H - 2}"/>`;
   s += '</svg>';
-  const n = f => day.filter(f).length, pump = day.filter(e => e.kind === 'pump');
-  // Volume: só das mamadeiras (mamada no peito não tem ml).
-  const ml = day.reduce((a, e) => a + (e.kind === 'feed' && e.ml || 0), 0);
+  return `<div class="svgbox">${s}</div>`;
+}
+// A legenda do gráfico do dia, só cor e nome (item 130): vai no popup.
+export function dayLegend({ d0, evs, now, on }) {
+  const k = shownKinds(on);
   const items = [
-    [KEY.sleep(), 'Sono', dur(slept)],
-    [KEY.feed(), 'Mamadas', n(e => e.kind === 'feed') + (ml ? ' · ' + ml + ' ml' : '')],
-    [KEY.diaper(), 'Xixi', n(e => e.kind === 'diaper' && e.pee)],
-    [key('<circle class="m-diaper" cx="6" cy="6" r="5"/><circle class="m-poo" cx="6" cy="6" r="3"/>'), 'Cocô', n(e => e.kind === 'diaper' && e.poo)],
+    [KEY.sleep(), 'Sono'],
+    [KEY.feed(), 'Mamada'],
+    [KEY.diaper(), 'Xixi'],
+    [key('<circle class="m-diaper" cx="6" cy="6" r="5"/><circle class="m-poo" cx="6" cy="6" r="3"/>'), 'Cocô'],
   ];
-  if (lulled) items.splice(1, 0, [lullKey(), 'Ninar', dur(lulled)]);
-  if (k.pump) items.push([KEY.pump(), 'Ordenha', pump.reduce((a, e) => a + e.ml, 0) + ' ml']);
-  if (k.symptom) items.push([KEY.symptom(), 'Sintomas', n(e => topKind(e, k) === 'symptom')]);
-  if (k.med) items.push([KEY.med(), 'Remédio', n(e => topKind(e, k) === 'med')]);
-  if (k.care) items.push([KEY.care(), 'Tarefas', n(e => topKind(e, k) === 'care')]);
-  return `<div class="svgbox">${s}</div><div class="lgd day">${items.map(([i, t, v]) => `<span>${i}<em>${t}</em> ${esc(String(v))}</span>`).join('')}</div>`;
+  if (lullsOf(evs, now).some(l => l.end > d0 && l.start < addDays(d0, 1))) items.splice(1, 0, [lullKey(), 'Ninar']);
+  if (k.pump) items.push([KEY.pump(), 'Ordenha']);
+  if (k.symptom) items.push([KEY.symptom(), 'Sintomas']);
+  if (k.med) items.push([KEY.med(), 'Remédio']);
+  if (k.care) items.push([KEY.care(), 'Tarefas']);
+  return `<div class="lgd daykey">${items.map(([i, t]) => `<span>${i}${t}</span>`).join('')}</div>`;
 }
 
 // "Dia a dia": hoje fica mais claro, porque ainda não terminou.
