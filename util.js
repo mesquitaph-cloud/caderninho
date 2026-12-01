@@ -239,7 +239,6 @@ export function detail(e) {
     return 'esquerdo' + (e.left_min ? ' ' + e.left_min + ' min' : '') + ', direito' + (e.right_min ? ' ' + e.right_min + ' min' : '');
   if (e.kind === 'pump' && e.side) return SIDE[e.side];
   if (e.kind === 'med') return e.dose_at ? 'dose das ' + hm(Date.parse(e.dose_at)) + (e.skipped ? ' pulada' : '') : looseDose(e) ? 'dose avulsa' : 'quando precisou';
-  if (e.kind === 'ointment' && e.diaper_id) return 'na troca de fralda';
   return '';
 }
 
