@@ -1,6 +1,6 @@
 // Testes do Ninar (item 121): quando uma ninada conta, e o que vai para a tela de bloqueio. Sem navegador nem
 // banco: `node --no-warnings testes/ninar.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { lullOf, lullsOf, openLull, lullMinutes, label, sleepIntervals, LONG_LULL, MIN, HOUR } from '../util.js';
+import { lullOf, lullsOf, openLull, lullMinutes, lullShift, label, sleepIntervals, LONG_LULL, MIN, HOUR } from '../util.js';
 import { sleepLock } from '../sono-bloqueio.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
 
@@ -21,6 +21,11 @@ ok(label(a, [a]) === 'Ninar · 15 min', 'linha do Diário');
 ok(lullsOf([a, n(T - 9 * HOUR)], T + HOUR).length === 1, 'a esquecida não entra na lista');
 ok(lullMinutes(T, T + 10) === 1 && lullMinutes(T, T + 20 * HOUR) === 600 && lullMinutes(T, T + 12 * MIN) === 12, 'duração de 1 a 600 min');
 ok(sleepIntervals([n(T, 15), s(T + 15 * MIN), { kind: 'wake', t: T + HOUR }]).out[0][0] === T + 15 * MIN, 'o tempo ninando fica fora do sono');
+
+// Item 131: ninou das 9h20 às 9h30; o começo muda para 9h10 e o fim continua 9h30.
+const fim = T + 10 * MIN;
+ok(lullShift(fim, T - 10 * MIN) === '20' && lullShift(fim, T + 4 * MIN) === '6', 'mudar o começo mantém o fim');
+ok(lullShift(fim, fim) === '' && lullShift(fim, T - 11 * HOUR) === '', 'começo depois do fim ou mais de 600 min antes: Duração vazia');
 
 // A tela de bloqueio, com o plugin e o banco de mentira.
 let state = null, rpcs = [], snap;

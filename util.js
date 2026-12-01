@@ -174,6 +174,9 @@ export function openLull(evs, now) {
 }
 // A duração que vai para o banco quando a ninada termina em "end": de 1 a 600 minutos.
 export const lullMinutes = (start, end) => Math.min(600, Math.max(1, Math.round((end - start) / MIN)));
+// Mudar o começo de uma ninada encerrada não mexe no fim, a hora em que dormiu (item 131): devolve os
+// minutos do novo começo até lá, ou '' se sair de 1 a 600 (aí o Salvar avisa).
+export const lullShift = (end, start) => { const m = Math.round((end - start) / MIN); return m >= 1 && m <= 600 ? String(m) : ''; };
 // Sintomas: o que a família marca no botão Sintomas. Vômito também está lá, mas grava o registro
 // de vômito de sempre. "Outro": o que aconteceu vai na observação.
 export const SYMPTOM = { febre: 'Febre', colica: 'Cólica', choro: 'Choro inconsolável', diarreia: 'Diarreia', muco: 'Muco nas fezes',
