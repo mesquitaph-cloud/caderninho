@@ -24,10 +24,18 @@ ok(napsOf(sleeps, rule, D1).some(([x]) => x === H(D1, 8)), 'sono das 8h é sonec
 const o = ns.find(x => x.d === Dm1);
 ok(o.c === null && o.t0 === H(Dm1, 19), 'dia antes da mudança fica na regra antiga');
 // cochilo antes da noite, sem passar do começo; dorme 21h30: sem despertar no meio
-const s2 = [[H(D, 19), H(D, 19, 30)], [H(D, 21, 30), H(D1, 5)]];
+const s2 = [[H(D, 18, 30), H(D, 18, 55)], [H(D, 21, 30), H(D1, 5)]];
 const n2 = nights(D, D1, [], s2, now, rule)[0];
-ok(n2.ns.length === 1 && n2.wakes.length === 0 && n2.t0 === H(D, 21, 30), 'cochilo das 19h é soneca; acordado antes do 1º sono não é despertar');
-ok(napsOf(s2, rule, D).length === 1, 'cochilo das 19h às 19h30 conta como soneca');
+ok(n2.ns.length === 1 && n2.wakes.length === 0 && n2.t0 === H(D, 21, 30), 'cochilo das 18h30 é soneca; acordado antes do 1º sono não é despertar');
+ok(napsOf(s2, rule, D).length === 1, 'cochilo das 18h30 às 18h55 conta como soneca');
+// Item 133: o sono que começa até 1h antes da noite (20h) é o da noite, mesmo terminando antes dela.
+{
+  const antes = [[H(D, 18, 59), H(D, 19, 30)], [H(D, 21), H(D1, 5)]], dentro = [[H(D, 19), H(D, 19, 30)], [H(D, 21), H(D1, 5)]];
+  ok(napsOf(antes, rule, D).length === 1 && napsOf(dentro, rule, D).length === 0, 'item 133: 18h59 é soneca; 19h já é noite');
+  const x = nights(D, D1, [], dentro, now, rule)[0];
+  ok(x.t0 === H(D, 19) && x.ns.length === 2 && x.wakes.length === 1, 'item 133: vira a hora de dormir, e acordar depois conta como despertar');
+  ok(napsOf([[H(D, 17, 30), H(D, 18, 30)]], nightRule({}), D).length === 1, 'item 133: sem horário salvo, a regra antiga não muda (17h30 é soneca)');
+}
 // sem regra das 3h: noite só de sonos curtos tem hora de dormir
 const s3 = [[H(D, 20, 10), H(D, 21)], [H(D, 21, 20), H(D, 22)]];
 ok(nights(D, D1, [], s3, now, rule)[0].hasBed, 'sai a regra das 3h');

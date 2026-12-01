@@ -18,18 +18,20 @@
 //   sonos" da aba Semana): as 3 do mês com mais despertares (empate: a mais recente primeiro), com a hora
 //   de dormir, a última mamada e o último cocô antes dela. Noite sem sono de mais de 3 h: o primeiro sono.
 //   Prévia aprovada em 02/11: https://claude.ai/artifact/W9ZLLSQzxCtDCrJ5JxEzoq
+//   Desde o item 133 (01/12), na regra nova, o sono que começa até 1h antes do começo já é da noite.
 //   Desde o item 65 (13/11), cada bebê tem a sua noite (noite.js). Os dias de antes do primeiro horário
 //   guardado ficam com a regra antiga, acima; os outros usam a nova: a noite vai do começo ao fim escolhidos
 //   pela família, um sono que começa antes e passa do começo conta inteiro, a hora de dormir é o primeiro
 //   sono da noite (sai a regra das 3 h) e despertar é acordar e voltar a dormir depois dele, até o fim.
 import { HOUR, esc, dur, hm, addDays, label, MESES, MESES_L, SYMPTOM } from './util.js';
 import { before, beforeLine } from './week.js';
-import { OLD_RULE, bounds, napsOf, nightText } from './noite.js';
+import { OLD_RULE, bounds, napsOf, nightFrom, nightText } from './noite.js';
 
 const LONG = 6 * HOUR, BED = 3 * HOUR, FEW = 3, MAX_SLEEP = 14 * HOUR;
 
 // Uma noite por dia d. Regra antiga: os sonos que começam em [d 18h, d+1 6h). Regra nova: os que começam
-// em [começo, fim) e o que começa antes do começo (depois do fim da noite de antes) e passa dele.
+// de 1h antes do começo até o fim (item 133) e o que começa antes disso (depois do fim da noite de antes)
+// e passa do começo.
 // Também usada por Tendências (tendencias.js), que precisa dos sonos de cada noite (ns).
 // rule: a regra de cada dia, de nightRule (noite.js); sem ela, a antiga.
 export function nights(a, z, evs, sleeps, now, rule = OLD_RULE) {
@@ -39,7 +41,8 @@ export function nights(a, z, evs, sleeps, now, rule = OLD_RULE) {
   for (let d = a; d < z; d = addDays(d, 1)) {
     const d1 = addDays(d, 1), { c, day0, w0, w1 } = bounds(rule, d);
     if (w1 > now) break;
-    const ns = ivs.filter(([x, y]) => (x >= w0 && x < w1) || (c && x >= day0 && x < w0 && y > w0));
+    const from0 = nightFrom(rule, d);
+    const ns = ivs.filter(([x, y]) => (x >= from0 && x < w1) || (c && x >= day0 && x < from0 && y > w0));
     if (!ns.length) continue;
     const main = c ? ns[0] : ns.find(([x, y]) => y - x > BED), bed = main ? main[0] : null, from = bed ?? d1;
     const longest = Math.max(...ns.map(([x, y]) => y - x));

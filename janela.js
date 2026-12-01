@@ -5,7 +5,7 @@
 // idade em duração (nunca hora no relógio). Sem estado: o app.js passa a hora do "Acordou", o nascimento
 // e menina ou menino. Os textos foram aprovados palavra por palavra pelo Patrick em 13/11.
 import { MIN, HOUR, pad, startOfDay, addDays, esc } from './util.js';
-import { NIGHT_START, NIGHT_END } from './noite.js';
+import { NIGHT_START, NIGHT_END, NIGHT_LEAD } from './noite.js';
 
 // Tempo acordado entre um sono e outro, por idade, da Cleveland Clinic ("Wake Windows by Age",
 // https://health.clevelandclinic.org/wake-windows-by-age, 25/04/2024, conferido em 13/11/2026), em
@@ -84,13 +84,13 @@ export function dayBounds(rule, d) {
   return { day0: d + p.end * HOUR, night: d + c.start * HOUR };
 }
 // As sonecas de dia do dia d, com o sono de antes (sleeps: sonos [início, fim] terminados, em ordem).
-// Soneca: começa depois do fim da noite de antes e termina até o começo da noite (o sono que passa do
-// começo conta inteiro como noite, como no noite.js).
+// Soneca: começa depois do fim da noite de antes, mais de 1h antes do começo da noite (item 133), e termina
+// até esse começo (o sono que passa dele conta inteiro como noite, como no noite.js).
 function napsWithPrev(sleeps, rule, d) {
   const { day0, night } = dayBounds(rule, d), out = [];
   for (let i = 0; i < sleeps.length; i++) {
     const [x, y] = sleeps[i];
-    if (x >= day0 && x < night && y <= night) out.push({ nap: sleeps[i], prev: i ? sleeps[i - 1] : null, day0 });
+    if (x >= day0 && x < night - NIGHT_LEAD && y <= night) out.push({ nap: sleeps[i], prev: i ? sleeps[i - 1] : null, day0 });
   }
   return out;
 }
@@ -211,11 +211,12 @@ export function nearNight(A, ref, N, nap, mid = null, now = A) {
 }
 // Soneca em andamento perto do começo da noite (item 95, texto e gatilho aprovados em 25/11), no pé da faixa
 // "Dormindo há": começou de dia, e falta menos que `de` para a noite, que ainda não chegou (0 < N − now < de).
+// O sono que começou até 1h antes da noite já é o da noite: sem a frase (item 133, 01/12).
 export const NAP_ASLEEP_TEXT = 'Uma soneca longa agora pode atrapalhar a noite.';
 export function asleepNearNight(start, ref, rule, now) {
   if (!ref) return false;
   const { day0, night } = dayBounds(rule, startOfDay(start));
-  return start >= day0 && start < night && now < night && night - now < ref[0];
+  return start >= day0 && start < night - NIGHT_LEAD && now < night && night - now < ref[0];
 }
 // O começo da noite do dia em que o bebê acordou.
 export const nightOf = (rule, wake) => dayBounds(rule, startOfDay(wake)).night;

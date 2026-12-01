@@ -1,8 +1,9 @@
 // A noite de cada bebê (item 65; decidido com o Patrick em 13/11; prévias aprovadas:
 // https://claude.ai/artifact/8qdYxEkgAWJ5LdszNH7bMZ e https://claude.ai/artifact/MLAYnM3BS8u4eMxnp35AyL).
 // A família diz o que é a noite: começo (16h a 23h) e fim (4h a 9h), de hora em hora; bebê novo começa em 19h às 6h.
-//   Do começo da noite em diante, todo sono é sono da noite. Um sono que começa antes e passa do começo
-//   conta inteiro como noite. Os outros, entre o fim de uma noite e o começo da outra, são sonecas.
+//   Do começo da noite em diante, todo sono é sono da noite. O que começa até 1h antes também (item 133,
+//   01/12: o bebê já dormiu para a noite). Um sono que começa antes disso e passa do começo conta inteiro
+//   como noite. Os outros, entre o fim de uma noite e o começo da outra, são sonecas.
 //   Despertar: acordar e voltar a dormir durante a noite, depois do primeiro sono dela.
 //   Sai a regra do "primeiro sono de mais de 3 h": a hora de dormir é o primeiro sono da noite.
 // Vale daqui para frente: babies.night (025) guarda desde quando vale cada horário, e os dias antes do
@@ -15,6 +16,8 @@ import { HOUR, addDays, localDate } from './util.js';
 // NEW_NIGHT_START é o horário que o app grava num bebê novo (item 102, 27/11). Quem já tem horário salvo
 // continua com ele.
 export const NIGHT_START = 18, NEW_NIGHT_START = 19, NIGHT_END = 6;
+// Item 133: o sono que começa até esta antecedência do começo da noite já é o sono da noite.
+export const NIGHT_LEAD = HOUR;
 export const STARTS = [16, 17, 18, 19, 20, 21, 22, 23], ENDS = [4, 5, 6, 7, 8, 9];
 export const ONB_STARTS = [18, 19, 20, 21, 22];   // a pergunta do onboarding (só o começo)
 const okItem = x => x && /^\d{4}-\d{2}-\d{2}$/.test(x.from) && STARTS.includes(x.start) && ENDS.includes(x.end);
@@ -62,12 +65,18 @@ export function bounds(rule, d) {
   return { c, day0: d + (p ? p.end : NIGHT_END) * HOUR, w0: d + (c ? c.start : NIGHT_START) * HOUR,
            w1: addDays(d, 1) + (c ? c.end : NIGHT_END) * HOUR };
 }
+// De quando em diante um sono que começa é da noite do dia d. Regra antiga: 18h. Regra nova: 1h antes
+// do começo da noite do bebê (item 133).
+export function nightFrom(rule, d) {
+  const { c, w0 } = bounds(rule, d);
+  return c ? w0 - NIGHT_LEAD : w0;
+}
 // As sonecas do dia d (sonos [início, fim]). Regra antiga: os que começam entre 6h e 18h, inteiros.
-// Regra nova: os que começam depois do fim da noite de antes e terminam até o começo da noite (o que
-// passa do começo conta inteiro como noite).
+// Regra nova: os que começam depois do fim da noite de antes, mais de 1h antes do começo da noite, e
+// terminam até esse começo (o que passa dele conta inteiro como noite).
 export function napsOf(sleeps, rule, d) {
-  const { c, day0, w0 } = bounds(rule, d);
-  return sleeps.filter(([x, y]) => x >= day0 && x < w0 && (!c || y <= w0));
+  const { c, day0, w0 } = bounds(rule, d), from = nightFrom(rule, d);
+  return sleeps.filter(([x, y]) => x >= day0 && x < from && (!c || y <= w0));
 }
 // O nome do bebê nas frases: "da Marina", "do Theo", "de Alex" (sem menina ou menino anotado) ou "do bebê".
 export function deName(b) {

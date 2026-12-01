@@ -21,7 +21,7 @@
 // vem pronto do app, em `peso`, porque a lista e a folha de anotar moram lá.
 import { HOUR, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals } from './util.js';
 import { nights, nightName } from './noites.js';
-import { OLD_RULE, bounds, napsOf } from './noite.js';
+import { OLD_RULE, bounds, napsOf, nightFrom } from './noite.js';
 
 export const DAY_SPAN = 14, WEEKS = 12;
 const FEW_DAY = 4, FEW_WEEK = 4, GAP = 3 * HOUR, MAX_SLEEP = 14 * HOUR, EMPTY_DAYS = 3;
@@ -80,15 +80,15 @@ export function dayRows(days, evs, now, rule) {
   const nmap = new Map(nights(days[0], addDays(days.at(-1), 1), evs, out, now, rule).map(n => [n.d, n]));
   const marks = evs.filter(e => e.kind === 'sleep' || e.kind === 'wake');
   return days.map(d => {
-    const d1 = addDays(d, 1), { day0, w0, w1 } = bounds(rule, d);
+    const d1 = addDays(d, 1), { day0, w1 } = bounds(rule, d), from0 = nightFrom(rule, d);
     const naps = napsOf(ivs, rule, d);
     const all = withOpen(ivs, open, now), day = clip(all, d), dayNap = clip(napsOf(all, rule, d), d);   // do dia de calendário, o que é soneca e o que é noite
     const n = nmap.get(d) || null, ns = n ? n.ns : [];
     const started = ivs.filter(([x]) => x >= day0 && x < bounds(rule, d1).day0);   // o dia e a noite que começa nele
     // A noite foi anotada do começo ao fim?
     let whole = !!(n && n.hasBed);
-    if (whole && open !== null && open >= w0 && open < w1) whole = false;        // falta o acordou
-    if (whole && out.some(([x, y]) => x >= w0 && x < w1 && y - x > MAX_SLEEP)) whole = false;
+    if (whole && open !== null && open >= from0 && open < w1) whole = false;        // falta o acordou
+    if (whole && out.some(([x, y]) => x >= from0 && x < w1 && y - x > MAX_SLEEP)) whole = false;
     if (whole) {
       let cur = n.t0;
       for (const [x, y] of ns) { if (x < n.t0) continue; if (x - cur > GAP) { whole = false; break; } cur = Math.max(cur, y); }

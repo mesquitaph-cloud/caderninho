@@ -9,6 +9,22 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Sono que começa perto da noite conta como noite (01/12, item 133, no código, falta publicar)
+
+- **Regra:** o sono que começa até 1h antes do começo da noite do bebê já é o sono da noite (`NIGHT_LEAD`,
+  `nightFrom` em `noite.js`). Com ele em andamento, não aparece "Uma soneca longa agora pode atrapalhar a
+  noite." O caso de origem: 30/11, o bebê dormiu para a noite às 19h36 e a frase apareceu.
+- Vale também para as somas: sono de dia (Semana e Mês), "Como foram as noites", Tendências e a conta da janela
+  de sono. O relatório do pediatra não separa soneca de noite e não muda.
+- **Efeito a saber:** um sono curto nessa última hora, que termina antes da noite, passa a ser a hora de dormir;
+  o tempo acordado até o sono seguinte conta como despertar.
+- O sono que começou antes dessa hora: a frase some quando a noite começa (já era assim; a tela se atualiza a
+  cada 30 s). Se ele passa do começo da noite, conta inteiro como noite, como antes.
+- Os dias sem horário de noite salvo seguem a regra antiga (6h às 18h). Nos outros, a conta é refeita a partir
+  dos registros, inclusive nos dias passados. Sem SQL.
+- **Textos que ficaram como estavam, a decidir:** o i de Tendências › Sonecas ("entre 6h e 20h") e "Sono de dia
+  … das 6h às 20h" no resumo do mês, com o horário de cada bebê.
+
 ## Cartão do sono na tela de bloqueio (30/11, item 125, no código, falta publicar)
 
 - iPhone: com o relógio correndo, sai a linha de cima, porque a Apple pode cortar o cartão acima de 160 pontos.
@@ -613,8 +629,8 @@ mesmos, porque o texto cita os itens pelo número.
     entra na conta, e a frase aparece com o passar da hora), no lugar da faixa "Uma soneca agora pode
     atrapalhar o sono da noite.", sem aviso; fora isso, o normal. **A frase só aparece antes de N**: da noite
     em diante (inclusive quem acorda já de noite), só "Acordada há …". Saiu o "Noite às HHh".
-  - **Dormindo perto da noite (item 95, 25/11):** soneca em andamento começada de dia, com 0 < N − agora <
-    início da janela: no pé da faixa "Dormindo há", "Uma soneca longa agora pode atrapalhar a noite.". Cenário
+  - **Dormindo perto da noite (item 95, 25/11):** soneca em andamento começada de dia, mais de 1h antes de N
+    (item 133), com 0 < N − agora < início da janela: no pé da faixa "Dormindo há", "Uma soneca longa agora pode atrapalhar a noite.". Cenário
     de teste `?cenario=janela-noite` (o relógio é fixado por quem captura). Prévia:
     https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v
   - **Contador de dias (item 73)** e **mensagens que aparecem uma vez** (novidade e troca de faixa): ver o
@@ -629,7 +645,8 @@ mesmos, porque o texto cita os itens pelo número.
 - **65 · Noite de cada bebê** (antes "Hora de dormir de cada família"; Patrick, 13/11; decidido e com
   textos aprovados em 13/11; no `main` pelo #97 em 13/11; `supabase/025_noite_do_bebe.sql` rodado pelo Patrick
   em 13/11, conferido no banco: os bebês começam com 18h às 6h desde 13/11; falta a próxima compilação): cada bebê tem a sua noite, começo (16h a 23h) e fim (4h a 9h), de hora
-  em hora, padrão 18h às 6h. Do começo em diante, todo sono é da noite; um sono que começa antes e passa do
+  em hora, padrão 18h às 6h. Do começo em diante, todo sono é da noite, e o que começa até 1h antes também
+  (item 133, 01/12); um sono que começa antes disso e passa do
   começo conta inteiro; despertar só depois do primeiro sono da noite; sai a regra do "primeiro sono de mais
   de 3 h". Vale daqui para frente: `babies.night` guarda desde quando vale cada horário, e os dias de antes
   ficam com a regra antiga (recalcular o histórico fica para uma segunda etapa). Muda: Tendências (Sono,
