@@ -235,8 +235,8 @@ _Evite_: histórico, feed
 
 **Como foi o dia**:
 No alto da linha do tempo, o dia aberto numa linha só, de 0h a 24h, com as mesmas marcas do painel da
-semana e um losango para os sintomas. A contagem (sono, mamadas, xixi, cocô, ordenha, sintomas) vai
-embaixo. Tocar numa marca abre o registro.
+semana e um losango para os sintomas. O cartão tem só o gráfico, sem esse título na tela; um toque abre
+a legenda. Os totais de hoje (ml da mamadeira e sono) ficam na faixa do alto.
 _Evite_: resumo (resumo é o do mês e o para mandar), gráfico do dia
 
 ## Remédios

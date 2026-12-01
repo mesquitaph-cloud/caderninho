@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIEN
 import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift } from './util.js';
-import { weekHtml, dayLine, zoomHead, ZOOM_H } from './week.js';
+import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
 import { MILESTONES, motorRange, motorChart, refHtml, kg, parseKg, parseCm, cmText, ageOn, sortWeights, sortMilestones, weightChart, growthChart, growthWindow, MAX_MONTHS } from './growth.js';
 import { periodStats, reportText, monthHtml, shareHtml, division, divisionHtml } from './report.js';
@@ -54,7 +54,7 @@ const st = {
   month: 0,                    // primeiro dia do mês do resumo (0 = o mês atual)
   shareText: '',               // o resumo da semana ou do mês aberto, pronto para compartilhar
   show: { sleep: true, feed: true, diaper: true, pump: true },   // filtro de "Como foram os dias"
-  zoom: { day: null, week: null }, // trecho aproximado de cada gráfico (hora de início) ou null
+  zoom: { week: null }, // trecho aproximado do painel da semana (hora de início) ou null
   metric: 'sleep',             // o que aparece em "Dia a dia"
   channel: null,
 };
@@ -1076,7 +1076,7 @@ function renderHome() {
   if (old) { const d = new Date(open0); $('sleepOldTxt').textContent = `O último "Dormiu" foi ${DIAS_LONGOS[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}, às ${pad(d.getHours())}h${pad(d.getMinutes())}. Faltou anotar quando acordou?`; }
   renderWin(last, open, now, intervals);
   renderDock(last, open, now, intervals);
-  renderLast(last, open, now);
+  renderLast(last, open, now, evs, intervals);
   renderMeds(); renderTasks(); novCardLater(); verCardLater();
 
   const today = startOfDay(now), week = st.view === 'week', month = st.view === 'month';
@@ -1136,11 +1136,11 @@ function renderHome() {
   $('prevDay').disabled = d0 <= firstDay();
 
   const day = evs.filter(e => e.t >= d0 && e.t < d1);
-  // Como foi o dia: numa linha só, como no painel da semana, com a contagem embaixo.
+  // O gráfico do dia, numa linha só, como no painel da semana. Os totais ficam na faixa do alto (item 130).
   const sleeps = open === null ? intervals : [...intervals, [open, now]];
   const slept = sleeps.some(([a, z]) => z > d0 && a < d1);
   $('summary').innerHTML = !b || (!day.length && !slept) ? ''
-    : `<div class="card daycard"><h3>Como foi o dia</h3>${zoomHead(st.zoom.day, 'Toque duas vezes para aproximar.')}${dayLine({ d0, evs, sleeps, now, on: isOn, zoom: st.zoom.day })}</div>`;
+    : `<div class="card daycard">${dayLine({ d0, evs, sleeps, now, on: isOn })}</div>`;
 
   // Dose pulada não entra na linha do tempo; continua em "Remédios e horários", com Desfazer.
   const rows = day.filter(e => !(e.kind === 'med' && e.skipped));
@@ -1170,15 +1170,21 @@ const rowIn = (e, evs, b, id) => `<button class="row rin" data-id="${esc(id)}">$
 // Há quanto tempo (Patrick, 07/11; prévia https://claude.ai/artifact/8uHTiptEmsVdo7KzRgdbxi): última
 // mamada (do começo dela), sono e fralda, logo acima do gráfico. Fala de agora, por isso fica em Dia,
 // Semana e Mês. Ao rolar, gruda embaixo do cartão do bebê e os dois viram um cartão só.
-function renderLast(last, open, now) {
+function renderLast(last, open, now, evs, intervals) {
   const el = $('lastRow'), b = st.baby;
   const f = last(['feed']), w = last(['wake']), d = last(['diaper']), t = ftGet();
   el.hidden = !b || (!f && !w && !d && open === null && !t);
   if (el.hidden) return;
-  const cell = (k, lbl, val) => `<div class="lc"><span class="ic k-${k}">${ICON[k]}</span><span><small>${lbl}</small><b>${val}</b></span></div>`;
+  const cell = (k, lbl, val, sub) => `<div class="lc"><span class="ic k-${k}">${ICON[k]}</span><span><small>${lbl}</small><b>${val}</b>${sub ? `<small class="tot">${sub}</small>` : ''}</span></div>`;
+  // Totais de hoje (item 130), numa linha embaixo de cada um: vieram do cartão do gráfico.
+  const d0 = startOfDay(now), sleeps = open === null ? intervals : [...intervals, [open, now]];
+  const slept = sleeps.reduce((a, [i, z]) => a + Math.max(0, Math.min(z, now) - Math.max(i, d0)), 0);
+  const total = slept ? 'total ' + dur(slept) : '';
+  const ml = evs.reduce((a, e) => a + (e.kind === 'feed' && e.t >= d0 && e.t <= now && e.ml || 0), 0);
   const since = x => x ? ago(x) : 'sem registro';
-  el.innerHTML = (t ? cell('feed', 'Mamando', ago(t.start)) : cell('feed', 'Última mamada', since(f?.t)))
-    + (open !== null ? cell('sleep', 'Dormindo', ago(open)) : cell('sleep', 'Acordou', since(w?.t)))
+  const vol = ml ? ml + ' ml hoje' : '';
+  el.innerHTML = (t ? cell('feed', 'Mamando', ago(t.start), vol) : cell('feed', 'Última mamada', since(f?.t), vol))
+    + (open !== null ? cell('sleep', 'Dormindo', ago(open), total) : cell('sleep', 'Acordou', since(w?.t), total))
     + cell('diaper', 'Última fralda', since(d?.t));
   stickLast();
 }
@@ -5098,7 +5104,7 @@ for (const id of ['paneFamily', 'paneProfile']) $(id).addEventListener('click', 
   const c = e.target.closest('[data-baby]'); if (c) return selectBaby(c.dataset.baby);
   const b = e.target.closest('[data-act]'); if (b) paneAction(b.dataset.act, b.dataset.val, b);
 });
-// Zoom nos gráficos (30/10): dois toques seguidos aproximam as 6 horas em volta do toque, ou voltam ao
+// Zoom no painel da semana (30/10): dois toques seguidos aproximam as 6 horas em volta do toque, ou voltam ao
 // dia inteiro. O toque simples (abrir o registro ou o dia) espera um instante para não brigar com o duplo.
 const TAP2 = 300;
 let tap1 = null;
@@ -5109,26 +5115,29 @@ function chartTap(e, single) {
   tap1 = { svg, t: Date.now(), timer: setTimeout(() => { tap1 = null; single?.(); }, TAP2) };
 }
 function toggleZoom(svg, e) {
-  const k = svg.closest('#weekView') ? 'week' : 'day';
-  if (st.zoom[k] != null) st.zoom[k] = null;
+  if (st.zoom.week != null) st.zoom.week = null;
   else {
     const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * +svg.dataset.w;
     const h = (vx - +svg.dataset.lw) / +svg.dataset.cw * 24;
-    st.zoom[k] = Math.min(24 - ZOOM_H, Math.max(0, Math.floor(h / ZOOM_H) * ZOOM_H));
+    st.zoom.week = Math.min(24 - ZOOM_H, Math.max(0, Math.floor(h / ZOOM_H) * ZOOM_H));
   }
   render();
 }
 // Setas e "Dia inteiro", no alto do gráfico aproximado.
-function zoomStep(k, a) {
-  st.zoom[k] = a === 'full' ? null : Math.min(24 - ZOOM_H, Math.max(0, st.zoom[k] + (a === 'next' ? ZOOM_H : -ZOOM_H)));
+function zoomStep(a) {
+  st.zoom.week = a === 'full' ? null : Math.min(24 - ZOOM_H, Math.max(0, st.zoom.week + (a === 'next' ? ZOOM_H : -ZOOM_H)));
   render();
 }
-// Tocar numa marca do gráfico do dia abre o registro, como na linha do tempo.
-$('summary').addEventListener('click', e => {
-  const z = e.target.closest('[data-zoom]'); if (z) return zoomStep('day', z.dataset.zoom);
-  if (!e.target.closest('svg[data-zchart]')) return;
-  const m = e.target.closest('[data-id]'), ev = m && st.entries.get(m.dataset.id);
-  chartTap(e, ev ? () => openEntry(ev.kind, ev) : null);
+// Um toque no gráfico do dia abre a legenda (item 130).
+function dayLegendPop() {
+  const html = dayLegend({ d0: st.viewDay, evs: sortedEntries(), now: Date.now(), on: isOn });
+  askYes = null; document.activeElement?.blur();
+  $('ask').innerHTML = `<div class="cbox finfo daylgd" role="dialog" aria-modal="true" aria-label="Legenda do gráfico">${html}<button class="save" data-ask="no">Entendi</button></div>`;
+  $('ask').hidden = false;
+}
+$('summary').addEventListener('click', e => { if (e.target.closest('svg.chart')) dayLegendPop(); });
+$('summary').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('svg.chart')) { e.preventDefault(); dayLegendPop(); }
 });
 $('timeline').addEventListener('click', e => {
   const r = e.target.closest('.row'); if (!r) return;
@@ -5180,7 +5189,7 @@ $('weekView').addEventListener('click', e => {
   const sh = e.target.closest('[data-share]'); if (sh) return shareReport(sh.dataset.share);
   const f = e.target.closest('[data-flt]'); if (f) { st.show[f.dataset.flt] = st.show[f.dataset.flt] === false; return render(); }
   const m = e.target.closest('[data-met]'); if (m) { st.metric = m.dataset.met; return render(); }
-  const z = e.target.closest('[data-zoom]'); if (z) return zoomStep('week', z.dataset.zoom);
+  const z = e.target.closest('[data-zoom]'); if (z) return zoomStep(z.dataset.zoom);
   const r = e.target.closest('.dayrow');
   if (e.target.closest('svg[data-zchart]')) return chartTap(e, r ? () => openDay(+r.dataset.day) : null);
   const o = e.target.closest('[data-open]'); if (o) openDay(+o.dataset.open);
