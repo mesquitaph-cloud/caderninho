@@ -62,6 +62,7 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
 - Tela de bloqueio: o mesmo plugin "Sono", com `lull: true`. **Swift e Java ainda não foram compilados nem
   testados em aparelho.**
 - Quem não atualizar o app vê a ninada de outra pessoa da família como um registro "Outros", sem ícone.
+- Na edição, mudar o começo mantém o fim e recalcula a Duração; mudar a Duração mantém o começo (item 131).
 - Tela de edição aprovada em 29/11. Falta pôr as cores do Ninar no moodboard, se aprovado.
 - Testes: `node --no-warnings testes/ninar.mjs`; cenário `ninar` no `testes/servidor.mjs`.
 - Prévias: https://claude.ai/artifact/XQCt3vCTei78bhK66Mvh34

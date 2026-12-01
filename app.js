@@ -2,7 +2,7 @@ import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
-         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes } from './util.js';
+         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
 import { MILESTONES, motorRange, motorChart, refHtml, kg, parseKg, parseCm, cmText, ageOn, sortWeights, sortMilestones, weightChart, growthChart, growthWindow, MAX_MONTHS } from './growth.js';
@@ -2738,6 +2738,16 @@ function drawNinarNew() {
 // Edição do Ninar: a grade da edição do Sono. Minutos (só na ninada encerrada) e o horário em que começou.
 function drawNinarEdit() {
   S.sfix = true;
+  // O fim fica parado quando o começo muda: a Duração é recalculada no OK do relógio (item 131). Mudar a
+  // Duração muda o fim e mantém o começo.
+  if (S.edit.duration_min != null && !S.openT) {
+    const t = computeT();
+    if (S.nstart !== undefined && t !== S.nstart) {
+      if (S.dmin) S.nend = S.nstart + S.dmin * MIN;
+      S.dmin = lullShift(S.nend, t);
+    } else if (S.dmin) S.nend = t + S.dmin * MIN;
+    S.nstart = t;
+  }
   const tc = timeCells(' tbig span2', 'ninar');
   let h = editHead() + '<div class="sbody">';
   if (S.edit.duration_min != null) h += '<div class="g2 k-ninar" style="background:none"><div class="lbl span2">Duração</div><div class="cell mlcell span2 nmin"><div class="step"><button data-act="lapstep" data-val="-1" aria-label="Menos 1 minuto">−</button>'
