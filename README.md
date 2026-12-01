@@ -9,6 +9,23 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Sono na tela de bloqueio em todos os celulares (01/12, item 126, no código, falta configurar e publicar)
+
+- **Regra:** a cada Ninou → Dormiu → Acordou (também mudado ou apagado), o cartão do sono aparece, muda ou sai
+  em todos os celulares da família, por push. Quem fez a ação não recebe: o próprio celular já cuida do cartão.
+  A chave **Sono** do Perfil (a mesma do item 116) desligada tira o aparelho da lista; desconectar também. Um
+  cartão por vez, e o Acordou de um bebê não fecha o cartão de outro. Sem tela, texto nem chave nova no app.
+- **Como funciona:** gatilho em `entries` (`supabase/036`, **rodar antes de publicar**; ainda não rodado) →
+  função `supabase/functions/sono-push` (relê o estado do bebê; regras em `estado.js`, iguais às do `util.js`)
+  → Apple (Atividade ao Vivo; abrir de longe pede iOS 17.2) e Firebase (Android). O app cadastra o aparelho em
+  `push_devices` e manda o cabeçalho `x-soneca-device` nas gravações. O cartão que chega leva a chave do 033
+  ou 034 de quem o recebe, e os botões gravam com o app fechado.
+- **Falta:** chaves da Apple e do Firebase, segredos, publicar a função e o perfil novo do iPhone: passo a passo
+  em `docs/push-126-configuracao.md`. **Sem o Push Notifications no identificador e o perfil novo, a compilação
+  do iPhone falha.** Revisar a Política e as fichas de privacidade das lojas antes de publicar.
+- **Swift, Java, SQL e a função ainda não foram compilados nem testados.** Teste: `node --no-warnings
+  testes/push126.mjs`; no computador, `?cenario=app-sono` (`window.chegarPush()`).
+
 ## Cartão do dia só com o gráfico (01/12, item 130, no código, falta publicar)
 
 Não muda o banco. Prévia v01 aprovada em 01/12 com um ajuste (quadro "Jornada - Diário":
@@ -171,7 +188,7 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
   em celular.** Conferir no aparelho: os zz em passos no iPhone (fonte `SonoZZ.ttf`, gerada por
   `loja/ferramentas/fonte-zz.py`; a Apple não documenta esse uso do relógio; se não funcionar, deixar os zz
   parados), a animação e o botão com a notificação fechada no Android, o "Acordou" com o celular bloqueado
-  e sem internet. Limites: aparece só no celular que está com o sono aberto no app (os outros, ao abrir o
+  e sem internet. Limites (antes do item 126, que leva o cartão aos outros celulares): aparece só no celular que está com o sono aberto no app (os outros, ao abrir o
   Soneca; um "Acordou" anotado em outro celular só fecha o cartão quando o app é aberto); um cartão por vez
   (gêmeos: o do último bebê aberto); o iPhone encerra a Atividade depois de 8 horas (abrir o app abre outra);
   Para testar no computador: `?cenario=app-sono`.

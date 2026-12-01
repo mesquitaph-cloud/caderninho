@@ -16,13 +16,15 @@ import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, wee
          novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
 import { remPlan } from './lembrete.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
-import { sleepLock } from './sono-bloqueio.js';
+import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { ONB_KEY, LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
 import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pediatra.js';
 
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+// No app, cada gravação diz qual celular a fez: o push do sono (item 126) não volta para ele.
+const PHONE = window.Capacitor?.isNativePlatform?.() ? phoneKeys(localStorage) : null;
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, PHONE ? { global: { fetch: phoneFetch(PHONE) } } : undefined);
 const $ = id => document.getElementById(id);
 const SCREENS = ['scrLoading','scrWelcome','scrLogin','scrName','scrPaste','scrTerms','scrBabyOk','scrInvite','scrOnb','scrMain'];
 const KEEP_DAYS = 60;
@@ -4552,9 +4554,17 @@ function sonoSnapshot() {
   return { on: sonoOn() && allOn(), baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
     lull: n ? { id: n.id, start: n.t } : null, knows: id => st.entries.has(id),
     gone: s => !st.families.some(f => f.id === s.family) || (s.family === st.family.id && !st.babies.some(x => x.id === s.baby)),
-    reload: async id => { if (st.baby?.id === id) { await loadEntries(); render(); } } };
+    reload: async id => { if (st.baby?.id === id) { await loadEntries(); render(); } },
+    // Antes de mexer no cartão depois de um push. true = os registros estão em dia.
+    refresh: async () => {
+      if (navigator.onLine === false) return false;
+      const before = st.entriesAt;
+      await loadEntries();
+      if (st.entriesAt === before) return false;
+      render(); return true;
+    } };
 }
-const sono = sonoPlugin ? sleepLock({ plugin: sonoPlugin, sb, url: SUPABASE_URL, apikey: SUPABASE_KEY, snapshot: sonoSnapshot }) : null;
+const sono = sonoPlugin ? sleepLock({ plugin: sonoPlugin, sb, url: SUPABASE_URL, apikey: SUPABASE_KEY, snapshot: sonoSnapshot, phone: PHONE }) : null;
 const sleepNotifOn = () => winOn() || sonoOn();
 async function setSleepKeys(on) {
   lsSet(SONO_KEY, on ? null : '0');
@@ -5220,7 +5230,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; return; }
   logOpen();
   ftSync();
-  sono?.sync();
+  sono?.resume();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();
   if (st.baby && !$('scrMain').hidden && !S && $('rpView').hidden) Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]).then(render);
 });

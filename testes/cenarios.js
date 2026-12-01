@@ -244,14 +244,19 @@ if (CEN === 'app-avaliacao') {
 
 // "app-sono" (item 116): finge o app do iPhone com o plugin do sono na tela de bloqueio. O que o app mandou
 // mostrar fica em window.sono.state; window.tocarAcordou({sent, failed}) finge o botão. ?sem033=1: sem a chave.
+// Push (item 126): o cadastro do aparelho fica em window.sono.cadastros; window.chegarPush() finge um push.
 if (CEN === 'app-sono') {
   const real = window.Capacitor, ouvintes = [];
-  window.sono = { state: null, mudou: [] };
+  window.sono = { state: null, mudou: [], cadastros: [] };
+  window.chegarPush = () => ouvintes.forEach(f => f({ push: true }));
+  RPC.register_push_device = args => { window.sono.cadastros.push(args); return { data: null }; };
+  RPC.unregister_push_device = () => { window.sono.cadastros.push('fora'); return { data: null }; };
   window.tocarAcordou = (extra = {}) => { window.sono.state = JSON.stringify({ ...JSON.parse(window.sono.state), woke: Date.now(), ...extra }); ouvintes.forEach(f => f({})); };
   const Sono = {
     get: async () => ({ state: window.sono.state }),
     update: async ({ state }) => { if (state !== window.sono.state) window.sono.mudou.push(state); window.sono.state = state; },
     addListener: (ev, f) => { ouvintes.push(f); return { remove() {} }; },
+    push: async ({ on }) => ({ platform: 'ios', ...(on ? { token: 'token-de-teste' } : {}) }),
   };
   if (!new URLSearchParams(location.search).get('sem033')) RPC.create_wake_key = () => ({ data: 'chave-de-teste' });
   window.Capacitor = { ...real, isNativePlatform: () => true, getPlatform: () => 'ios',

@@ -7,7 +7,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // O push do sono (item 126): ouvir os endereços da Atividade ao Vivo desde a abertura, inclusive quando o
+        // iPhone abre o app por trás porque um push criou a Atividade.
+        if #available(iOS 16.2, *) { Task { @MainActor in SonoPush.observe() } }
         return true
     }
 

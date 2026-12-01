@@ -11,9 +11,37 @@
 // supabase/034. No "Dormiu" enviado, o próprio celular troca o estado pelo do sono novo, com "from" (a ninada
 // de onde veio) e a chave do "Acordou".
 
+// Push (item 126): o cartão aparece e muda nos outros celulares da família. O app cadastra o aparelho
+// (supabase/036) com o endereço de push que o plugin entrega e o que o cartão mostra ("shown"); a função
+// sono-push envia as mudanças. Chave Sono desligada: o aparelho sai da lista.
+
 import { lullMinutes } from './util.js';
 
-export function sleepLock({ plugin, sb, url, apikey, snapshot }) {
+// A identidade desta instalação: "id" vai no cabeçalho das gravações (para o aparelho que fez a ação não
+// receber push) e "secret" deixa o código do celular atualizar o endereço sem o login da pessoa.
+export function phoneKeys(storage) {
+  const hex = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b.toString(16).padStart(2, '0')).join('');
+  try {
+    const old = JSON.parse(storage.getItem('cad-aparelho'));
+    if (old?.id && old?.secret) return old;
+  } catch {}
+  const h = hex(16);
+  const keys = { id: `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20)}`, secret: hex(32) };
+  try { storage.setItem('cad-aparelho', JSON.stringify(keys)); } catch { return null; }   // sem onde guardar: sem push
+  return keys;
+}
+// Cada gravação no banco leva qual aparelho a fez. Só no endereço dos dados: o login e as funções recusam
+// cabeçalhos que não conhecem.
+export const phoneFetch = (keys, base = (...a) => fetch(...a)) => (input, init = {}) => {
+  if (!keys || !String(input?.url || input).includes('/rest/v1/')) return base(input, init);
+  const headers = new Headers(init.headers || input?.headers);
+  headers.set('x-soneca-device', keys.id);
+  return base(input, { ...init, headers });
+};
+// De quanto em quanto tempo o cadastro é refeito mesmo sem mudança (o servidor pode ter mexido nele).
+const REGISTER_AGAIN = 10 * 60 * 1000;
+
+export function sleepLock({ plugin, sb, url, apikey, snapshot, phone }) {
   const parse = s => { try { return s ? JSON.parse(s) : null; } catch { return null; } };
   const put = state => plugin.update({ state: state ? JSON.stringify(state) : null });
 
@@ -60,9 +88,47 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot }) {
     return slept || !error;
   }
 
+  // Chegou um push (ou o app voltou para a tela): os registros que o app tem podem estar velhos, e mexer no
+  // cartão com eles desfaria o que o push mostrou. Primeiro recarrega.
+  let stale = false, pushing = false, registered = null, registeredAt = 0;
+
+  // Cadastra, atualiza ou tira este aparelho da lista de push. O plugin antigo não tem "push": nada acontece.
+  async function register() {
+    const now = snapshot();
+    if (!now || !phone || !plugin.push) return;
+    const r = await plugin.push({ device: phone.id, secret: phone.secret, url, apikey, on: now.on }).catch(() => null);
+    if (!r?.platform) return;
+    pushing = now.on;
+    if (!now.on) return unregister();
+    const cur = parse((await plugin.get())?.state);
+    const shown = cur && !cur.woke ? `${cur.baby}:${cur.sleep}:${cur.start}` : null;
+    const args = { p_device: phone.id, p_family: now.family, p_platform: r.platform, p_secret: phone.secret,
+      p_token: r.token || null, p_activity: r.activity || null, p_shown: shown };
+    const sig = JSON.stringify(args);
+    if (sig === registered && Date.now() - registeredAt < REGISTER_AGAIN) return;
+    const { error } = await sb.rpc('register_push_device', args);
+    if (!error) { registered = sig; registeredAt = Date.now(); }
+  }
+  async function unregister() {
+    if (!phone || !plugin.push || registered === 'off') return;
+    const { error } = await sb.rpc('unregister_push_device', { p_device: phone.id, p_secret: phone.secret });
+    if (!error) registered = 'off';
+  }
+
   async function run() {
     // snapshot(): o que o app sabe agora; null enquanto os registros do bebê não chegaram (aí não mexe em nada).
     if (!snapshot()) return;
+    if (stale) {
+      if (!await snapshot().refresh?.()) return;   // sem internet: o cartão fica como está
+      stale = false;
+      if (!snapshot()) return;
+    }
+    await show();
+    // O cadastro do push não pode atrapalhar o cartão.
+    try { await register(); } catch {}
+  }
+
+  async function show() {
     const r = await plugin.get();
     let cur = parse(r?.state);
     if (cur?.woke) {
@@ -106,7 +172,13 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot }) {
   let timer = 0;
   const later = () => { clearTimeout(timer); timer = setTimeout(sync, 400); };
   // Ao desconectar ou apagar a conta: nada da família continua na tela de bloqueio.
-  const clear = async () => { clearTimeout(timer); try { await busy; await put(null); } catch {} };
-  plugin.addListener('changed', sync);
-  return { sync, later, clear };
+  const clear = async () => {
+    clearTimeout(timer);
+    try { await busy; await put(null); } catch {}
+    try { await plugin.push?.({ on: false }); await unregister(); } catch {}
+  };
+  // De volta à tela: com o push ligado, os registros são relidos antes de mexer no cartão.
+  const resume = () => { if (pushing) stale = true; return sync(); };
+  plugin.addListener('changed', e => { if (e?.push) stale = true; sync(); });
+  return { sync, later, clear, resume };
 }
