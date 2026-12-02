@@ -12,7 +12,7 @@ import { NIGHT_START, NIGHT_END } from './noite.js';
 // minutos. Cada linha vale até o mês da frente (sem incluir). 4 a 5 meses não está na fonte: média das
 // vizinhas (3 a 4 meses e 5 a 7 meses), decisão do Patrick em 13/11. De 12 meses em diante, sem faixa:
 // só o contador (a fonte vai até 12 meses; o Patrick decidiu o mesmo até 18 meses e depois).
-const REF = [[1, 30, 60], [3, 60, 120], [4, 75, 150], [5, 100, 195], [7, 120, 240], [10, 150, 270], [12, 180, 360]];
+export const REF = [[1, 30, 60], [3, 60, 120], [4, 75, 150], [5, 100, 195], [7, 120, 240], [10, 150, 270], [12, 180, 360]];
 
 // Meses completos no dia de "now" (como o ageText do util.js). Sem nascimento ou nascimento depois de hoje: null.
 export function monthsOld(birth, now) {
