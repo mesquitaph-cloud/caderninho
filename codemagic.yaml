@@ -43,8 +43,9 @@ workflows:
 
   # App do Android: compila o pacote (.aab) assinado com a chave de envio "soneca_upload_2" (Personal Account →
   # Code signing identities → Android keystores). Também só ao clicar em "Start new build".
-  # O primeiro envio à Play Store é à mão (baixar o .aab dos artefatos e subir no Play Console); depois
-  # dele, dá para o Codemagic enviar sozinho para o teste fechado.
+  # Depois de compilar, envia sozinho para a faixa de teste interno, já liberada (não rascunho). Precisa do
+  # grupo de variáveis "google_play" com GCLOUD_SERVICE_ACCOUNT_CREDENTIALS: passo a passo em
+  # docs/codemagic-google-play.md. Nada de segredo neste arquivo.
   android-play:
     name: Soneca Android (Play Store)
     max_build_duration: 60
@@ -52,6 +53,8 @@ workflows:
     environment:
       android_signing:
         - soneca_upload_2
+      groups:
+        - google_play
       vars:
         PACKAGE_NAME: br.app.soneca
       node: 22
@@ -63,9 +66,15 @@ workflows:
         script: npm run android
       - name: Compilar
         script: |
-          # Número da compilação: um a mais que o último na Play Store (enquanto não houver ligação com a
-          # Play Store, o número da compilação do Codemagic, que só cresce).
+          # Número da compilação (versionCode): um a mais que o último na Play Store, que recusa repetido.
+          # Se a consulta falhar, usa o número da compilação do Codemagic, que só cresce.
           LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" 2>/dev/null || echo "$BUILD_NUMBER")
           cd android && chmod +x gradlew && ./gradlew bundleRelease -PversionCode=$((LATEST + 1))
     artifacts:
       - android/app/build/outputs/bundle/release/*.aab
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        # Libera na hora para o teste interno (não fica como rascunho), para atualizar pela loja no celular.
+        submit_as_draft: false
