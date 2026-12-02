@@ -29,15 +29,32 @@
   "mainEntityOfPage": "https://soneca.app.br/guias/ml-por-idade",
   "author": {
     "@type": "Person",
+    "@id": "https://soneca.app.br/#patrick",
     "name": "Dr. Patrick Harris de Mesquita",
-    "jobTitle": "Médico de Família e Comunidade",
-    "identifier": "CRM-SP 192.379"
+    "jobTitle": "Médico",
+    "knowsAbout": "Medicina de Família e Comunidade",
+    "identifier": [
+      "CRM-SP 192.379",
+      "RQE 92.300"
+    ],
+    "sameAs": "https://drpatrickharris.com.br"
   },
   "publisher": {
     "@type": "Organization",
+    "@id": "https://soneca.app.br/#org",
     "name": "Soneca",
     "url": "https://soneca.app.br/",
-    "logo": { "@type": "ImageObject", "url": "https://soneca.app.br/icons/icon-512.png" }
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://soneca.app.br/icons/icon-512.png"
+    },
+    "founder": {
+      "@id": "https://soneca.app.br/#patrick"
+    },
+    "sameAs": [
+      "https://apps.apple.com/br/app/id6821448149",
+      "https://play.google.com/store/apps/details?id=br.app.soneca"
+    ]
   },
   "citation": [
     {
@@ -53,7 +70,13 @@
       "author": "Brasil. Ministério da Saúde",
       "datePublished": "2019"
     }
-  ]
+  ],
+  "isPartOf": {
+    "@type": "WebSite",
+    "@id": "https://soneca.app.br/#website",
+    "url": "https://soneca.app.br/",
+    "name": "Soneca"
+  }
 }
 </script>
 </head>

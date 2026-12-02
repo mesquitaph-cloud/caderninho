@@ -23,7 +23,7 @@
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://soneca.app.br/#site",
+      "@id": "https://soneca.app.br/#website",
       "url": "https://soneca.app.br/",
       "name": "Soneca",
       "inLanguage": "pt-BR",
@@ -41,11 +41,24 @@
         "url": "https://soneca.app.br/icons/icon-512.png"
       },
       "founder": {
-        "@type": "Person",
-        "name": "Dr. Patrick Harris de Mesquita",
-        "jobTitle": "Médico de Família e Comunidade",
-        "identifier": "CRM-SP 192.379"
-      }
+        "@id": "https://soneca.app.br/#patrick"
+      },
+      "sameAs": [
+        "https://apps.apple.com/br/app/id6821448149",
+        "https://play.google.com/store/apps/details?id=br.app.soneca"
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://soneca.app.br/#patrick",
+      "name": "Dr. Patrick Harris de Mesquita",
+      "jobTitle": "Médico",
+      "knowsAbout": "Medicina de Família e Comunidade",
+      "identifier": [
+        "CRM-SP 192.379",
+        "RQE 92.300"
+      ],
+      "sameAs": "https://drpatrickharris.com.br"
     },
     {
       "@type": "SoftwareApplication",
