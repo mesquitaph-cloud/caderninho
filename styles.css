@@ -107,7 +107,6 @@ button.pl::before{content:"";position:absolute;inset:-6px;border-radius:50%}
 .li.tg:disabled{opacity:.5;cursor:default}
 .sw{width:42px;height:25px;border-radius:13px;background:var(--line);box-shadow:inset 0 0 0 1.5px var(--muted);position:relative;flex:none}
 .li .swb{padding:0;display:flex;flex:none;color:inherit}
-.li .tri{padding:0;margin-left:auto}
 .sw i{position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .sw.on{background:var(--focus);box-shadow:none}.sw.on i{left:20px}
 @media (prefers-reduced-motion:no-preference){.sw,.sw i{transition:left .15s,background .15s}}
