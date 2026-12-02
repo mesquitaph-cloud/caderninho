@@ -6,6 +6,7 @@
 
 - [Rotina do bebê por idade](https://soneca.app.br/guias): todos os guias de sono e mamadas.
 - [Quantas horas o bebê dorme por idade](https://soneca.app.br/guias/horas-de-sono): média e faixa de sono por dia, de 0 a 2 anos, segundo revisão de 34 estudos.
+- [Sono do bebê mês a mês: de 1 mês a 1 ano](https://soneca.app.br/guias/sono-bebe-mes-a-mes): horas de sono e sonecas de 1 mês a 1 ano, com a faixa medida mais próxima nos meses sem estudo.
 - [Janela de sono do bebê: existe um tempo certo acordado?](https://soneca.app.br/guias/janela-de-sono): o que foi medido, sonecas por idade e sinais de sono.
 - [Calculadora de janela de sono do bebê](https://soneca.app.br/ferramentas/janela-de-sono): informe a idade e a hora que o bebê acordou e veja a faixa da próxima soneca.
 - [Calculadora de sono do bebê por idade](https://soneca.app.br/ferramentas/horas-de-sono-por-idade): escolha a idade e veja as horas de sono em 24 horas e as sonecas por dia.
