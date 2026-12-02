@@ -12,6 +12,7 @@
 - [Calculadora de janela de sono do bebê](https://soneca.app.br/ferramentas/janela-de-sono): informe a idade e a hora que o bebê acordou e veja a faixa da próxima soneca.
 - [Calculadora de sono do bebê por idade](https://soneca.app.br/ferramentas/horas-de-sono-por-idade): escolha a idade e veja as horas de sono em 24 horas e as sonecas por dia.
 - [Quantos ml o bebê toma na mamadeira, por idade](https://soneca.app.br/guias/ml-por-idade): ml de fórmula por quilo e exemplos por idade.
+- [Pico de crescimento do bebê: por que ele mama toda hora](https://soneca.app.br/guias/pico-de-crescimento): o que se sabe e o que a ciência ainda não tem certeza sobre mamadas seguidas e sono.
 - [Calculadora de mamadeira: quantos ml o bebê toma por dia e por mamada](https://soneca.app.br/ferramentas/ml-por-mamadeira): informe a idade, o peso e as mamadeiras por dia e veja os ml por dia e por mamada.
 
 ## O app
