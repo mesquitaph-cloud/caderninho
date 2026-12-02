@@ -9,6 +9,16 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Sono que começa perto da noite: sem a frase (01/12, item 133, no código, falta publicar)
+
+- No sono que começa até 1h antes do começo da noite do bebê, não aparece "Uma soneca longa agora pode
+  atrapalhar a noite." (`asleepNearNight`, `janela.js`). O caso de origem: 30/11, o bebê dormiu para a noite
+  às 19h36 e a frase apareceu.
+- O sono que começou antes dessa hora: a frase some quando a noite começa (já era assim; a tela se atualiza a
+  cada 30 s).
+- **Os registros não mudaram** (Patrick, 01/12): o sono que passa do começo da noite conta inteiro como noite,
+  e o que termina antes dele segue soneca, para um cochilo não virar a hora de dormir. Sem SQL.
+
 ## Cartão do dia só com o gráfico (01/12, item 130, no código, falta publicar)
 
 Não muda o banco. Prévia v01 aprovada em 01/12 com um ajuste (quadro "Jornada - Diário":
@@ -628,8 +638,8 @@ mesmos, porque o texto cita os itens pelo número.
     entra na conta, e a frase aparece com o passar da hora), no lugar da faixa "Uma soneca agora pode
     atrapalhar o sono da noite.", sem aviso; fora isso, o normal. **A frase só aparece antes de N**: da noite
     em diante (inclusive quem acorda já de noite), só "Acordada há …". Saiu o "Noite às HHh".
-  - **Dormindo perto da noite (item 95, 25/11):** soneca em andamento começada de dia, com 0 < N − agora <
-    início da janela: no pé da faixa "Dormindo há", "Uma soneca longa agora pode atrapalhar a noite.". Cenário
+  - **Dormindo perto da noite (item 95, 25/11):** soneca em andamento começada de dia, mais de 1h antes de N
+    (item 133), com 0 < N − agora < início da janela: no pé da faixa "Dormindo há", "Uma soneca longa agora pode atrapalhar a noite.". Cenário
     de teste `?cenario=janela-noite` (o relógio é fixado por quem captura). Prévia:
     https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v
   - **Contador de dias (item 73)** e **mensagens que aparecem uma vez** (novidade e troca de faixa): ver o

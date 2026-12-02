@@ -211,11 +211,14 @@ export function nearNight(A, ref, N, nap, mid = null, now = A) {
 }
 // Soneca em andamento perto do começo da noite (item 95, texto e gatilho aprovados em 25/11), no pé da faixa
 // "Dormindo há": começou de dia, e falta menos que `de` para a noite, que ainda não chegou (0 < N − now < de).
+// O sono que começou até 1h antes da noite pode já ser o da noite: sem a frase (item 133, 01/12). Só a frase
+// muda; nas somas, ele segue soneca se terminar antes de a noite começar.
 export const NAP_ASLEEP_TEXT = 'Uma soneca longa agora pode atrapalhar a noite.';
+const NIGHT_LEAD = HOUR;
 export function asleepNearNight(start, ref, rule, now) {
   if (!ref) return false;
   const { day0, night } = dayBounds(rule, startOfDay(start));
-  return start >= day0 && start < night && now < night && night - now < ref[0];
+  return start >= day0 && start < night - NIGHT_LEAD && now < night && night - now < ref[0];
 }
 // O começo da noite do dia em que o bebê acordou.
 export const nightOf = (rule, wake) => dayBounds(rule, startOfDay(wake)).night;

@@ -143,6 +143,13 @@ ok(!dorme(em(17, 15), em(17, 45)) && dorme(em(17, 15), em(17, 46)) && dorme(em(1
 ok(NAP_ASLEEP_TEXT === 'Uma soneca longa agora pode atrapalhar a noite.' && NAP_LATE_TEXT === 'Uma soneca agora pode atrapalhar o sono da noite.', 'textos aprovados do item 95');
 ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(22, 0), em(22, 30)) && !dorme(em(18, 50), em(24, 30)), 'item 95, dormindo: some no começo da noite e não volta');
 
+// Item 133: no sono que começa até 1h antes da noite, sem a frase. O caso de 30/11: dormiu 19h36, noite às 20h.
+{
+  const r20 = nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 20, end: 6 }] });
+  ok(!asleepNearNight(em(19, 36), r95, r20, em(19, 37)), 'item 133: dormiu 19h36, noite às 20h, sem a frase');
+  ok(!dorme(em(18, 0), em(18, 30)) && dorme(em(17, 59), em(18, 30)), 'item 133: noite às 19h, de 18h em diante sem a frase');
+}
+
 // Item 119: a janela vale a semana. NOW é segunda, 16/11/2026; o bebê de 2 meses nasceu 65 dias antes.
 {
   const R = reviewDay(birth, NOW), range = (a, z, w) => { const out = []; for (let d = a; d <= z; d = addDays(d, 1)) out.push(...dia(d, w)); return out; };
