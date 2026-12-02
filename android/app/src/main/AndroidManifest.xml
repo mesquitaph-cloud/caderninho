@@ -33,7 +33,7 @@
 
         </activity>
 
-        <!-- Botões "Trocar de peito" e "Continuar" da mamada na tela de bloqueio -->
+        <!-- Botões "Trocar" e "Continuar" da mamada na tela de bloqueio -->
         <receiver android:name=".MamadaReceiver" android:exported="false" />
 
         <!-- Sono na tela de bloqueio (item 116): o botão "Acordou" e o envio quando a internet voltar -->

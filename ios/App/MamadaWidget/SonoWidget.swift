@@ -62,7 +62,7 @@ private struct Capivara: Shape {
     }
 }
 
-private struct CapivaraDesenho: View {
+struct CapivaraDesenho: View {
     var largura: CGFloat
     var traco: CGFloat = 2.2
     var body: some View {
@@ -123,6 +123,39 @@ private struct Tempo: View {
     }
 }
 
+// O molde dos três cartões (itens 125 e 135): desenho à esquerda, rótulo e tempo no centro do cartão e, no alto
+// à direita, a pílula (quando há). Largura fixa no centro: o relógio do sistema ocupa tudo o que recebe e
+// cobriria a pílula.
+struct Topo<Desenho: View, Centro: View, Alto: View>: View {
+    var largura: CGFloat = 140
+    @ViewBuilder var desenho: Desenho
+    @ViewBuilder var centro: Centro
+    @ViewBuilder var pilula: Alto
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            desenho.frame(maxHeight: .infinity)
+            Spacer(minLength: 0)
+            pilula
+        }
+        .frame(height: 61)
+        .overlay {
+            VStack(spacing: 0) { centro }
+                .frame(width: largura)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+// O contorno da pílula do alto ("Parar", "Pausar", "Continuar").
+struct Pilula: View {
+    let texto: String
+    var recuo: CGFloat = 14
+    var body: some View {
+        Text(texto).font(.footnote.weight(.medium)).padding(.horizontal, recuo).padding(.vertical, 4)
+            .overlay(Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1))
+    }
+}
+
 // A Apple pode cortar o cartão acima de 160 pontos (item 125). Com o relógio correndo não há linha de cima:
 // 16 de recuo, a linha de 61, 16 de vão e o botão. Ela só aparece no aviso depois do toque, que é baixo.
 private struct SonoCartao: View {
@@ -148,16 +181,7 @@ private struct SonoCartao: View {
                 ninando
                 Button(intent: NinarDormiuIntent()) { grande("Dormiu", lilas, lilasTinta) }.buttonStyle(.plain)
             } else {
-                // Duas colunas iguais (vão 8).
-                HStack(spacing: 8) {
-                    CapivaraDormindo(start: s.start)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text("Dormindo há").font(.subheadline).opacity(0.8)
-                        Tempo(start: s.start).font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                }
+                dormindo
                 Button(intent: SonoAcordouIntent()) { grande("Acordou", ceu, ceuTinta) }.buttonStyle(.plain)
             }
         }
@@ -165,28 +189,31 @@ private struct SonoCartao: View {
     }
     // Capivara à esquerda, "Ninando há" e o tempo no centro do cartão, "Parar" no alto à direita.
     private var ninando: some View {
-        HStack(alignment: .top, spacing: 0) {
+        Topo {
             CapivaraDesenho(largura: 88).accessibilityLabel("Capivara")
-                .frame(maxHeight: .infinity)
-            Spacer(minLength: 0)
-            Button(intent: NinarPararIntent()) {
-                Text("Parar").font(.footnote.weight(.medium)).padding(.horizontal, 14).padding(.vertical, 4)
-                    .overlay(Capsule().stroke(Color.white.opacity(0.55), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
+        } centro: {
+            relogio("Ninando há")
+        } pilula: {
+            Button(intent: NinarPararIntent()) { Pilula(texto: "Parar") }.buttonStyle(.plain)
         }
-        .frame(height: 61)
-        .overlay {
-            // Largura fixa: o relógio do sistema ocupa tudo o que recebe e cobriria o "Parar".
-            VStack(spacing: 0) {
-                Text("Ninando há").font(.subheadline).opacity(0.8)
-                Tempo(start: s.start, alinhamento: .center)
-                    .font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
-                    .minimumScaleFactor(0.7)
-            }
-            .frame(width: 140)
-            .allowsHitTesting(false)
+    }
+    // O mesmo molde, sem pílula (item 135). A capivara com os zz encolhe para os mesmos 88 de largura.
+    private var dormindo: some View {
+        Topo {
+            CapivaraDormindo(start: s.start)
+                .scaleEffect(0.75, anchor: .bottomLeading)
+                .frame(width: 88, height: 45, alignment: .bottomLeading)
+        } centro: {
+            relogio("Dormindo há")
+        } pilula: {
+            EmptyView()
         }
+    }
+    @ViewBuilder private func relogio(_ rotulo: String) -> some View {
+        Text(rotulo).font(.subheadline).opacity(0.8)
+        Tempo(start: s.start, alinhamento: .center)
+            .font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
+            .minimumScaleFactor(0.7)
     }
     private func grande(_ texto: String, _ fundo: Color, _ tinta: Color) -> some View {
         Text(texto)
