@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "648029394698",
+    "project_id": "soneca-ee77d",
+    "storage_bucket": "soneca-ee77d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:648029394698:android:7be78e5b905bda252e8cf3",
+        "android_client_info": {
+          "package_name": "br.app.soneca"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUj1aEOnpxszS0oY6_H7yFXo4D0PIBxzo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -35,6 +35,8 @@ import org.json.JSONObject;
 // Ninar (item 121): a mesma notificação, com lull = true (e em "sleep" o id da ninada) e os botões "Dormiu" e
 // "Parar". O toque acrescenta {woke (a hora do toque), act}. No "Dormiu" enviado, o estado vira o do sono novo
 // (com "from", a ninada) e a notificação passa a mostrar o sono.
+// Push (item 126): o mesmo cartão chega aos outros celulares da família pelo SonoPushService. "push" guarda
+// {device, secret, url, apikey, on}, entregue pelo app; com a chave Sono desligada, on = false.
 final class Sono {
     static final String PREFS = "soneca_sono", KEY = "state", ACT_WAKE = "br.app.soneca.SONO_ACORDOU";
     static final String ACT_SLEPT = "br.app.soneca.NINAR_DORMIU", ACT_STOP = "br.app.soneca.NINAR_PARAR";
@@ -56,6 +58,43 @@ final class Sono {
     }
 
     static void save(Context c, JSONObject t) { prefs(c).edit().putString(KEY, t == null ? null : t.toString()).apply(); }
+
+    static JSONObject config(Context c) {
+        String s = prefs(c).getString("push", null);
+        if (s == null) return null;
+        try { return new JSONObject(s); } catch (JSONException e) { return null; }
+    }
+
+    // Um push com o cartão novo (stateJson) ou com o fim do sono de um bebê (end). true = algo mudou aqui.
+    static synchronized boolean pushed(Context c, String stateJson, String end) {
+        JSONObject cfg = config(c);
+        if (cfg == null || !cfg.optBoolean("on")) return false;
+        JSONObject old = load(c);
+        // Um toque feito aqui que ainda não foi enviado não pode ser apagado: o SonoSendJob ou o app envia.
+        if (old != null && old.has("woke") && !old.optBoolean("sent")) return false;
+        if (end != null) {
+            if (old != null && !end.equals(old.optString("baby"))) return false;   // cartão de outro bebê
+            save(c, null);
+            show(c, null);
+            return true;
+        }
+        if (stateJson == null) return false;
+        try {
+            JSONObject next = new JSONObject(stateJson).put("url", cfg.optString("url")).put("apikey", cfg.optString("apikey"));
+            save(c, next);
+            show(c, next);
+            return true;
+        } catch (JSONException e) { return false; }
+    }
+
+    static void newToken(Context c, String token) {
+        JSONObject cfg = config(c);
+        if (cfg == null || !cfg.optBoolean("on")) return;
+        try {
+            JSONObject json = new JSONObject().put("p_device", cfg.optString("device")).put("p_secret", cfg.optString("secret")).put("p_token", token);
+            rpc(cfg.optString("url"), cfg.optString("apikey"), "push_device_tokens", json, null);
+        } catch (JSONException e) { /* o app cadastra de novo ao abrir */ }
+    }
 
     // Mostra (ou fecha) a notificação do sono em andamento.
     static void show(Context c, JSONObject t) {
@@ -151,7 +190,9 @@ final class Sono {
         if (t == null || !t.has("woke") || t.optBoolean("sent")) return true;
         String key = t.isNull("key") ? "" : t.optString("key");
         boolean lull = t.optBoolean("lull"), slept = "slept".equals(t.optString("act"));
-        String answer = key.isEmpty() ? null : post(t, key, lull, slept);
+        JSONObject cfg = config(c);
+        String device = cfg == null || cfg.isNull("device") ? null : cfg.optString("device");
+        String answer = key.isEmpty() ? null : post(t, key, lull, slept, device);
         // No Ninar a resposta é um objeto: {status, sleep, key}.
         JSONObject obj = null;
         if (lull && answer != null) {
@@ -181,28 +222,38 @@ final class Sono {
         return sent || key.isEmpty() || "invalid".equals(answer);
     }
 
-    private static String post(JSONObject t, String key, boolean lull, boolean slept) {
-        HttpURLConnection h = null;
+    private static String post(JSONObject t, String key, boolean lull, boolean slept, String device) {
         try {
             SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
             iso.setTimeZone(TimeZone.getTimeZone("UTC"));
             JSONObject json = new JSONObject().put("k", key).put(lull ? "tapped_at" : "woke_at", iso.format(new Date(t.optLong("woke"))));
             if (lull) json.put("slept", slept);
+            String r = rpc(t.optString("url"), t.optString("apikey"), lull ? "lull_with_key" : "wake_with_key", json, device);
+            return r == null || lull ? r : r.replace("\"", "");
+        } catch (JSONException e) {
+            return null;
+        }
+    }
+
+    // Uma função do banco, sem login. "device" diz qual aparelho gravou (o push não volta para ele).
+    // Devolve o corpo da resposta, ou null (sem rede ou recusada).
+    private static String rpc(String url, String apikey, String name, JSONObject json, String device) {
+        HttpURLConnection h = null;
+        try {
             byte[] body = json.toString().getBytes(StandardCharsets.UTF_8);
-            h = (HttpURLConnection) new URL(t.optString("url") + "/rest/v1/rpc/" + (lull ? "lull_with_key" : "wake_with_key")).openConnection();
+            h = (HttpURLConnection) new URL(url + "/rest/v1/rpc/" + name).openConnection();
             h.setConnectTimeout(4000);
             h.setReadTimeout(4000);
             h.setRequestMethod("POST");
             h.setDoOutput(true);
-            h.setRequestProperty("apikey", t.optString("apikey"));
+            h.setRequestProperty("apikey", apikey);
             h.setRequestProperty("Content-Type", "application/json");
+            if (device != null) h.setRequestProperty("x-soneca-device", device);
             try (OutputStream o = h.getOutputStream()) { o.write(body); }
             if (h.getResponseCode() != 200) return null;
             try (Scanner s = new Scanner(h.getInputStream(), "UTF-8")) {
                 s.useDelimiter("\\A");
-                if (!s.hasNext()) return null;
-                String r = s.next().trim();
-                return lull ? r : r.replace("\"", "");
+                return s.hasNext() ? s.next().trim() : null;
             }
         } catch (Exception e) {
             return null;

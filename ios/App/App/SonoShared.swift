@@ -10,6 +10,9 @@ import AppIntents
 // Ninar (item 121): a mesma Atividade, com lull = true (e em "sleep" o id da ninada) e os botões "Dormiu" e
 // "Parar". O toque acrescenta {woke (a hora do toque), act}. No "Dormiu" enviado, o estado vira o do sono
 // novo (com "from", a ninada) e a mesma Atividade passa a mostrar o sono.
+// Push (item 126): a função sono-push do Supabase abre (iOS 17.2+), muda e encerra a Atividade quando outro
+// celular da família anota. A Atividade que chega assim não passa pelo app: o que os botões precisam vem
+// dentro dela ("info"), e adopt() guarda no celular antes de usar.
 
 @available(iOS 16.1, *)
 struct SonoAttributes: ActivityAttributes {
@@ -19,7 +22,24 @@ struct SonoAttributes: ActivityAttributes {
         var sent: Bool     // o toque já chegou ao banco
         var lull: Bool? = nil     // ninando (e não dormindo)
         var act: String? = nil    // no Ninar, o botão tocado: "slept" ou "stop"
+        var info: SonoPushInfo? = nil   // só no que chegou por push
     }
+}
+
+struct SonoPushInfo: Codable, Hashable {
+    var sleep: String
+    var baby: String
+    var family: String
+    var key: String?
+}
+
+// Entregue pelo app (plugin "Sono", push). on = false: chave Sono desligada ou conta desconectada.
+struct SonoPushConfig: Codable {
+    var device = ""
+    var secret = ""
+    var url = ""
+    var apikey = ""
+    var on = false
 }
 
 struct SonoState: Codable {
@@ -57,6 +77,12 @@ enum SonoStore {
     static func limit(_ s: SonoState) -> Double { s.lull == true ? longLull : longSleep }
     static var defaults: UserDefaults? { UserDefaults(suiteName: "group.br.app.soneca") }
 
+    static func pushConfig() -> SonoPushConfig? {
+        guard let d = defaults?.data(forKey: "sonoPush") else { return nil }
+        return try? JSONDecoder().decode(SonoPushConfig.self, from: d)
+    }
+    static func savePushConfig(_ c: SonoPushConfig) { defaults?.set(try? JSONEncoder().encode(c), forKey: "sonoPush") }
+
     static func raw() -> String? { defaults?.string(forKey: "sono") }
     static func saveRaw(_ s: String?) { defaults?.set(s, forKey: "sono") }
     static func load() -> SonoState? {
@@ -90,8 +116,32 @@ enum SonoLive {
         if let live {
             await live.update(content)
         } else if ActivityAuthorizationInfo().areActivitiesEnabled {
-            _ = try? Activity.request(attributes: SonoAttributes(), content: content, pushType: nil)
+            // Com endereço de push; sem a permissão de push no app, abre como antes.
+            if (try? Activity.request(attributes: SonoAttributes(), content: content, pushType: .token)) == nil {
+                _ = try? Activity.request(attributes: SonoAttributes(), content: content, pushType: nil)
+            }
         }
+    }
+
+    // O que chegou por push passa a ser o estado guardado no celular. Um toque daqui que ainda não foi enviado
+    // vem antes.
+    static func adopt() {
+        guard let cfg = SonoStore.pushConfig(), cfg.on,
+              let a = Activity<SonoAttributes>.activities.first(where: {
+                  ($0.activityState == .active || $0.activityState == .stale) && $0.content.state.info != nil }),
+              a.content.state.woke == nil, let info = a.content.state.info else { return }
+        let start = (a.content.state.start.timeIntervalSince1970 * 1000).rounded()
+        if let cur = SonoStore.load() {
+            if cur.woke != nil && cur.sent != true { return }
+            if cur.woke == nil && cur.sleep == info.sleep && cur.start == start { return }
+        }
+        SonoStore.save(SonoState(sleep: info.sleep, baby: info.baby, family: info.family, start: start, key: info.key,
+                                 url: cfg.url, apikey: cfg.apikey, lull: a.content.state.lull == true ? true : nil))
+    }
+
+    // Os botões gravam dizendo qual aparelho gravou: o push não volta para ele.
+    private static func identify(_ r: inout URLRequest) {
+        if let device = SonoStore.pushConfig()?.device, !device.isEmpty { r.setValue(device, forHTTPHeaderField: "x-soneca-device") }
     }
 
     // O aviso depois do "Acordou": enviado, sai em alguns segundos; sem envio, fica até 4 horas.
@@ -120,6 +170,7 @@ enum SonoLive {
         r.httpMethod = "POST"
         r.setValue(s.apikey, forHTTPHeaderField: "apikey")
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        identify(&r)
         r.httpBody = try? JSONSerialization.data(withJSONObject: ["k": key, "tapped_at": iso.string(from: Date(timeIntervalSince1970: tapped / 1000)), "slept": s.act == "slept"])
         guard let (data, response) = try? await URLSession.shared.data(for: r),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
@@ -128,6 +179,7 @@ enum SonoLive {
 
     // O toque no cartão do Ninar: guarda a hora no celular, envia e troca o cartão.
     static func lullTap(_ act: String) async {
+        adopt()
         guard var s = SonoStore.load(), s.lull == true, s.woke == nil else {
             await sync()
             return
@@ -162,10 +214,95 @@ enum SonoLive {
         r.httpMethod = "POST"
         r.setValue(s.apikey, forHTTPHeaderField: "apikey")
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        identify(&r)
         r.httpBody = try? JSONSerialization.data(withJSONObject: ["k": key, "woke_at": iso.string(from: Date(timeIntervalSince1970: woke / 1000))])
         guard let (data, response) = try? await URLSession.shared.data(for: r),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return try? JSONDecoder().decode(String.self, from: data)
+    }
+}
+
+// Os endereços de push da Atividade (item 126). Ligado na abertura do app (AppDelegate), inclusive quando o
+// iPhone abre o app por trás porque um push criou a Atividade.
+@available(iOS 16.2, *)
+@MainActor
+enum SonoPush {
+    private static var started = false
+    private static var watched = Set<String>()
+
+    static func observe() {
+        if started { return }
+        started = true
+        for a in Activity<SonoAttributes>.activities { watch(a) }
+        Task { @MainActor in
+            for await a in Activity<SonoAttributes>.activityUpdates { await arrived(a) }
+        }
+        if #available(iOS 17.2, *) {
+            Task { @MainActor in
+                for await data in Activity<SonoAttributes>.pushToStartTokenUpdates {
+                    await upload(token: hex(data), activity: nil)
+                    notify(push: false)
+                }
+            }
+        }
+    }
+
+    // O endereço para abrir a Atividade de longe (iOS 17.2+).
+    static func startToken() -> String? {
+        if #available(iOS 17.2, *) { return Activity<SonoAttributes>.pushToStartToken.map(hex) }
+        return nil
+    }
+
+    // O endereço da Atividade aberta, para mudar e encerrar.
+    static func activityToken() -> String? {
+        Activity<SonoAttributes>.activities
+            .first { $0.activityState == .active || $0.activityState == .stale }?
+            .pushToken.map(hex)
+    }
+
+    private static func arrived(_ a: Activity<SonoAttributes>) async {
+        let pushed = a.content.state.info != nil
+        if pushed {
+            if SonoStore.pushConfig()?.on != true {
+                await a.end(nil, dismissalPolicy: .immediate)
+                return
+            }
+            // Um cartão só: o que acabou de chegar substitui os outros.
+            for b in Activity<SonoAttributes>.activities where b.id != a.id { await b.end(nil, dismissalPolicy: .immediate) }
+            SonoLive.adopt()
+        }
+        watch(a)
+        if pushed { notify(push: true) }
+    }
+
+    private static func watch(_ a: Activity<SonoAttributes>) {
+        if !watched.insert(a.id).inserted { return }
+        Task { @MainActor in
+            for await data in a.pushTokenUpdates {
+                await upload(token: nil, activity: hex(data))
+                notify(push: false)
+            }
+        }
+    }
+
+    private static func notify(push: Bool) {
+        NotificationCenter.default.post(name: .sonoMudou, object: nil, userInfo: ["push": push])
+    }
+
+    private static func hex(_ data: Data) -> String { data.map { String(format: "%02x", $0) }.joined() }
+
+    // Sem o login da pessoa: a chave do aparelho (supabase/036). Se falhar, o app cadastra de novo ao abrir.
+    private static func upload(token: String?, activity: String?) async {
+        guard let c = SonoStore.pushConfig(), c.on, let url = URL(string: c.url + "/rest/v1/rpc/push_device_tokens") else { return }
+        var body: [String: Any] = ["p_device": c.device, "p_secret": c.secret]
+        if let token { body["p_token"] = token }
+        if let activity { body["p_activity"] = activity }
+        var r = URLRequest(url: url, timeoutInterval: 8)
+        r.httpMethod = "POST"
+        r.setValue(c.apikey, forHTTPHeaderField: "apikey")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        _ = try? await URLSession.shared.data(for: r)
     }
 }
 #endif
@@ -178,6 +315,7 @@ struct SonoAcordouIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET
+        SonoLive.adopt()
         guard var s = SonoStore.load(), s.woke == nil, s.lull != true else {
             await SonoLive.sync()
             return .result()
