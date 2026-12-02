@@ -6,7 +6,7 @@ import android.content.Intent;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-// Botões "Pausar", "Trocar de peito" e "Continuar" da notificação: mudam o cronômetro sem abrir o app.
+// Botões "Pausar", "Trocar" e "Continuar" da notificação: mudam o cronômetro sem abrir o app.
 public class MamadaReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {

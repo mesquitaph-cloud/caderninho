@@ -20,20 +20,13 @@ private let mentaTinta = Color(red: 31.0 / 255, green: 90.0 / 255, blue: 59.0 / 
 private let fundo = Color(red: 43.0 / 255, green: 47.0 / 255, blue: 54.0 / 255)       // --lock
 private let numero = Color(red: 158.0 / 255, green: 217.0 / 255, blue: 184.0 / 255)      // --lock-num
 
-private func hhmm(_ d: Date) -> String {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "pt_BR")
-    f.dateFormat = "HH'h'mm"
-    return f.string(from: d)
-}
-
 private func mss(_ s: Double) -> String {
     let n = Int(s), h = n / 3600, m = n / 60 % 60, x = n % 60
     return h > 0 ? String(format: "%d:%02d:%02d", h, m, x) : String(format: "%d:%02d", m, x)
 }
 
-private func lado(_ s: MamadaAttributes.ContentState) -> String {
-    s.run == nil ? "Mamada pausada" : s.run == "l" ? "no esquerdo" : "no direito"
+private func rotulo(_ s: MamadaAttributes.ContentState) -> String {
+    s.run == nil ? "Mamada pausada" : s.run == "l" ? "Mamando · esquerdo" : "Mamando · direito"
 }
 
 private struct Tempo: View {
@@ -49,59 +42,48 @@ private struct Tempo: View {
     }
 }
 
-private struct Botoes: View {
-    let s: MamadaAttributes.ContentState
-    var body: some View {
-        // Contando: "Pausar", "Trocar" e "Terminar" (item 16, 31/10: "Trocar de peito" não cabe com três).
-        HStack(spacing: 8) {
-            if s.run != nil {
-                Button(intent: MamadaPausarIntent()) {
-                    Text("Pausar").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.plain)
-                .padding(.vertical, 9)
-                .background(Color.white.opacity(0.18), in: Capsule())
-            }
-            Button(intent: MamadaTocarIntent()) {
-                Text(s.run == nil ? "Continuar" : "Trocar").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, 9)
-            .background(Color.white.opacity(0.18), in: Capsule())
-            Button(intent: MamadaTerminarIntent()) {
-                Text("Terminar").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.plain)
-            .padding(.vertical, 9)
-            .foregroundStyle(mentaTinta)
-            .background(menta, in: Capsule())
-        }
-        .font(.subheadline.weight(.medium))
-    }
-}
-
+// O mesmo molde do ninando (item 135): capivara, rótulo e tempo no centro, "Pausar" (ou "Continuar") no alto
+// à direita; embaixo, "Trocar" e "Terminar", ou só "Terminar" na pausa. Altura como a do ninando (~151 pontos).
 private struct Bloqueio: View {
     let s: MamadaAttributes.ContentState
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Soneca · Mamada").font(.subheadline.weight(.medium))
-                Spacer()
-                Text("começou " + hhmm(s.start)).font(.subheadline).opacity(0.8)
-            }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+        VStack(spacing: 16) {
+            Topo(largura: 150) {
+                CapivaraDesenho(largura: 88).accessibilityLabel("Capivara")
+            } centro: {
+                Text(rotulo(s)).font(.subheadline).opacity(0.8).lineLimit(1).minimumScaleFactor(0.8)
                 Tempo(s: s)
-                    .font(.system(size: 32, weight: .medium))
+                    .font(.system(size: 34, weight: .medium))
                     .monospacedDigit()
                     .foregroundStyle(numero)
+                    .multilineTextAlignment(.center)
                     .lineLimit(1)
-                    .frame(width: 130, alignment: .leading)
-                Text(lado(s)).font(.subheadline).opacity(0.8)
-                Spacer(minLength: 0)
+                    .minimumScaleFactor(0.7)
+            } pilula: {
+                if s.run != nil {
+                    Button(intent: MamadaPausarIntent()) { Pilula(texto: "Pausar", recuo: 12) }.buttonStyle(.plain)
+                } else {
+                    Button(intent: MamadaTocarIntent()) { Pilula(texto: "Continuar", recuo: 12) }.buttonStyle(.plain)
+                }
             }
-            Botoes(s: s)
+            HStack(spacing: 8) {
+                if s.run != nil {
+                    Button(intent: MamadaTocarIntent()) { grande("Trocar", Color.white.opacity(0.18), .white) }
+                        .buttonStyle(.plain)
+                }
+                Button(intent: MamadaTerminarIntent()) { grande("Terminar", menta, mentaTinta) }
+                    .buttonStyle(.plain)
+            }
         }
         .foregroundStyle(.white)
+    }
+    private func grande(_ texto: String, _ fundo: Color, _ tinta: Color) -> some View {
+        Text(texto)
+            .font(.body.weight(.medium))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .foregroundStyle(tinta)
+            .background(fundo, in: Capsule())
     }
 }
 
@@ -114,25 +96,15 @@ struct MamadaLiveActivity: Widget {
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    Text("Mamada").font(.subheadline.weight(.medium))
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    Tempo(s: ctx.state).font(.title3.weight(.medium)).monospacedDigit().foregroundStyle(numero)
-                        .lineLimit(1).frame(width: 90, alignment: .trailing)
-                }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(lado(ctx.state) + " · começou " + hhmm(ctx.state.start)).font(.subheadline).opacity(0.8)
-                        Botoes(s: ctx.state)
-                    }
+                    Bloqueio(s: ctx.state)
                 }
             } compactLeading: {
-                Image(systemName: "timer").foregroundStyle(numero)
+                CapivaraDesenho(largura: 34, traco: 1.6)
             } compactTrailing: {
                 Tempo(s: ctx.state).monospacedDigit().frame(maxWidth: 52).foregroundStyle(numero)
             } minimal: {
-                Image(systemName: "timer").foregroundStyle(numero)
+                CapivaraDesenho(largura: 24, traco: 1.3)
             }
         }
     }

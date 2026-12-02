@@ -9,4 +9,8 @@
     <color name="ninar_time">#D29BDB</color>
     <color name="ninar_botao_fundo">#DDBBE9</color>
     <color name="ninar_botao_texto">#572A6B</color>
+    <!-- Mamada (item 135): menta -->
+    <color name="mamada_time">#9ED9B8</color>
+    <color name="mamada_botao_fundo">#9ED9B8</color>
+    <color name="mamada_botao_texto">#1F5A3B</color>
 </resources>

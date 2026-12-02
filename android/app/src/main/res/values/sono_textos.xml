@@ -8,4 +8,12 @@
     <string name="ninar_curto">Ninando</string>
     <string name="ninar_dormiu">Dormiu</string>
     <string name="ninar_parar">Parar</string>
+    <string name="mamada_curto">Mamando</string>
+    <string name="mamada_esquerdo">Mamando · esquerdo</string>
+    <string name="mamada_direito">Mamando · direito</string>
+    <string name="mamada_pausada">Mamada pausada</string>
+    <string name="mamada_terminar">Terminar</string>
+    <string name="mamada_trocar">Trocar</string>
+    <string name="mamada_pausar">Pausar</string>
+    <string name="mamada_continuar">Continuar</string>
 </resources>
