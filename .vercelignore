@@ -16,7 +16,6 @@ testes/
 /manifest.webmanifest
 /app.js
 /config.js
-/util.js
 /clock.js
 /week.js
 /growth.js
