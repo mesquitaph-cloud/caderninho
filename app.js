@@ -1005,11 +1005,9 @@ const liveOpen = (open, now) => open !== null && now - open > LONG_SLEEP ? null 
    encerra a ninada e começa o sono; "Parar" só encerra. A chave do Perfil, só deste aparelho, vem ligada. */
 const NINAR_KEY = 'cad-ninar';
 const ninarOn = () => lsGet(NINAR_KEY) !== '0';
-let ninarTip = false, ninarBusy = false;
+let ninarBusy = false;
 const ninarLine = () => '<div class="li" id="profNinar"><span>Ninar</span>'
-  + `<button class="tri" data-act="ninarTip" aria-expanded="${ninarTip}" aria-label="Sobre o Ninar">i</button>`
-  + `<button class="swb" role="switch" aria-checked="${ninarOn()}" data-act="ninarSw" aria-label="Ninar"><span class="sw${ninarOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`
-  + (ninarTip ? '<p class="dim">Conta o tempo até o bebê dormir. Não entra no total de sono.</p>' : '');
+  + `<button class="swb" role="switch" aria-checked="${ninarOn()}" data-act="ninarSw" aria-label="Ninar"><span class="sw${ninarOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
 const ninarRow = () => '<div class="sec">' + ninarLine() + '</div>';
 const ninarOpen = () => openLull(sortedEntries(), Date.now());
 // Encerra no banco só se ainda estiver aberta: se outro celular encerrou antes, recarrega e devolve false.
@@ -4883,7 +4881,6 @@ async function paneAction(a, v, btn) {
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
   if (a === 'theme') return setTheme(v);
-  if (a === 'ninarTip') { ninarTip = !ninarTip; return drawProfilePane(); }
   if (a === 'ninarSw') { lsSet(NINAR_KEY, ninarOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
   if (a === 'newFam') return onbStart('profile');
