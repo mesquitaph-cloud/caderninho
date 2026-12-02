@@ -7,6 +7,7 @@
 - [Rotina do bebê por idade](https://soneca.app.br/guias): todos os guias de sono e mamadas.
 - [Quantas horas o bebê dorme por idade](https://soneca.app.br/guias/horas-de-sono): média e faixa de sono por dia, de 0 a 2 anos, segundo revisão de 34 estudos.
 - [Janela de sono do bebê: existe um tempo certo acordado?](https://soneca.app.br/guias/janela-de-sono): o que foi medido, sonecas por idade e sinais de sono.
+- [Calculadora de janela de sono do bebê](https://soneca.app.br/ferramentas/janela-de-sono): informe a idade e a hora que o bebê acordou e veja a faixa da próxima soneca.
 - [Quantos ml o bebê toma na mamadeira, por idade](https://soneca.app.br/guias/ml-por-idade): ml de fórmula por quilo e exemplos por idade.
 
 ## O app
@@ -14,6 +15,8 @@
 - [Página inicial](https://soneca.app.br/): o que o Soneca faz.
 - [App Store (iPhone)](https://apps.apple.com/br/app/id6821448149)
 - [Google Play (Android)](https://play.google.com/store/apps/details?id=br.app.soneca)
+
+- [Quem faz o Soneca](https://soneca.app.br/quem-faz): quem é o médico por trás do app e como o conteúdo é feito.
 
 ## Legal
 
