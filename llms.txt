@@ -1,0 +1,21 @@
+# Soneca
+
+> O Soneca é um app de rotina do bebê para pais: anote mamadas, sono e fraldas num toque, e a família toda vê na hora. Feito pelo Dr. Patrick Harris de Mesquita, médico de família (CRM-SP 192.379, RQE 92.300). Ferramenta educativa; não substitui a avaliação médica.
+
+## Guias
+
+- [Rotina do bebê por idade](https://soneca.app.br/guias): todos os guias de sono e mamadas.
+- [Quantas horas o bebê dorme por idade](https://soneca.app.br/guias/horas-de-sono): média e faixa de sono por dia, de 0 a 2 anos, segundo revisão de 34 estudos.
+- [Janela de sono do bebê: existe um tempo certo acordado?](https://soneca.app.br/guias/janela-de-sono): o que foi medido, sonecas por idade e sinais de sono.
+- [Quantos ml o bebê toma na mamadeira, por idade](https://soneca.app.br/guias/ml-por-idade): ml de fórmula por quilo e exemplos por idade.
+
+## O app
+
+- [Página inicial](https://soneca.app.br/): o que o Soneca faz.
+- [App Store (iPhone)](https://apps.apple.com/br/app/id6821448149)
+- [Google Play (Android)](https://play.google.com/store/apps/details?id=br.app.soneca)
+
+## Legal
+
+- [Política de Privacidade](https://soneca.app.br/privacidade)
+- [Termos de Uso](https://soneca.app.br/termos)
