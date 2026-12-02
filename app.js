@@ -1002,13 +1002,13 @@ const babyChips = () => st.babies.map(x => `<button data-baby="${esc(x.id)}" cla
 const liveOpen = (open, now) => open !== null && now - open > LONG_SLEEP ? null : open;
 /* Ninar (item 121; prévia v04 aprovada em 29/11: https://claude.ai/artifact/XQCt3vCTei78bhK66Mvh34). Um
    registro "ninar" sem duração é a ninada em andamento (regras em util.js; banco no supabase/034). "Dormiu"
-   encerra a ninada e começa o sono; "Parar" só encerra. A chave do Perfil, só deste aparelho, vem ligada. */
-const NINAR_KEY = 'cad-ninar';
-const ninarOn = () => lsGet(NINAR_KEY) !== '0';
+   encerra a ninada e começa o sono; "Parar" só encerra. A função Ninar está sempre disponível; a chave do Perfil (cartão de notificações, só deste
+   aparelho, vem ligada) liga só o cronômetro na tela de bloqueio. */
+const NINAR_NOTIF_KEY = 'cad-ninar-notif';   // só a notificação; o 'cad-ninar' antigo é ignorado de propósito
+const ninarNotifOn = () => lsGet(NINAR_NOTIF_KEY) !== '0';
 let ninarBusy = false;
 const ninarLine = () => '<div class="li" id="profNinar"><span>Ninar</span>'
-  + `<button class="swb" role="switch" aria-checked="${ninarOn()}" data-act="ninarSw" aria-label="Ninar"><span class="sw${ninarOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
-const ninarRow = () => '<div class="sec">' + ninarLine() + '</div>';
+  + `<button class="swb" role="switch" aria-checked="${ninarNotifOn()}" data-act="ninarSw" aria-label="Ninar"><span class="sw${ninarNotifOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
 const ninarOpen = () => openLull(sortedEntries(), Date.now());
 // Encerra no banco só se ainda estiver aberta: se outro celular encerrou antes, recarrega e devolve false.
 async function ninarClose(n, end) {
@@ -1798,7 +1798,7 @@ function symptomSub(last, now) {
 // sem Ordenha; com "Já come", o botão Comida. Nenhum registro some dos resumos.
 const rowKeys = () => [...FIXED, ...(isOn('pump') && st.baby?.feeding !== 'bottle' ? ['pump'] : []),
   ...(st.baby?.eats_food ? ['food'] : []), 'more'];
-const popKeys = () => [...(ninarOn() ? ['ninar'] : []), ...['med', 'symptom', 'care'].filter(isOn), 'other'];
+const popKeys = () => ['ninar', ...['med', 'symptom', 'care'].filter(isOn), 'other'];
 // Contador de pendências (item 113): doses e tarefas de hoje que passaram da hora e ninguém marcou nem pulou
 // ("Hoje não" conta como pulada, só neste celular). Tarefa sem horário não conta. Sem nada, some.
 const lateMeds = id => todayDoses().filter(d => d.state === 'late' && (!id || d.m.id === id)).length;
@@ -2575,7 +2575,7 @@ function drawSleepCompact() {
   // "Dormiu agora" salva com a hora de agora; mexeu em algo, o botão vira "Salvar".
   const changed = S.openO || S.time !== S.t0 || S.base !== startOfDay(Date.now());
   let foot = sfoot('sleep', changed ? 'Salvar' : S.sk === 'sleep' ? 'Dormiu agora' : 'Acordou agora');
-  if (S.sk === 'sleep' && ninarOn() && !ninarOpen() && !S.seg) foot = foot.replace('<button class="save', `<button class="save sgo nstart" data-act="ninar"><span class="sgi">${ICON.ninar}<span>Começar a ninar</span></span></button><button class="save`);
+  if (S.sk === 'sleep' && !ninarOpen() && !S.seg) foot = foot.replace('<button class="save', `<button class="save sgo nstart" data-act="ninar"><span class="sgi">${ICON.ninar}<span>Começar a ninar</span></span></button><button class="save`);
   h += foot;
   openPanel(h);
 }
@@ -4551,7 +4551,7 @@ function sonoSnapshot() {
   const e = open === null ? null : evs.find(x => x.kind === 'sleep' && x.t === open);
   const n = openLull(evs, Date.now());
   return { on: sonoOn() && allOn(), baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
-    lull: n ? { id: n.id, start: n.t } : null, knows: id => st.entries.has(id),
+    lull: n && ninarNotifOn() ? { id: n.id, start: n.t } : null, knows: id => st.entries.has(id),
     gone: s => !st.families.some(f => f.id === s.family) || (s.family === st.family.id && !st.babies.some(x => x.id === s.baby)),
     reload: async id => { if (st.baby?.id === id) { await loadEntries(); render(); } },
     // Antes de mexer no cartão depois de um push. true = os registros estão em dia.
@@ -4679,7 +4679,7 @@ function drawProfilePane() {
   // Privacidade · Conta. O bloco das notificações é reorganizado na etapa 5.
   let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
   h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
-  h += medNotif ? notifBlock() : ninarRow();
+  if (medNotif) h += notifBlock();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
       ? `<div class="li"><span>${esc(x.name)} <small>Aberta agora</small></span></div>`
@@ -4881,7 +4881,7 @@ async function paneAction(a, v, btn) {
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
   if (a === 'theme') return setTheme(v);
-  if (a === 'ninarSw') { lsSet(NINAR_KEY, ninarOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
+  if (a === 'ninarSw') { lsSet(NINAR_NOTIF_KEY, ninarNotifOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
   if (a === 'newFam') return onbStart('profile');
   if (a === 'shareApp') return navigator.share({ title: 'Soneca', text: REFER_TEXT, url: LINK_BASE + '/' }).catch(() => {});

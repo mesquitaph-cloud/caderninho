@@ -57,3 +57,19 @@ snap = { ...base, knows: () => false, lull: { id: 'n9', start: Date.now() - 9 * 
 await lock.sync();
 st = JSON.parse(state);
 ok(reloads === 1 && st.sleep === 's9' && st.key === 'nova' && st.from === 'n9' && !rpcs.length, 'o sono novo do cartão é mantido, com a chave dele');
+
+// Defeito de 02/12: o interruptor "Ninar" das notificações escondia a função inteira. Agora liga só a notificação.
+// app.js roda só no navegador; aqui se confere o texto dele e se executa a linha da chave com um lsGet de mentira.
+import { readFileSync } from 'node:fs';
+const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+const store = {}, lsGet = k => store[k] ?? null;
+const notifOn = new Function('lsGet', "const NINAR_NOTIF_KEY = 'cad-ninar-notif';" + app.match(/const ninarNotifOn = .*/)[0] + '; return ninarNotifOn;')(lsGet);
+ok(notifOn() === true, 'notificação do Ninar começa ligada');
+store['cad-ninar'] = '0';
+ok(notifOn() === true, "o 'cad-ninar' = '0' antigo não desliga nada (nem a notificação)");
+store['cad-ninar-notif'] = '0';
+ok(notifOn() === false, 'a chave nova desliga a notificação');
+ok(!/ninarOn\b|NINAR_KEY|'cad-ninar'\)/.test(app.replace(/'cad-ninar' antigo/g, '')), 'nada em app.js lê mais a chave antiga');
+ok(/const popKeys = \(\) => \['ninar', /.test(app), 'Outros: o Ninar aparece sem olhar a chave');
+ok(/S\.sk === 'sleep' && !ninarOpen\(\) && !S\.seg/.test(app), '"Começar a ninar" na folha do Sono aparece sem olhar a chave');
+ok(/lull: n && ninarNotifOn\(\) \?/.test(app), 'só a tela de bloqueio olha a chave do Ninar');
