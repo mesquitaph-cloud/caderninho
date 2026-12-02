@@ -1,4 +1,22 @@
+# soneca.app.br: tudo aberto para buscadores e para assistentes de IA que leem páginas para responder.
+# Resumo do site para IA: https://soneca.app.br/llms.txt
 User-agent: *
+Allow: /
+
+# Assistentes de IA que buscam páginas na hora de responder (liberados de propósito).
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
 Allow: /
 
 Sitemap: https://soneca.app.br/sitemap.xml
