@@ -1004,10 +1004,11 @@ const liveOpen = (open, now) => open !== null && now - open > LONG_SLEEP ? null 
 const NINAR_KEY = 'cad-ninar';
 const ninarOn = () => lsGet(NINAR_KEY) !== '0';
 let ninarTip = false, ninarBusy = false;
-const ninarRow = () => '<div class="sec" id="profNinar"><div class="li sono-li"><span>Ninar</span>'
+const ninarLine = () => '<div class="li" id="profNinar"><span>Ninar</span>'
   + `<button class="tri" data-act="ninarTip" aria-expanded="${ninarTip}" aria-label="Sobre o Ninar">i</button>`
   + `<button class="swb" role="switch" aria-checked="${ninarOn()}" data-act="ninarSw" aria-label="Ninar"><span class="sw${ninarOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`
-  + (ninarTip ? '<p class="dim">Conta o tempo até o bebê dormir. Não entra no total de sono.</p>' : '') + '</div>';
+  + (ninarTip ? '<p class="dim">Conta o tempo até o bebê dormir. Não entra no total de sono.</p>' : '');
+const ninarRow = () => '<div class="sec">' + ninarLine() + '</div>';
 const ninarOpen = () => openLull(sortedEntries(), Date.now());
 // Encerra no banco só se ainda estiver aberta: se outro celular encerrou antes, recarrega e devolve false.
 async function ninarClose(n, end) {
@@ -4571,7 +4572,7 @@ function notifBlock() {
     + row('nAll', all, 'Todas as notificações')
     + row('nSono', sleepNotifOn(), 'Sono', 'Tempo dormindo na tela de bloqueio e aviso da janela de sono.')
     + row('nMed', medAny(), 'Remédios') + row('nTask', taskAny(), 'Tarefas')
-    + '</div>';
+    + ninarLine() + '</div>';
 }
 // Se o iPhone ou o Android bloquear as notificações do Soneca, o toque leva aos ajustes do celular (item 63).
 // TEXTO PROVISÓRIO, NÃO APROVADO: o título e o botão abaixo (o corpo é NOTIF_DENIED, que já existia). Trocar
@@ -4621,8 +4622,7 @@ function drawProfilePane() {
   // Privacidade · Conta. O bloco das notificações é reorganizado na etapa 5.
   let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
   h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
-  if (medNotif) h += notifBlock();
-  h += ninarRow();
+  h += medNotif ? notifBlock() : ninarRow();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
       ? `<div class="li"><span>${esc(x.name)} <small>Aberta agora</small></span></div>`
