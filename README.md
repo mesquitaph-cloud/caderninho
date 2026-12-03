@@ -26,6 +26,13 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Swift, Java, SQL e a função ainda não foram compilados nem testados.** Teste: `node --no-warnings
   testes/push126.mjs`; no computador, `?cenario=app-sono` (`window.chegarPush()`).
 
+## Perto da noite: a frase faltando 2h (02/12, item 132, no código, falta publicar)
+
+- Faltando 2h ou menos para o começo da noite do bebê, "Uma soneca agora pode atrapalhar o sono da noite."
+  toma o lugar da janela de sono, qualquer que seja a soneca habitual (`nearNight`, `janela.js`). Vale também
+  para a hora em que o aviso do celular tocaria: aí ele não sai. O caso de origem: 30/11, 18h06, noite às 20h,
+  e o app ainda mostrava a janela. Sem mudança no banco nem de layout.
+
 ## Sono que começa perto da noite: sem a frase (01/12, item 133, no código, falta publicar)
 
 - No sono que começa até 1h antes do começo da noite do bebê, não aparece "Uma soneca longa agora pode
@@ -661,7 +668,8 @@ mesmos, porque o texto cita os itens pelo número.
     15h, se houver 5 ou mais, senão de todas, no máximo 1 h): se N − A ≤ fim da janela (de 3 meses em
     diante, ≤ o maior entre o fim da janela e 1,5 × o centro: a mediana do bebê, ou o meio da faixa da
     idade; 16/11), ou se N − (o mais tarde entre agora e A + início, + S) < início (item 95: a hora de agora
-    entra na conta, e a frase aparece com o passar da hora), no lugar da faixa "Uma soneca agora pode
+    entra na conta, e a frase aparece com o passar da hora), ou se N − agora ≤ 2h, qualquer que seja S, mesmo sem
+    nenhuma (item 132, 02/12), no lugar da faixa "Uma soneca agora pode
     atrapalhar o sono da noite.", sem aviso; fora isso, o normal. **A frase só aparece antes de N**: da noite
     em diante (inclusive quem acorda já de noite), só "Acordada há …". Saiu o "Noite às HHh".
   - **Dormindo perto da noite (item 95, 25/11):** soneca em andamento começada de dia, mais de 1h antes de N

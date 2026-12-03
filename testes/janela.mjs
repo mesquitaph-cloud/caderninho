@@ -120,7 +120,9 @@ ok(infoHtml(w7, { name: 'Leo', sex: 'M' }, 2).includes('conforme ele cresce.') &
 // 10. Item 95 (25/11): o "perto da noite" usa a hora de agora. Noite às 19h, acordou 15h40, janela 1h15 a 2h45, soneca 40 min.
 const r95 = [75 * MIN, 165 * MIN], N19 = T + 19 * HOUR, A95 = T + 15 * HOUR + 40 * MIN, em = (hh, mm) => T + hh * HOUR + mm * MIN;
 const nn = now => nearNight(A95, r95, N19, 40 * MIN, 120 * MIN, now);
-ok(nn(em(16, 30)) === null && nn(em(17, 5)) === null && nn(em(17, 6)) === 'soneca' && nn(em(18, 0)) === 'soneca', 'item 95: a frase entra às 17h06');
+ok(nn(em(16, 30)) === null && nn(em(16, 59)) === null && nn(em(17, 0)) === 'soneca' && nn(em(18, 0)) === 'soneca', 'item 132: a frase entra às 17h, faltando 2h');
+const n1h = now => nearNight(em(14, 0), r95, N19, HOUR, 120 * MIN, now);
+ok(n1h(em(16, 45)) === null && n1h(em(16, 46)) === 'soneca', 'item 95: com soneca de 1h, a conta antiga entra antes das 2h (16h46)');
 ok(nn(em(18, 59)) === 'soneca' && nn(em(19, 0)) === 'noite' && nn(em(23, 0)) === 'noite', 'virada da noite: a frase vale até 18h59; das 19h em diante, não');
 ok(nearNight(em(13, 0), r95, N19, 40 * MIN, 120 * MIN, em(14, 0)) === null, 'item 95: quem acordou cedo vê a janela normal');
 const acordou = (A, now) => nearNight(A, r95, N19, 40 * MIN, 120 * MIN, now);
@@ -131,11 +133,12 @@ ok(acordou(em(2, 0), em(2, 10)) === null, 'de madrugada: a janela normal, como a
 for (const [near, tem] of [['direto', true], ['soneca', true], ['noite', false]]) ok(winText(5 * MIN, r95, 'F', near).includes(NAP_LATE_TEXT) === tem, `frase da faixa no caso ${near}: ${tem ? 'aparece' : 'não aparece'}`);
 ok(winText(5 * MIN, r95, 'F', 'noite') === 'Acordada há 5 min', 'noite: só o "Acordada há"');
 ok(!winNotice(em(22, 5), { ref: r95, nap: 40 * MIN, mid: 120 * MIN }, { name: 'Ana', sex: 'F' }, nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 19, end: 7 }] })), 'acordou de noite: sem aviso no celular');
-// O aviso toca sempre até o começo da janela (a janela começa aos 30 min ou depois): a conta na hora do aviso não muda nada.
+// O aviso toca sempre até o começo da janela (a janela começa aos 30 min ou depois): na conta antiga, da soneca
+// habitual, contar na hora do aviso não muda nada. As 2h do item 132 contam pela hora do aviso.
 let igual = true;
 for (let de = 30; de <= 240; de += 5) for (let a = 6 * 60; a < 19 * 60; a += 5) {
   const A = T + a * MIN, r = [de * MIN, (de + 45) * MIN], at = Math.max(A + r[0] - 5 * MIN, A + 30 * MIN);
-  if (!!nearNight(A, r, N19, 40 * MIN, null, at) !== !!nearNight(A, r, N19, 40 * MIN, null)) igual = false;
+  if (N19 - at > 2 * HOUR && !!nearNight(A, r, N19, 40 * MIN, null, at) !== !!nearNight(A, r, N19, 40 * MIN, null)) igual = false;
 }
 ok(igual, 'item 95: contar na hora do aviso não muda quem fica sem aviso');
 const dorme = (ini, now) => asleepNearNight(ini, r95, nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 19, end: 7 }] }), now);
@@ -148,6 +151,20 @@ ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(2
   const r20 = nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 20, end: 6 }] });
   ok(!asleepNearNight(em(19, 36), r95, r20, em(19, 37)), 'item 133: dormiu 19h36, noite às 20h, sem a frase');
   ok(!dorme(em(18, 0), em(18, 30)) && dorme(em(17, 59), em(18, 30)), 'item 133: noite às 19h, de 18h em diante sem a frase');
+}
+
+// Item 132 (02/12): faltando 2h ou menos para a noite, a frase, qualquer que seja a soneca habitual.
+{
+  // O caso de 30/11: noite às 20h, agora 18h06, acordada desde 16h52.
+  const N20 = T + 20 * HOUR, r = [60 * MIN, 120 * MIN], A = em(16, 52), agora = em(18, 6);
+  for (const nap of [null, 20 * MIN, 30 * MIN]) ok(nearNight(A, r, N20, nap, 90 * MIN, agora) === 'soneca', `item 132: 18h06, noite às 20h, soneca ${nap ? fmtDur(nap) : 'sem dado'}: a frase`);
+  ok(winText(agora - A, r, 'F', nearNight(A, r, N20, 30 * MIN, 90 * MIN, agora)).includes(NAP_LATE_TEXT), 'item 132: a frase no lugar da faixa');
+  const m = (hh, mm) => nearNight(em(14, 0), r, N20, null, null, em(hh, mm));
+  ok(m(17, 59) === null && m(18, 0) === 'soneca' && m(19, 59) === 'soneca' && m(20, 0) === 'noite', 'item 132: entra faltando 2h e sai no começo da noite');
+  // O aviso conta pela hora em que tocaria (5 min antes do começo da janela).
+  const r20 = nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 20, end: 6 }] }), w = { ref: r, nap: null, mid: null };
+  const ana = { name: 'Ana', sex: 'F' };
+  ok(!!winNotice(em(17, 4), w, ana, r20) && !winNotice(em(17, 5), w, ana, r20), 'item 132: aviso que tocaria faltando 2h não sai');
 }
 
 // Item 119: a janela vale a semana. NOW é segunda, 16/11/2026; o bebê de 2 meses nasceu 65 dias antes.

@@ -197,16 +197,18 @@ export function weekWin(sleeps, rule, birth, now) {
 }
 
 // Perto da noite (A = hora do "Acordou", N = começo da noite daquele dia, nap = soneca típica, mid = o
-// centro do babyWin, now = a hora de agora; sem ela, vale a do "Acordou"). Duas entradas: 'direto' se dá para
+// centro do babyWin, now = a hora de agora; sem ela, vale a do "Acordou"). Três entradas: 'direto' se dá para
 // ir até a noite dentro da janela (N − A ≤ até; de 3 meses em diante, até o maior entre o fim da janela e
-// 1,5 × o centro, decisão de 16/11); 'soneca' se uma soneca agora, nunca antes do começo da janela, acabaria a
-// menos de `de` da noite (N − (max(now, A + de) + nap) < de), então a frase aparece com o passar da hora
-// (item 95, 25/11). Nos dois casos a frase toma o lugar da faixa, sem aviso no celular, e só antes de a noite
+// 1,5 × o centro, decisão de 16/11); 'soneca' se faltam 2h ou menos para a noite, qualquer que seja a soneca
+// habitual (item 132, 02/12), ou se uma soneca agora, nunca antes do começo da janela, acabaria a menos de `de`
+// da noite (N − (max(now, A + de) + nap) < de; item 95, 25/11). Nos dois casos a frase aparece com o passar da
+// hora. Em todos os casos a frase toma o lugar da faixa, sem aviso no celular, e só antes de a noite
 // começar: de N em diante vira 'noite' (só o "Acordada há"). null no resto do dia.
+const NAP_LAST = 2 * HOUR;
 export function nearNight(A, ref, N, nap, mid = null, now = A) {
   if (!ref) return null;
   const near = N - A <= (mid == null ? ref[1] : Math.max(ref[1], 1.5 * mid)) ? 'direto'
-    : nap != null && N - (Math.max(now, A + ref[0]) + nap) < ref[0] ? 'soneca' : null;
+    : N - now <= NAP_LAST || (nap != null && N - (Math.max(now, A + ref[0]) + nap) < ref[0]) ? 'soneca' : null;
   return near && now >= N ? 'noite' : near;
 }
 // Soneca em andamento perto do começo da noite (item 95, texto e gatilho aprovados em 25/11), no pé da faixa
