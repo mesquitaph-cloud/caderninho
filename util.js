@@ -262,3 +262,4 @@ export const CAPI = CAPI_PLAIN.replace('<path vector-effect="non-scaling-stroke"
   .replace('</svg>', GORRO + '</svg>');
 // De 1º a 31 de dezembro, pela data do celular.
 export const isNatal = t => new Date(t).getMonth() === 11;
+export const atTime = (d0, hhmm) => { const d = new Date(d0), [H, M] = hhmm.split(':').map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), H, M).getTime(); };
