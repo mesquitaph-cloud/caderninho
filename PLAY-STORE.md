@@ -146,9 +146,11 @@ para terceiros por conta própria.
 | Atividade no app → Outro conteúdo gerado pelo usuário | Registros do dia a dia, observações, dúvidas para a consulta | Opcional | Funcionalidade do app |
 | Mensagens → Outras mensagens no app | Sugestões e problemas enviados pelo app | Opcional | Funcionalidade do app (suporte) |
 | Informações e desempenho do app → Outros dados de desempenho | Modelo do aparelho junto das sugestões | Opcional | Funcionalidade do app (corrigir falhas) |
+| IDs do dispositivo ou outros IDs → IDs do dispositivo ou outros IDs | Endereço de notificação do aparelho (tela de bloqueio) | Opcional | Funcionalidade do app |
+| Atividade no app → Interações no app | Dias em que a pessoa abriu o app | Obrigatório | Análise |
 
 "Opcional" quer dizer que a pessoa usa o app sem informar aquilo. Não marcar: Local, Contatos,
-Fotos e vídeos, Arquivos, Agenda, Financeiro, Navegação na Web, Pesquisa, IDs do dispositivo, Registros
+Fotos e vídeos, Arquivos, Agenda, Financeiro, Navegação na Web, Pesquisa, Registros
 de falhas (o Soneca não usa ferramenta de falhas).
 
 Os registros de acesso (IP, data e hora) que a lei manda guardar ficam na Vercel e no Supabase, para

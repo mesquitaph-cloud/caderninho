@@ -389,6 +389,8 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
    build" no Codemagic, **sempre a partir do `main`**, nos dois fluxos (iPhone e Android): o app sai
    igual ao site e um não fica com mudança que o outro não tem.
 4. A compilação vai ao TestFlight e ao teste fechado do Google; depois de testada, à revisão das lojas.
+5. **Antes de enviar uma versão nova às lojas:** conferir se a Política, os Termos e as fichas de privacidade
+   das lojas acompanham o que ela coleta ou faz, e atualizar antes de enviar (`VERSOES-TERMOS.md`).
 
 **Próxima versão do app**
 

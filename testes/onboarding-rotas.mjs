@@ -143,7 +143,7 @@ await caso('criar-familia-grava-tudo', async page => {
   ok(antes.join() === 'consents:insert', 'depois do login só o aceite da Política e dos Termos é gravado (' + antes.join() + ')');
   ok(!antes.some(x => x.startsWith('rpc:') || x.startsWith('babies') || x.startsWith('families')), 'nenhuma família nem bebê antes de "Criar família"');
   const c = await page.evaluate(() => window.testeT.consents.map(x => x.kind + ':' + x.version));
-  ok(c.includes('terms:1.3'), 'aceite registrado com a versão vigente (1.3, VERSOES-TERMOS.md)');
+  ok(c.includes('terms:1.4'), 'aceite registrado com a versão vigente (1.4, VERSOES-TERMOS.md)');
   // o aceite do quadro de saúde é exigido
   await page.fill('#oPname', 'Marina Pai'); await page.fill('#oFam', 'Família Teste');
   await page.click('#fOnb .save');
