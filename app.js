@@ -780,7 +780,7 @@ async function onbCreate() {
 
 /* ---------- abrir família ---------- */
 function clearBabyData() {
-  st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
+  st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.routinesFor = null; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
 }
 async function openFamily(fid) {
   const fam = st.families.find(f => f.id === fid);
@@ -896,7 +896,7 @@ async function loadRoutines() {
   if (!b) { st.routines = []; return; }
   const { data, error } = await sb.from('routines').select('*').eq('baby_id', b.id).is('stopped_at', null).order('created_at');
   if (st.baby?.id !== b.id) return;
-  st.routinesOk = !error; st.routines = data || [];
+  st.routinesOk = !error; st.routines = data || []; st.routinesFor = error ? null : b.id;
 }
 async function loadGrowth() {
   const b = st.baby;
@@ -1773,8 +1773,11 @@ function noite82Card() {
 // Quando o cartão sai de vez (o × ou o começo da noite), as tarefas marcadas nele são anotadas, para não
 // voltarem como pendentes (02/12). O passo de ambiente não é gravado: sozinho, ele diria no Diário que a rotina
 // começou. Falso se alguma gravação falhar.
+const n82Loaded = () => st.entriesFor === st.baby.id && st.routinesFor === st.baby.id;
 async function n82Record(t) {
   const pend = n82Pend();
+  // Sem os registros e as tarefas carregados, gravar perderia (ou repetiria) as marcas: ficam para depois.
+  if (pend.length && !n82Loaded()) { toast('Não foi possível salvar. Confira a conexão.'); return false; }
   for (const [k, n] of n82Steps().slice(1).filter(([k, n]) => pend.includes(n) && !n82Done(k, n)))
     if (!await addEntry({ kind: k, t, note: k === 'care' ? n : N82_NOTA })) return false;
   n82SetPend([]);
@@ -1788,7 +1791,7 @@ async function n82Close() {
 }
 // A noite começou: anota com o horário de um minuto antes, quando o cartão ainda estava na tela.
 async function n82Night(ini) {
-  if (n82Busy || n82Stuck || !n82Pend().length) return;
+  if (n82Busy || n82Stuck || !n82Pend().length || !n82Loaded()) return;
   n82Busy = true;
   let ok = false;
   try { ok = await n82Record(ini - MIN); } finally { n82Busy = false; }
