@@ -19,6 +19,7 @@
 - [Quantos ml o bebê toma na mamadeira, por idade](https://soneca.app.br/guias/ml-por-idade): ml de fórmula por quilo e exemplos por idade.
 - [Pico de crescimento do bebê: por que ele mama toda hora](https://soneca.app.br/guias/pico-de-crescimento): o que se sabe e o que a ciência ainda não tem certeza sobre mamadas seguidas e sono.
 - [Calculadora de mamadeira: quantos ml o bebê toma por dia e por mamada](https://soneca.app.br/ferramentas/ml-por-mamadeira): informe a idade, o peso e as mamadeiras por dia e veja os ml por dia e por mamada.
+- [Quantas fraldas o bebê usa por dia](https://soneca.app.br/guias/fraldas-por-dia): trocas por idade, fraldas molhadas, cocô no peito e na fórmula e quando falar com o pediatra.
 
 ## O app
 

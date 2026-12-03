@@ -4,7 +4,7 @@
      As versões antigas de privacidade e termos (1.0.html etc.) ficam de fora de propósito. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://soneca.app.br/</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://soneca.app.br/guias</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://soneca.app.br/guias</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://soneca.app.br/guias/horas-de-sono</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://soneca.app.br/guias/recem-nascido-dorme-muito</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://soneca.app.br/guias/sono-bebe-mes-a-mes</loc><lastmod>2026-12-02</lastmod></url>
@@ -23,4 +23,5 @@
   <url><loc>https://soneca.app.br/privacidade</loc><lastmod>2026-10-13</lastmod></url>
   <url><loc>https://soneca.app.br/termos</loc><lastmod>2026-10-13</lastmod></url>
   <url><loc>https://soneca.app.br/apagar-conta</loc><lastmod>2026-10-15</lastmod></url>
+  <url><loc>https://soneca.app.br/guias/fraldas-por-dia</loc><lastmod>2026-12-03</lastmod></url>
 </urlset>
