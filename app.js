@@ -1672,7 +1672,8 @@ const n82Note = e => (e.note || '').trim().toLowerCase();
 const n82Is = (e, k, nome) => e.kind === k && (k !== 'care' || n82Note(e) === nome.toLowerCase());
 function n82Done(k, nome) {
   const d0 = startOfDay(Date.now()), ini = d0 + nightNow(st.baby).start * HOUR - N82_FOLGA;
-  const today = sortedEntries().filter(e => e.t >= d0), has = n => today.some(e => n82Is(e, 'care', n));
+  // A tarefa avulsa não conta na rotina da noite (03/12), como não conta na rotina de tarefas.
+  const today = sortedEntries().filter(e => e.t >= d0 && !e.loose), has =n => today.some(e => n82Is(e, 'care', n));
   if (nome === N82_CALM) return has(N82_CALM) || N82_OLD.every(has);
   return today.some(e => n82Is(e, k, nome) && ((k !== 'care' && n82Marked(e)) || e.t >= ini));
 }
@@ -1693,7 +1694,7 @@ function n82Group(day) {
   const out = day.filter(e => e.t === calm.t && (e === calm || e.kind === 'care' || n82Marked(e)));
   for (const [k, nome] of n82Steps().slice(1)) {
     if (out.some(e => n82Is(e, k, nome))) continue;
-    const e = day.filter(e => n82Is(e, k, nome) && e.t <= calm.t && calm.t - e.t <= N82_FOLGA).sort((a, b) => b.t - a.t)[0];
+    const e = day.filter(e => !e.loose && n82Is(e, k, nome) && e.t <= calm.t && calm.t - e.t <= N82_FOLGA).sort((a, b) => b.t - a.t)[0];
     if (e) out.push(e);
   }
   return out.sort((a, b) => a.t - b.t);
@@ -1732,7 +1733,7 @@ async function n82Save() {
   return true;
 }
 const n82Full = marks => n82Steps().every(([k, n]) => n82Done(k, n) || marks.includes(n));
-// O último passo pode vir de fora do cartão (o banho anotado em Tarefas, ou por outra pessoa): a rotina fecha
+// O último passo pode vir de fora do cartão (o banho marcado em Tarefas, ou por outra pessoa): a rotina fecha
 // sozinha. Se a gravação falhar, espera o próximo toque no cartão.
 let n82Stuck = false;
 async function n82Auto() {
