@@ -23,3 +23,5 @@ testes/
 /report.js
 /pediatra.js
 /vendor/
+# Imagens e ferramentas das lojas: o site não usa, e pesavam 19 MB em cada deploy.
+loja/
