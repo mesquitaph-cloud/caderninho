@@ -9,6 +9,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.SystemClock;
+import android.view.View;
+import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
 import java.util.Calendar;
 import java.util.Locale;
@@ -17,7 +20,7 @@ import org.json.JSONObject;
 
 // Mamada em andamento na tela de bloqueio (item 13): uma notificação fixa que espelha o cronômetro do app.
 // O estado é o mesmo do app ({start, l, r, run, since, last, at, baby}, em milissegundos). "Pausar",
-// "Trocar de peito" e "Continuar" mudam o estado aqui mesmo; "Terminar" abre o app, que grava a mamada.
+// "Trocar" e "Continuar" mudam o estado aqui mesmo; "Terminar" abre o app, que grava a mamada.
 final class Mamada {
     static final String PREFS = "soneca_mamada", KEY = "state", FINISH = "finish";
     static final String ACT_SWITCH = "br.app.soneca.MAMADA_TROCAR", ACT_RESUME = "br.app.soneca.MAMADA_CONTINUAR",
@@ -82,29 +85,41 @@ final class Mamada {
             nm.createNotificationChannel(ch);
         }
         long now = System.currentTimeMillis(), total = ms(t, "l", now) + ms(t, "r", now);
-        String run = run(t), start = hhmm(t.optLong("start"));
+        String run = run(t);
+        // O mesmo cartão compacto e aberto do sono (item 135), sem o desenho (o ícone é o do sistema).
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_mamada)
-            .setContentTitle("Soneca · Mamada")
+            .setSubText("mamada desde " + hhmm(t.optLong("start")))
+            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(views(c, R.layout.mamada_small, run, total))
+            .setCustomBigContentView(views(c, R.layout.mamada_big, run, total))
+            .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(open(c, false));
-        if (run != null) {
-            // O relógio do Android conta sozinho a partir do tempo já mamado.
-            b.setWhen(now - total).setShowWhen(true).setUsesChronometer(true)
-                .setContentText("no " + ("l".equals(run) ? "esquerdo" : "direito") + " · começou " + start)
-                .addAction(0, "Pausar", broadcast(c, ACT_PAUSE))
-                .addAction(0, "Trocar de peito", broadcast(c, ACT_SWITCH));
-        } else {
-            b.setShowWhen(false).setUsesChronometer(false)
-                .setContentText(mss(total) + " · Mamada pausada · começou " + start)
-                .addAction(0, "Continuar", broadcast(c, ACT_RESUME));
-        }
-        b.addAction(0, "Terminar", open(c, true));
         nm.notify(ID, b.build());
+    }
+
+    private static RemoteViews views(Context c, int layout, String run, long total) {
+        boolean big = layout == R.layout.mamada_big;
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
+        v.setTextViewText(R.id.mamada_label, c.getString(run == null ? R.string.mamada_pausada
+            : !big ? R.string.mamada_curto : "l".equals(run) ? R.string.mamada_esquerdo : R.string.mamada_direito));
+        // O relógio do Android conta sozinho a partir do tempo já mamado. Parado, vai o texto: um relógio
+        // parado voltaria a somar quando o Android redesenhasse a notificação.
+        if (run != null) v.setChronometer(R.id.mamada_time, SystemClock.elapsedRealtime() - total, null, true);
+        else v.setTextViewText(R.id.mamada_time, mss(total));
+        v.setOnClickPendingIntent(R.id.mamada_finish, open(c, true));
+        if (big) {
+            v.setViewVisibility(R.id.mamada_switch, run == null ? View.GONE : View.VISIBLE);
+            v.setOnClickPendingIntent(R.id.mamada_switch, broadcast(c, ACT_SWITCH));
+            v.setTextViewText(R.id.mamada_pause, c.getString(run == null ? R.string.mamada_continuar : R.string.mamada_pausar));
+            v.setOnClickPendingIntent(R.id.mamada_pause, broadcast(c, run == null ? ACT_RESUME : ACT_PAUSE));
+        }
+        return v;
     }
 
     private static PendingIntent open(Context c, boolean finish) {

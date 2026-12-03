@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fechada (item 135), como a do sono: "Mamando" com o tempo embaixo e o "Terminar" numa linha (48 dp). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="48dp" android:orientation="horizontal" android:gravity="center_vertical">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/mamada_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:includeFontPadding="false" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
+        <Chronometer android:id="@+id/mamada_time" android:maxLines="1" android:includeFontPadding="false" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/mamada_time" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
+    </LinearLayout>
+    <TextView android:id="@+id/mamada_finish" android:layout_width="wrap_content" android:layout_height="36dp" android:gravity="center" android:textSize="14sp" android:fontFamily="sans-serif-medium"
+        android:background="@drawable/mamada_botao" android:text="@string/mamada_terminar" android:textColor="@color/mamada_botao_texto" android:layout_marginStart="8dp" android:paddingStart="16dp" android:paddingEnd="16dp"/>
+</LinearLayout>
