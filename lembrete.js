@@ -1,14 +1,12 @@
 // Lembrete de registrar (item 120; textos e regras aprovados pelo Patrick em 29/11, no lugar dos avisos de
 // 3 em 3 horas do item 30). Sem navegador nem banco: o app.js passa a hora do último registro da família,
 // em quantos dias há registro, e marca no celular o que sair daqui. Testes em testes/lembrete.mjs.
-import { startOfDay, addDays } from './util.js';
+import { startOfDay, addDays, atTime } from './util.js';
 import { wakeRef, babyWin, NEED_DAYS } from './janela.js';
 
 // Uma mensagem às 15h (dentro do intervalo de 14h às 17h) nos dias 1, 3 e 7 sem anotar; a última, 3 dias
 // depois do dia 7.
 export const REM_TIME = '15:00', REM_DAYS = [1, 3, 7], REM_LAST_AFTER = 3, FULL_DAYS = 4;
-
-const atTime = (d0, hhmm) => { const d = new Date(d0), [H, M] = hhmm.split(':').map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), H, M).getTime(); };
 
 // Os textos, aprovados palavra por palavra.
 export const REM_TEXT = {

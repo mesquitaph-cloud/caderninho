@@ -29,7 +29,6 @@ export function nightNow(b) {
   const x = nightHist(b).at(-1);
   return x ? { start: x.start, end: x.end } : { start: NIGHT_START, end: NIGHT_END };
 }
-export const isDefault = c => c.start === NIGHT_START && c.end === NIGHT_END;
 // "20h às 6h"
 export const nightText = c => c.start + 'h às ' + c.end + 'h';
 // A lista depois de salvar um horário que vale a partir de hoje (troca o de hoje, se já houver).

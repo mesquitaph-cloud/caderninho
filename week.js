@@ -1,6 +1,6 @@
 // Painel da semana: os 7 dias que terminam no dia escolhido.
 // Só junta o que foi registrado: não avalia o bebê. A referência para a idade vem pronta em "ref".
-import { MIN, HOUR, startOfDay, addDays, hm, dur, esc, dayTitle, shortDay, DIAS, label, detail, CARE, n1, lullsOf } from './util.js';
+import { MIN, startOfDay, addDays, hm, dur, esc, dayTitle, shortDay, DIAS, label, detail, CARE, n1, lullsOf } from './util.js';
 import { OLD_RULE, napsOf } from './noite.js';
 
 // "Dia a dia": uma barra por dia do que estiver escolhido. Em fraldas, a parte de baixo é das com cocô.
@@ -203,7 +203,6 @@ function barChart(all, now, metric) {
   return s + '</svg>';
 }
 
-const nf = n1;
 const span = ([a, z]) => dur(z - a) + ' · ' + shortDay(startOfDay(a)) + ', das ' + hm(a) + ' às ' + hm(z);
 // Intervalo que pode passar de um dia: "1 dia e 5h · de seg 21, 07:30 a ter 22, 12:40".
 function durLong(ms) {
@@ -274,9 +273,9 @@ export function weekHtml({ end, evs, sleep, now, show, metric, on, zoom = null, 
 
   h += `<div class="card"><h3>Média por dia</h3>${cap ? `<p class="cap">${cap}</p>` : ''}<div class="tiles">
     ${tile('--c-sleep', 'Sono', dur(avg(d => d.slept)), (avg(d => d.nap) >= MIN ? 'de dia: ' + dur(avg(d => d.nap)) + ' · ' : '') + 'maior sono seguido: ' + (longest ? dur(longest[1] - longest[0]) : '—'))}
-    ${tile('--c-feed', 'Mamadas', nf(avg(d => d.feeds.length)), feedSub)}
-    ${tile('--c-diaper', 'Fraldas', nf(avg(d => d.dia.length)), nf(avg(d => d.poo)) + ' com cocô')}
-    ${k.pump ? tile('--c-pump', 'Ordenhas', nf(avg(d => d.pumps.length)), Math.round(avg(d => d.pumpMl)) + ' ml por dia') : ''}
+    ${tile('--c-feed', 'Mamadas', n1(avg(d => d.feeds.length)), feedSub)}
+    ${tile('--c-diaper', 'Fraldas', n1(avg(d => d.dia.length)), n1(avg(d => d.poo)) + ' com cocô')}
+    ${k.pump ? tile('--c-pump', 'Ordenhas', n1(avg(d => d.pumps.length)), Math.round(avg(d => d.pumpMl)) + ' ml por dia') : ''}
   </div></div>` + ref;
 
   h += `<div class="card"><h3>Dia a dia</h3><div class="mets">${Object.entries(METRICS).filter(([m]) => mets[m]).map(([m, v]) => `<button class="met" data-met="${m}" aria-pressed="${metric === m}">${v.name}</button>`).join('')}</div>

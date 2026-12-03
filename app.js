@@ -1,7 +1,7 @@
 import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
-         sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
+         sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
@@ -18,7 +18,7 @@ import { remPlan } from './lembrete.js';
 import { taskTimes, sameTask, daySlots } from './tarefas.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
 import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
-import { ONB_KEY, LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
+import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
 import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pediatra.js';
@@ -81,6 +81,10 @@ function errMsg(e) { const m = e?.message || ''; for (const k in ERR) if (m.incl
 const REFER_TEXT = 'Conhece o Soneca? É um app para anotar a rotina do bebê (mamadas, sono, fraldas) numa linha do tempo que toda a família vê junto. Baixe pelo link, entre com seu e-mail e crie a sua família.';
 
 /* ---------- início ---------- */
+// Toda entrada no app passa por aqui: sem conexão, mostra o aviso em vez de ficar carregando.
+function startApp() {
+  return boot().catch(() => { show('scrLogin'); err('errEmail', 'Não foi possível abrir o Soneca. Confira a conexão e recarregue.'); });
+}
 async function boot() {
   const tok = new URLSearchParams(location.search).get('convite');
   if (tok) { lsSet('cad-invite', tok); history.replaceState(null, '', '/'); }
@@ -274,7 +278,7 @@ $('fCode').addEventListener('submit', async e => {
   }
   stopWait(); lsSet(CODE_KEY, null);
   $('fCode').hidden = true; $('fEmail').hidden = false;
-  show('scrLoading'); boot();
+  show('scrLoading'); startApp();
 });
 $('backEmail').onclick = () => { stopWait(); $('fCode').hidden = true; $('fEmail').hidden = false; };
 // Conta de demonstração da revisão da Apple: o revisor não recebe o código, então entra com senha.
@@ -291,7 +295,7 @@ $('fPass').addEventListener('submit', async e => {
   if (error) return err('errPass', /invalid/i.test(error.message || '') ? 'Senha errada. Confira e tente de novo.'
                                                                       : 'Não foi possível entrar. Confira a conexão e tente de novo.');
   $('fPass').hidden = true; $('fEmail').hidden = false;
-  show('scrLoading'); boot();
+  show('scrLoading'); startApp();
 });
 $('backPass').onclick = () => { $('fPass').hidden = true; $('fEmail').hidden = false; };
 // Entrar com Google e Apple. No app (iPhone e Android), pela janela do próprio celular (plugin
@@ -333,7 +337,7 @@ appPlugin?.addListener('appUrlOpen', ({ url }) => {
   const tok = inviteIn(url); if (!tok) return;
   lsSet('cad-invite', tok);
   // Sem sessão, o convite espera a entrada; com sessão, abre a tela do convite já.
-  if (st.user) { show('scrLoading'); boot(); }
+  if (st.user) { show('scrLoading'); startApp(); }
 });
 let socialReady = null;
 $('sso').hidden = !GOOGLE_LOGIN && !(IOS_APP && APPLE_LOGIN);
@@ -375,7 +379,7 @@ async function nativeLogin(provider, btn) {
     const code = result.authorizationCode || result.accessToken?.token;
     if (provider === 'apple' && code) await sb.functions.invoke('apple-login', { body: { action: 'save', code } }).catch(() => {});
     busy(btn, false);
-    show('scrLoading'); boot();
+    show('scrLoading'); startApp();
   } catch (e) {
     busy(btn, false); socialReady = null;
     if (/cancel/i.test(e?.message || '')) return; // fechou a janela: fica na entrada, sem aviso
@@ -404,7 +408,7 @@ $('fName').addEventListener('submit', async e => {
   // "Você é" vai à parte: sem o 027, o nome salva do mesmo jeito.
   if (role) await sb.from('profiles').update({ caregiver: role, family_side: KIN_SIDED.has(role) ? roleSide : null }).eq('id', st.user.id);
   busy(btn, false);
-  show('scrLoading'); boot();
+  show('scrLoading'); startApp();
 });
 /* "Você é" (itens 47 e 75; textos e desenho aprovados em 17/11). O parentesco (profiles.caregiver) e o
    lado da família (profiles.family_side) são dois campos; tudo opcional. O lado só vale para quem está em
@@ -451,7 +455,7 @@ $('scrName').addEventListener('click', e => {
 // Boas-vindas: "Começar" abre as perguntas do bebê; "Já tenho conta" vai ao login.
 $('wStart').onclick = () => onbStart('start', 'novo');
 $('wLogin').onclick = () => showLogin(false, true);
-$('backPaste').onclick = () => { show('scrLoading'); boot(); };
+$('backPaste').onclick = () => { show('scrLoading'); startApp(); };
 
 /* ---------- aceites (015) ---------- */
 // A prova de cada aceite fica no banco (conta, tipo, versão, data e hora); ninguém edita nem apaga.
@@ -483,7 +487,7 @@ $('acceptTerms').onclick = async () => {
   const ok = await addConsent('terms');
   busy($('acceptTerms'), false);
   if (!ok) return err('errTerms', 'Não foi possível registrar o aceite. Confira a conexão e tente de novo.');
-  show('scrLoading'); boot();
+  show('scrLoading'); startApp();
 };
 function showBabyOk(fid) {
   const fam = st.families.find(f => f.id === fid);
@@ -529,7 +533,7 @@ async function showInvite(tok) {
     lsSet('cad-invite', null); await loadFamilies(); openFamily(fid);
   };
 }
-$('skipInvite').onclick = () => { lsSet('cad-invite', null); show('scrLoading'); boot(); };
+$('skipInvite').onclick = () => { lsSet('cad-invite', null); show('scrLoading'); startApp(); };
 
 // Convite colado: para quem abriu o link no navegador ou estava com uma versão antiga do app (Ca, 17/10).
 // Aceita o link inteiro, com ou sem https://, ou só o código.
@@ -769,11 +773,15 @@ async function onbCreate() {
   if (bid) await sb.from('babies').update({ night: nightSave(null, O.sleep ? O.night : NEW_NIGHT_START, NIGHT_END, now) }).eq('id', bid);
   if (O.sleep === 'wake' && O.alert !== null) await setWinAlert(O.alert, true);
   onbClear(); O = null;
-  await loadFamilies(); openFamily(fid);
+  // A família já existe: se a leitura falhar, boot() a encontra ou mostra o aviso.
+  try { await loadFamilies(); openFamily(fid); } catch { show('scrLoading'); startApp(); }
   return true;
 }
 
 /* ---------- abrir família ---------- */
+function clearBabyData() {
+  st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
+}
 async function openFamily(fid) {
   const fam = st.families.find(f => f.id === fid);
   // Quem criou a família autoriza os dados do bebê antes de abrir (famílias de antes do 015).
@@ -790,7 +798,10 @@ async function openFamily(fid) {
   st.babies = babies || []; st.members = mem || []; st.track = fset?.sleep_track !== false; st.nightCard = fset?.night_card !== false;
   await loadNames(st.members.map(m => m.user_id));
   const savedBaby = lsGet('cad-baby-' + fid);
+  const prevBaby = st.baby?.id;
   st.baby = st.babies.find(b => b.id === savedBaby) || st.babies[0] || null;
+  // Outro bebê: nada do anterior fica na tela se alguma consulta falhar.
+  if (st.baby?.id !== prevBaby) clearBabyData();
   subscribe(fid);
   await Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]);
   st.tab = 'home'; FP.invite = null;
@@ -2014,6 +2025,8 @@ function fields(ev) {
   if (CARE[ev.kind]) f.duration_min = ev.duration_min ?? null;
   // A tarefa avulsa não dá baixa na rotina (037). Só vai quando é avulsa; editar não mexe.
   if (ev.loose) f.loose = true;
+  // Tipo de leite da mamadeira (029): só vai quando há o que mandar (ou limpar).
+  if ('milk' in ev) f.milk = ev.milk ?? null;
   if ('lap_min' in ev) f.lap_min = ev.lap_min ?? null;
   if (ev.kind === 'ninar') f.duration_min = ev.duration_min ?? null;
   if (ev.kind === 'burp') f.burp = ev.burp;
@@ -2542,12 +2555,12 @@ function dialInner(ink) {
     }
     const inner = H === 0 || H > 12; [hx, hy] = dialPt(H % 12, inner ? R * .5 : R * .8); if (inner) knob = 16;
   } else {
-    for (let k = 0; k < 12; k++) { const [x, y] = dialPt(k, R * .8); nums += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="16">${String(k * 5).padStart(2, '0')}</text>`; }
+    for (let k = 0; k < 12; k++) { const [x, y] = dialPt(k, R * .8); nums += `<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="16">${pad(k * 5)}</text>`; }
     [hx, hy] = [DIAL_C + R * .8 * Math.sin(M * Math.PI / 30), DIAL_C - R * .8 * Math.cos(M * Math.PI / 30)];
   }
-  const shown = mode === 'h' ? String(H).padStart(2, '0') : String(M).padStart(2, '0');
+  const shown = mode === 'h' ? pad(H) : pad(M);
   const seg = (m, v) => `<button class="dh${mode === m ? ' on' : ''}" data-act="dm" data-val="${m}" aria-pressed="${mode === m}" aria-label="${m === 'h' ? 'Escolher a hora' : 'Escolher os minutos'}">${v}</button>`;
-  return `<div class="dtop">${seg('h', String(H).padStart(2, '0'))}<span class="dcolon">:</span>${seg('m', String(M).padStart(2, '0'))}</div>
+  return `<div class="dtop">${seg('h', pad(H))}<span class="dcolon">:</span>${seg('m', pad(M))}</div>
     <svg class="dface" viewBox="0 0 260 260" role="img" aria-label="Relógio: toque ou arraste para escolher ${mode === 'h' ? 'a hora' : 'os minutos'}" >
     <circle cx="130" cy="130" r="124" class="dbg"/><line x1="130" y1="130" x2="${hx}" y2="${hy}" class="dhand"/><circle cx="130" cy="130" r="4" class="dpin"/>
     <circle cx="${hx}" cy="${hy}" r="${knob}" class="dknob"/><g class="dnum">${nums}</g><text x="${hx}" y="${hy + 5}" text-anchor="middle" font-size="15" class="dsel">${shown}</text></svg>`;
@@ -2565,7 +2578,7 @@ function dialPoint(e) {
   let [H, M] = S.time.split(':').map(Number);
   if ((S.dm || 'h') === 'h') { const k = Math.round(ang / 30) % 12, inner = dist < DIAL_R * .65; H = inner ? (k === 0 ? 0 : k + 12) : (k === 0 ? 12 : k); }
   else M = Math.round(ang / 6) % 60;
-  S.time = String(H).padStart(2, '0') + ':' + String(M).padStart(2, '0');
+  S.time = pad(H) + ':' + pad(M);
   // Na edição, a hora escolhida vale para o dia mais próximo do horário original (00:10 e escolheu 23:50: ontem às 23:50),
   // a menos que a pessoa tenha escolhido a data no seletor.
   if (S.edit && !S.dateSet) {
@@ -3269,14 +3282,6 @@ const lastGiven = m => [...st.entries.values()].filter(e => e.kind === 'med' && 
 const prnNext = (m, last = lastGiven(m)) => last && m.every_hours && last.t + m.every_hours * HOUR > Date.now() ? last.t + m.every_hours * HOUR : null;
 const medWhen = m => (m.schedule === 'every' ? `de ${m.every_hours} em ${m.every_hours} horas` : 'todo dia')
   + (m.days ? ' · até ' + dayTitle(medEnd(m) - DAY / 2).toLowerCase() : ' · sem data para acabar');
-// "Marcar agora" no remédio de horário: se a dose mais recente que já passou da hora ficou sem marcar,
-// é ela; senão, adianta a próxima sem marcar. Nulo se não há dose nas próximas 24 horas.
-function nowDose(m) {
-  const now = Date.now(), ds = dosesFrom(now - DAY, now + DAY).filter(d => d.m.id === m.id);
-  const cur = ds.findLast(d => d.due <= now);
-  return cur && !cur.e ? cur : ds.find(d => d.due > now && !d.e) || null;
-}
-
 // Marcar (ou pular) uma dose. Se outra pessoa marcou antes, addEntry avisa e recarrega. by: quem deu,
 // quando foi escolhido (só vai quando há, para salvar mesmo sem o 022).
 // Vibração bem curta quando a dose fica marcada: o toque leve do sistema. Se falhar, segue sem vibrar.
@@ -4363,7 +4368,7 @@ async function selectBaby(id) {
   st.baby = st.babies.find(b => b.id === id); lsSet('cad-baby-' + st.family.id, id);
   st.trend.off = 0; st.trend.sel = null;
   // Outro bebê: nada do anterior pode aparecer com o nome deste.
-  st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
+  clearBabyData();
   await Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]); render();
 }
 // "Você é" no Perfil e em Família › Membros (item 75): o mesmo campo nos dois lugares, a lista completa à vista e
@@ -4885,7 +4890,7 @@ async function afterLeavingFamily() {
   S = null; $('scrim').hidden = true; $('sheet').hidden = true;
   await loadFamilies();
   if (st.families.length) openFamily(st.families[0].id);
-  else { show('scrLoading'); boot(); }
+  else { show('scrLoading'); startApp(); }
 }
 // Os toques nas abas Família e Perfil.
 async function paneAction(a, v, btn) {
@@ -5356,7 +5361,7 @@ addEventListener('touchcancel', () => { if (pull) { pull = null; pullHide(); } }
 // Aparência escolhida em Perfil (claro ou escuro); sem escolha, segue o celular.
 const savedTheme = lsGet('cad-theme'); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
 
-boot().catch(() => { show('scrLogin'); err('errEmail', 'Não foi possível abrir o Soneca. Confira a conexão e recarregue.'); });
+startApp();
 
 // iPhone ou iPad (o iPad se apresenta como Mac): vai junto das sugestões.
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

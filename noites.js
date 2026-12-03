@@ -22,18 +22,18 @@
 //   guardado ficam com a regra antiga, acima; os outros usam a nova: a noite vai do começo ao fim escolhidos
 //   pela família, um sono que começa antes e passa do começo conta inteiro, a hora de dormir é o primeiro
 //   sono da noite (sai a regra das 3 h) e despertar é acordar e voltar a dormir depois dele, até o fim.
-import { HOUR, esc, dur, hm, addDays, label, MESES, MESES_L, SYMPTOM } from './util.js';
+import { HOUR, esc, dur, hm, addDays, label, MESES, MESES_L, SYMPTOM, plural, n1, LONG_SLEEP } from './util.js';
 import { before, beforeLine } from './week.js';
 import { OLD_RULE, bounds, napsOf, nightText } from './noite.js';
 
-const LONG = 6 * HOUR, BED = 3 * HOUR, FEW = 3, MAX_SLEEP = 14 * HOUR;
+const LONG = 6 * HOUR, BED = 3 * HOUR, FEW = 3;
 
 // Uma noite por dia d. Regra antiga: os sonos que começam em [d 18h, d+1 6h). Regra nova: os que começam
 // em [começo, fim) e o que começa antes do começo (depois do fim da noite de antes) e passa dele.
 // Também usada por Tendências (tendencias.js), que precisa dos sonos de cada noite (ns).
 // rule: a regra de cada dia, de nightRule (noite.js); sem ela, a antiga.
 export function nights(a, z, evs, sleeps, now, rule = OLD_RULE) {
-  const out = [], ivs = sleeps.filter(([x, y]) => y - x <= MAX_SLEEP);
+  const out = [], ivs = sleeps.filter(([x, y]) => y - x <= LONG_SLEEP);
   const feeds = evs.filter(e => e.kind === 'feed'), baths = evs.filter(e => e.kind === 'bath');
   const syms = evs.filter(e => e.kind === 'symptom' || e.kind === 'vomit');
   for (let d = a; d < z; d = addDays(d, 1)) {
@@ -99,7 +99,6 @@ function group(title, keyA, keyB, inA, rest, rs) {
   return `<div class="nt-g"><h4>${title}</h4><div class="nt-key"><span><i class="nt-ia"></i>${keyA}</span><span><i class="nt-ib"></i>${keyB}</span></div>${items}</div>`;
 }
 const fewBox = (title, text) => `<div class="nt-g"><h4>${title}</h4><p class="nt-few">${text}</p></div>`;
-const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
 // Os despertares do mês, sem comparar: tempo até voltar a dormir, mamada e sintoma.
 function wakesBox(all, month) {
@@ -108,7 +107,7 @@ function wakesBox(all, month) {
   const sym = ws.filter(w => w.syms.length).length, counts = {};
   for (const s of ws.flatMap(w => w.syms)) counts[s] = (counts[s] || 0) + 1;
   const list = Object.entries(counts).sort((x, y) => y[1] - x[1]).map(([s, c]) => `${esc(s)} (${c})`).join(', ');
-  const withW = all.filter(n => n.wakes.length).length, perNight = (W / withW).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  const withW = all.filter(n => n.wakes.length).length, perNight = n1(W / withW);
   return `<div class="nt-g"><h4>${T}</h4><p class="nt-sub">${plural(W, 'despertar', 'despertares')} em ${plural(all.length, 'noite', 'noites')}.</p>
     <div class="nt-it"><p>Noites com despertar</p>${val(withW, all.length, 'nt-a', '--c-sleep')}</div>
     <div class="nt-it"><p>Média nas noites com despertar</p><div class="nt-v1"><b class="nt-a">${perNight} por noite</b></div></div>

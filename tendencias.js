@@ -19,12 +19,12 @@
 //   guardado seguem a regra antiga (acima); os outros, a noite e as sonecas da regra nova.
 // Nesta versão só Sono e Peso têm conteúdo; Mamadas, Fraldas e Ordenha mostram "Em construção". O Peso (item 75, etapa 3)
 // vem pronto do app, em `peso`, porque a lista e a folha de anotar moram lá.
-import { HOUR, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals } from './util.js';
+import { HOUR, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
 import { nights, nightName } from './noites.js';
 import { OLD_RULE, bounds, napsOf } from './noite.js';
 
 export const DAY_SPAN = 14, WEEKS = 12;
-const FEW_DAY = 4, FEW_WEEK = 4, GAP = 3 * HOUR, MAX_SLEEP = 14 * HOUR, EMPTY_DAYS = 3;
+const FEW_DAY = 4, FEW_WEEK = 4, GAP = 3 * HOUR, EMPTY_DAYS = 3;
 const sum = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
 const mean = (xs, f) => xs.length ? sum(xs, f) / xs.length : null;
 
@@ -69,14 +69,14 @@ export function trendWindow(mode, off, now, first) {
 // dia, então um sono que passa da meia-noite se divide entre os dois dias. `open`: o começo do sono em
 // andamento, que conta até agora (item 81, decidido com o Patrick em 19/11).
 const clip = (all, d) => { const d1 = addDays(d, 1); return sum(all, ([x, y]) => Math.max(0, Math.min(y, d1) - Math.max(x, d))); };
-const withOpen = (ivs, open, now) => open !== null && open !== undefined && now - open <= MAX_SLEEP ? [...ivs, [open, now]] : ivs;
+const withOpen = (ivs, open, now) => open !== null && open !== undefined && now - open <= LONG_SLEEP ? [...ivs, [open, now]] : ivs;
 export function calendarSleep(ivs, open, now, d) { return clip(withOpen(ivs, open, now), d); }
 
 // Números de cada dia d. `day`: o sono do dia de calendário (0h às 24h). Os outros, da manhã de d até a
 // manhã seguinte (a noite que começa em d, contada em d).
 export function dayRows(days, evs, now, rule) {
   if (!days.length) return [];
-  const { out, open } = sleepIntervals(evs), ivs = out.filter(([x, y]) => y - x <= MAX_SLEEP);
+  const { out, open } = sleepIntervals(evs), ivs = out.filter(([x, y]) => y - x <= LONG_SLEEP);
   const nmap = new Map(nights(days[0], addDays(days.at(-1), 1), evs, out, now, rule).map(n => [n.d, n]));
   const marks = evs.filter(e => e.kind === 'sleep' || e.kind === 'wake');
   return days.map(d => {
@@ -88,7 +88,7 @@ export function dayRows(days, evs, now, rule) {
     // A noite foi anotada do começo ao fim?
     let whole = !!(n && n.hasBed);
     if (whole && open !== null && open >= w0 && open < w1) whole = false;        // falta o acordou
-    if (whole && out.some(([x, y]) => x >= w0 && x < w1 && y - x > MAX_SLEEP)) whole = false;
+    if (whole && out.some(([x, y]) => x >= w0 && x < w1 && y - x > LONG_SLEEP)) whole = false;
     if (whole) {
       let cur = n.t0;
       for (const [x, y] of ns) { if (x < n.t0) continue; if (x - cur > GAP) { whole = false; break; } cur = Math.max(cur, y); }
