@@ -3642,7 +3642,6 @@ const taskName = r => r.kind === 'care' ? r.name : TASK_NAME[r.kind];
 // "Banho de sol marcado", "Massagem marcada": o feminino de cada tarefa.
 const TASK_FEM = ['massage', 'nasal', 'ointment', 'care'];
 const fem = (k, m, f) => TASK_FEM.includes(k) ? f : m;
-const taskTimes = r => (r.times || []).map(x => x.slice(0, 5)).sort();
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 // Os horários (ou as vezes) de um dia: a conta está em tarefas.js.
 const taskSlots = (r, d0 = startOfDay(Date.now())) => daySlots(r, sortedEntries(), d0);
