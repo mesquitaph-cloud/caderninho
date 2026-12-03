@@ -158,7 +158,8 @@ _Evite_: doença, diagnóstico, mal-estar, intercorrência
 **Tarefa** (antes "cuidado", até 08/11):
 O que a família escolhe no botão Tarefas: massagem, banho, lavagem nasal, tummy time, banho de sol,
 arroto, pomada ou outra tarefa. Anotada avulsa ("Anotar uma tarefa avulsa") tem o horário e uma
-observação, se quiser. Tummy time e banho de sol podem ter quantos minutos duraram; no arroto, marca-se
+observação, se quiser. A avulsa é um registro à parte: não dá baixa em horário da rotina nem conta nas
+"vezes por dia". Tummy time e banho de sol podem ter quantos minutos duraram; no arroto, marca-se
 "Pôs para arrotar", "Arrotou" ou os dois, sem tempo; na pomada, quais foram passadas; na outra tarefa, o
 que foi feito é escrito à mão e é obrigatório.
 _Evite_: cuidado (nome antigo), atividade, procedimento, atalho
