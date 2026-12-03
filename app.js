@@ -1643,7 +1643,7 @@ $('ask').addEventListener('click', async e => {
 
 /* ---------- Cartão da rotina da noite (item 82, prévia aprovada em 22/11) ---------- */
 // Na tela Hoje, a partir de 1 h antes de a noite do bebê começar (noite.js) até o começo dela, e só com o
-// bebê acordado (item 95). O × dispensa só por hoje, neste celular (cad-noite82-dia); a família liga e desliga
+// bebê acordado (item 95). O × anota as tarefas marcadas e dispensa só por hoje, neste celular (cad-noite82-dia); a família liga e desliga
 // em "Lembrar de começar a rotina da noite?" (item 102, supabase/030). Item 122: um passo fixo de ambiente
 // (registro 'care' com esse nome) mais as tarefas com "Incluir na rotina da noite" (routines.night,
 // supabase/035). Item 104: só contam com todos. Até lá, as marcas ficam neste celular; no último, os que faltam
@@ -1665,7 +1665,7 @@ function n82Done(k, nome) {
   if (nome === N82_CALM) return has(N82_CALM) || N82_OLD.every(has);
   return today.some(e => n82Is(e, k, nome) && ((k !== 'care' && n82Marked(e)) || e.t >= ini));
 }
-// Até o último passo, as marcas ficam só neste celular (só as de hoje); o × apaga, e nada vai para o banco.
+// Até o último passo ou o ×, as marcas ficam só neste celular (só as de hoje).
 const N82_MARCAS = 'cad-noite82-marcas';
 const n82Key = () => localDate(Date.now()) + '|' + st.baby.id;
 const n82Pend = () => { try { const v = JSON.parse(lsGet(N82_MARCAS)); return v.k === n82Key() ? v.l : []; } catch { return []; } };
@@ -1734,16 +1734,22 @@ async function n82Auto() {
   if (!ok) { n82Stuck = true; return render(); }
   n82SetPend([]); buzz(); render(); n82Started();
 }
+// Se o cartão está na hora de aparecer (os cartões de boas-vindas passam na frente dele).
+function n82Visible() {
+  const b = st.baby, now = Date.now();
+  if (!b || st.nightCard === false || lsGet(N82_DIA) === localDate(now) || bvCard()) return false;
+  const ini = startOfDay(now) + nightNow(b).start * HOUR;
+  if (now < ini - HOUR || now >= ini) return false;
+  // Item 95 (25/11): com o bebê dormindo, o cartão espera ele acordar, para a tela não ficar poluída.
+  return liveOpen(sleepIntervals(sortedEntries()).open, now) === null;
+}
 function noite82Card() {
   if (n82Busy) return bvHtml.bvTop || '';   // o botão está confirmando: o cartão espera
   const b = st.baby, now = Date.now();
-  if (!b || st.nightCard === false || lsGet(N82_DIA) === localDate(now)) return '';
-  const ini = startOfDay(now) + nightNow(b).start * HOUR;
-  if (now < ini - HOUR || now >= ini) return '';
+  if (b && n82Pend().length) { const ini = startOfDay(now) + nightNow(b).start * HOUR; if (now >= ini) setTimeout(n82Night, 0, ini); }
+  if (!n82Visible()) return '';
   // Item 123: com tudo feito, o cartão sai. As marcas que sobraram saem junto, para o n82Auto não regravar um passo apagado depois.
   if (n82Steps().every(([k, n]) => n82Done(k, n))) { if (n82Pend().length) n82SetPend([]); return ''; }
-  // Item 95 (25/11): com o bebê dormindo, o cartão espera ele acordar, para a tela não ficar poluída.
-  if (liveOpen(sleepIntervals(sortedEntries()).open, now) !== null) return '';
   const nome = (b.name || '').trim() ? deName(b) : 'do bebê';
   if (n82Pend().length && n82Full(n82Pend())) setTimeout(n82Auto);
   return `<section class="card bv n82" aria-labelledby="n82T"><button class="x" data-n82="x" aria-label="Fechar">×</button>`
@@ -1753,9 +1759,34 @@ function noite82Card() {
         return `<button class="n82t${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" data-n82="${esc(k + '|' + n)}"><span class="sgi"><span class="n82b">${on ? CHECK : ''}</span><span>${esc(n)}</span></span></button>`; }).join('') + '</div>'
     + '<button class="lnk n82add" data-n82="build">+ Montar minha rotina</button></section>';
 }
+// Quando o cartão sai de vez (o × ou o começo da noite), as tarefas marcadas nele são anotadas, para não
+// voltarem como pendentes (02/12). O passo de ambiente não é gravado: sozinho, ele diria no Diário que a rotina
+// começou. Falso se alguma gravação falhar.
+async function n82Record(t) {
+  const pend = n82Pend();
+  for (const [k, n] of n82Steps().slice(1).filter(([k, n]) => pend.includes(n) && !n82Done(k, n)))
+    if (!await addEntry({ kind: k, t, note: k === 'care' ? n : N82_NOTA })) return false;
+  n82SetPend([]);
+  return true;
+}
+async function n82Close() {
+  if (n82Busy) return;
+  n82Busy = true;
+  try { if (await n82Record(Date.now())) lsSet(N82_DIA, localDate(Date.now())); }
+  finally { n82Busy = false; render(); }
+}
+// A noite começou: anota com o horário de um minuto antes, quando o cartão ainda estava na tela.
+async function n82Night(ini) {
+  if (n82Busy || n82Stuck || !n82Pend().length) return;
+  n82Busy = true;
+  let ok = false;
+  try { ok = await n82Record(ini - MIN); } finally { n82Busy = false; }
+  if (!ok) n82Stuck = true;
+  render();
+}
 $('paneHome').addEventListener('click', async e => {
   const b = e.target.closest('[data-n82]'); if (!b) return;
-  if (b.dataset.n82 === 'x') { n82SetPend([]); lsSet(N82_DIA, localDate(Date.now())); return render(); }
+  if (b.dataset.n82 === 'x') return n82Close();
   if (b.dataset.n82 === 'build') return tasksSheet();
   const [k, ...n] = b.dataset.n82.split('|'), nome = n.join('|'), pend = n82Pend();
   if (n82Busy || n82Done(k, nome)) return;
@@ -3611,7 +3642,6 @@ const taskName = r => r.kind === 'care' ? r.name : TASK_NAME[r.kind];
 // "Banho de sol marcado", "Massagem marcada": o feminino de cada tarefa.
 const TASK_FEM = ['massage', 'nasal', 'ointment', 'care'];
 const fem = (k, m, f) => TASK_FEM.includes(k) ? f : m;
-const taskTimes = r => (r.times || []).map(x => x.slice(0, 5)).sort();
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 // Os horários (ou as vezes) de um dia: a conta está em tarefas.js.
 const taskSlots = (r, d0 = startOfDay(Date.now())) => daySlots(r, sortedEntries(), d0);
@@ -3623,9 +3653,11 @@ const setOff = id => lsSet(OFF, JSON.stringify([...offList().filter(x => +x.spli
 
 // Tela inicial: de cada tarefa de horário fixo, o horário mais recente que já chegou, sem marcar.
 function homeTasks() {
-  const now = Date.now(), out = [];
+  const now = Date.now(), out = [], noite = n82Visible(), marcadas = st.baby ? n82Pend() : [];
   for (const r of st.routines) {
-    if (r.schedule !== 'fixed') continue;
+    // Com o cartão da rotina da noite na tela, as tarefas da rotina ficam só nele. A já marcada nele conta
+    // como feita mesmo com o cartão esperando o bebê acordar.
+    if (r.schedule !== 'fixed' || (r.night && (noite || marcadas.includes(taskName(r))))) continue;
     const x = taskSlots(r).filter(x => x.due <= now).at(-1);
     if (x && !x.e && !isOff(x.id)) out.push({ r, ...x });
   }
