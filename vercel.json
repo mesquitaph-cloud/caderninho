@@ -1,4 +1,5 @@
 {
+  "ignoreCommand": "bash vercel-pular.sh",
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "caderninho-bay.vercel.app" }], "destination": "https://soneca.app.br/", "permanent": true },
     { "source": "/:path((?!\\.well-known/).*)", "has": [{ "type": "host", "value": "caderninho-bay.vercel.app" }], "destination": "https://soneca.app.br/:path", "permanent": true },
