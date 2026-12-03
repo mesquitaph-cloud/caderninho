@@ -25,3 +25,14 @@ testes/
 /vendor/
 # Imagens e ferramentas das lojas: o site não usa, e pesavam 19 MB em cada deploy.
 loja/
+# Também só do app. Ficam no site: legal.js, janela.js e o que ele importa (util.js, noite.js).
+/aviso83.js
+/convite35.js
+/lembrete.js
+/login.js
+/noites.js
+/novidades.js
+/onboarding.js
+/sono-bloqueio.js
+/tarefas.js
+/tendencias.js

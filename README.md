@@ -1103,7 +1103,8 @@ declarada no `Info.plist`.
   interno, sem revisão beta), com o número da compilação seguinte ao último do TestFlight. O esquema `App` fica compartilhado em
   `ios/App/App.xcodeproj/xcshareddata`.
 - **Site:** continua sem build. O `.vercelignore` deixa fora da Vercel o que não é do site (`ios/`,
-  `scripts/`, `supabase/`, `loja/`, os `.md` e o `package.json`, para a Vercel não tentar instalar nada).
+  `scripts/`, `supabase/`, `loja/`, os `.md` e o `package.json`, para a Vercel não tentar instalar nada). O `vercel-pular.sh` (`ignoreCommand` no `vercel.json`)
+  pula o deploy quando, desde o último deploy da branch, só mudou o que está no `.vercelignore`.
 
 - **Ícone e abertura (12/10):** prévia aprovada (privada): https://claude.ai/artifact/HQG9RW4a4cCcaJq3tHvGLN.
   Ícone de 1024 px igual ao do site (céu do sono e capivara marrom), com a versão para ícones escuros do
