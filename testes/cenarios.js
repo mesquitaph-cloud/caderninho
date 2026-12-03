@@ -61,6 +61,7 @@ if (CEN === 'nascimento' || CEN === 'sem-nascimento') {
 // fralda há 2h50 e dorme há 2h40, sem nada depois.
 if (CEN === 'dorme-muito') {
   rmWhere(e => at(e) >= NOW - 200 * MIN);
+  add(NOW - 200 * MIN, 'wake'); // fecha um sono que a rotina de base tenha deixado aberto
   add(NOW - 190 * MIN, 'feed', { src: 'breast', side: 'left', left_min: 15, right_min: null });
   add(NOW - 170 * MIN, 'diaper', { pee: true });
   add(NOW - 160 * MIN, 'sleep');
