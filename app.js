@@ -1787,7 +1787,7 @@ async function n82Night(ini) {
 $('paneHome').addEventListener('click', async e => {
   const b = e.target.closest('[data-n82]'); if (!b) return;
   if (b.dataset.n82 === 'x') return n82Close();
-  if (b.dataset.n82 === 'build') return tasksSheet();
+  if (b.dataset.n82 === 'build') return nightRoutine('card');
   const [k, ...n] = b.dataset.n82.split('|'), nome = n.join('|'), pend = n82Pend();
   if (n82Busy || n82Done(k, nome)) return;
   // A pomada pede quais foram passadas, como em "Hora da tarefa".
@@ -3715,13 +3715,40 @@ const taskAlertKey = id => 'cad-tarefaalert-' + id;
 const taskAlertOn = () => !!st.baby && lsGet(taskAlertKey(st.baby.id)) === '1';
 function drawTasks() {
   const body = st.routines.length ? `<div class="tlist">${st.routines.map(taskRow).join('')}</div>` : `<div class="lake">${CAPI.replace(' class="capi"', '')}</div>`;
-  rPanel(rHead('Tarefas', 'de ' + st.baby.name), body, '<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
+  const night = `<div class="tlist nrgo">${rRow('nrOpen', '', 'sleep', 'Rotina da noite', '')}</div>`;
+  rPanel(rHead('Tarefas', 'de ' + st.baby.name), night + body,'<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
 }
 // Programar: primeiro escolhe qual tarefa. As que já estão na rotina não aparecem (a outra tarefa pode ter várias).
-function pickSheet() {
-  S = { mode: 'taskpick' };
+function pickSheet(nr) {
+  S = { mode: 'taskpick', nr: nr || null };
   const free = TASKS.filter(([k]) => k === 'care' || !st.routines.some(r => r.kind === k));
-  rPanel(rHead('Programar tarefa', 'de ' + st.baby.name), `<div class="tlist">${free.map(([k, n]) => `<button class="trow" data-act="tPick" data-val="${k}"><span class="ti">${ICON[k]}</span><span><b>${esc(n)}</b></span><span></span><span class="cv" aria-hidden="true">›</span></button>`).join('')}</div>`);
+  rPanel(rHead('Programar tarefa', 'de ' + st.baby.name, { back: nr ? 'nrBack' : '' }), `<div class="tlist">${free.map(([k, n]) => `<button class="trow" data-act="tPick" data-val="${k}"><span class="ti">${ICON[k]}</span><span><b>${esc(n)}</b></span><span></span><span class="cv" aria-hidden="true">›</span></button>`).join('')}</div>`);
+}
+// A rotina da noite num lugar só: marca quais tarefas entram, sem abrir uma por uma. A ação de ambiente é
+// fixa. Tarefa criada daqui entra nas Tarefas e já volta marcada. from: 'card' (Diário) ou 'tasks'.
+function nightRoutine(from, sel) {
+  S = { mode: 'nightr', from, err: '', sel: new Set(sel || st.routines.filter(r => r.night).map(r => r.id)) };
+  drawNightRoutine();
+}
+function drawNightRoutine() {
+  const line = (on, name, attrs) => `<button class="oline${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" ${attrs}><span class="ck">${CHECK}</span><span>${esc(name)}</span></button>`;
+  const body = '<div class="olist">' + line(true, N82_CALM, 'disabled')
+    + st.routines.map(r => line(S.sel.has(r.id), taskName(r), `data-act="nrPick" data-val="${esc(r.id)}"`)).join('')
+    + '</div><button class="ghost nradd" data-act="nrAdd">+ Adicionar tarefa</button>';
+  rPanel(rHead('Rotina da noite', 'de ' + st.baby.name, { back: S.from === 'tasks' ? 'toTasks' : '' }), body, rSave('care', 'Salvar', 'nrSave'));
+}
+async function saveNightRoutine(btn) {
+  const s0 = S, conf = startConfirm(btn);
+  for (const on of [true, false]) {
+    const ids = st.routines.filter(r => s0.sel.has(r.id) === on && !!r.night !== on).map(r => r.id);
+    if (!ids.length) continue;
+    const { error } = await sb.from('routines').update({ night: on }).in('id', ids);
+    if (error) { stopConfirm(btn, conf); s0.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; if (S === s0) drawNightRoutine(); return; }
+    st.routines = st.routines.map(r => ids.includes(r.id) ? { ...r, night: on } : r);
+  }
+  await conf?.done;
+  if (S === s0) { if (s0.from === 'tasks') tasksSheet(); else closeSheet(); }
+  render(); toast('Salvo');
 }
 // Tarefa programada abre a tela dela; tarefa nova, o formulário. from: de onde veio. ret: a Fralda esperando.
 function taskScreen(r, from, kind, ret) {
@@ -3804,6 +3831,7 @@ async function saveTask(btn) {
   await conf?.done;
   if (S !== s0) { toast('Salvo'); return taskAlertsLater(); }
   // Veio da Fralda: volta para a mesma troca, com as pomadas novas já marcadas.
+  if (from === 'night') { nightRoutine(s0.nr.from, [...s0.nr.sel, data.id]); toast('Salvo'); if (sched === 'fixed') askAlerts('care', true); return taskAlertsLater(); }
   if (ret) { S = ret; for (const n of added) S.oint.add(n); drawEntry(); toast('Salvo'); if (sched === 'fixed') askAlerts('care', true); return taskAlertsLater(); }
   if (from === 'pane') closeSheet(); else if (r0) taskScreen(data, from); else tasksSheet();
   toast('Salvo');
@@ -3828,13 +3856,28 @@ function taskInput(el) {
 }
 async function taskAction(a, v, btn) {
   if (a === 'toTasks') return tasksSheet();
+  if (a === 'nrOpen') return nightRoutine('tasks');
+  if (a === 'nrBack') return nightRoutine(S.nr.from, S.nr.sel);
+  if (S.mode === 'nightr') {
+    if (a === 'nrSave') return saveNightRoutine(btn);
+    if (a === 'nrAdd') return pickSheet(S);
+    if (a === 'nrPick') { if (!S.sel.delete(v)) S.sel.add(v); drawNightRoutine(); }
+    return;
+  }
   if (S.mode === 'tasks') {
     if (a === 'tNew') return pickSheet();
     if (a === 'tLoose') return openEntry('care', null, true);
     if (a === 'tOpen') { const r = st.routines.find(x => x.id === v); return r && taskScreen(r, 'tasks'); }
     return;
   }
-  if (S.mode === 'taskpick') { if (a === 'tPick') taskForm(null, 'pick', v); return; }
+  if (S.mode === 'taskpick') {
+    if (a !== 'tPick') return;
+    const nr = S.nr;
+    taskForm(null, nr ? 'night' : 'pick', v);
+    // Criada pela rotina da noite: já entra nela e, em vez de um horário às 9h, nasce em "Quando precisar".
+    if (nr) { Object.assign(S, { nr, night: true, sched: v === 'ointment' ? 'diaper' : 'need' }); drawTaskForm(); }
+    return;
+  }
   if (S.mode === 'task') {
     if (a === 'tEdit') return taskForm(S.r, S.from);
     if (a === 'tTick' || a === 'tMark') {
@@ -4974,7 +5017,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (S.mode === 'nov60') return novAction(a);
   if (S.mode === 'cal') return calAction(a, v);
   if (S.mode === 'meds' || S.mode === 'med' || S.mode === 'medform' || S.mode === 'dose' || S.mode === 'loose') return medAction(a, v, b);
-  if (S.mode === 'tasks' || S.mode === 'taskpick' || S.mode === 'task' || S.mode === 'taskform') return taskAction(a, v, b);
+  if (S.mode === 'tasks' || S.mode === 'nightr' || S.mode === 'taskpick' || S.mode === 'task' || S.mode === 'taskform') return taskAction(a, v, b);
   if (S.mode === 'milestones') return milestonesAction(a, v);
   if (S.mode === 'duv') { if (a === 'duvAdd') return duvAdd(); if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'duv'); return; }
   if (S.mode === 'orient') { if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'orient'); return; }
