@@ -2,7 +2,7 @@ import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, BURP, POO_SIZE, aloneText,
-         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift } from './util.js';
+         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
 import { MILESTONES, motorRange, motorChart, refHtml, kg, parseKg, parseCm, cmText, ageOn, sortWeights, sortMilestones, weightChart, growthChart, growthWindow, MAX_MONTHS } from './growth.js';
@@ -15,6 +15,7 @@ import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite3
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
          novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
 import { remPlan } from './lembrete.js';
+import { taskTimes, sameTask, daySlots } from './tarefas.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
 import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { ONB_KEY, LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
@@ -2011,6 +2012,8 @@ function fields(ev) {
   if (ev.kind === 'symptom') Object.assign(f, { symptom: ev.symptom, temp_c: ev.temp_c ?? null, duration_min: ev.duration_min ?? null });
   if ('poo_size' in ev) Object.assign(f, { poo_size: ev.poo_size ?? null, poo_alert: ev.poo_alert ?? null });
   if (CARE[ev.kind]) f.duration_min = ev.duration_min ?? null;
+  // A tarefa avulsa não dá baixa na rotina (037). Só vai quando é avulsa; editar não mexe.
+  if (ev.loose) f.loose = true;
   if ('lap_min' in ev) f.lap_min = ev.lap_min ?? null;
   if (ev.kind === 'ninar') f.duration_min = ev.duration_min ?? null;
   if (ev.kind === 'burp') f.burp = ev.burp;
@@ -2943,6 +2946,7 @@ async function saveEntry(btn) {
   const by = canBy() ? S.by : null, alone = k === 'sleep' && S.sk === 'sleep' && S.alone;
   if (by || S.edit?.done_by) ev.done_by = by;
   if (alone || S.edit?.self_settled) ev.self_settled = alone || null;
+  if (k === 'care' && !S.edit) ev.loose = true;
   if (k === 'care') ev.duration_min = CARE_MIN.includes(S.ck) && S.dmin !== '' ? dmin : null;
   if (ev.kind === 'burp') ev.burp = S.bput && S.bdone ? 'both' : S.bput ? 'put' : 'done';
   if (ev.kind === 'ointment') { ev.ointments = [...S.oint]; ev.diaper_id = null; }
@@ -3067,7 +3071,6 @@ const SOON = HOUR;   // uma hora antes, a dose aparece na tela inicial com a cai
 const DASH = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 12h10"/></svg>`;
 const EVERY = [4, 6, 8, 12];
 const dayOf = ymd => startOfDay(new Date(ymd + 'T00:00').getTime());
-const atTime = (d0, hhmm) => { const d = new Date(d0), [H, M] = hhmm.split(':').map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), H, M).getTime(); };
 const medTimes = m => (m.times || []).map(x => x.slice(0, 5)).sort();
 const medEnd = m => m.days ? addDays(dayOf(m.start_date), m.days) : Infinity;   // primeiro dia sem o remédio
 const medOn = (m, d0) => m.schedule !== 'prn' && d0 >= dayOf(m.start_date) && d0 < medEnd(m);
@@ -3630,8 +3633,8 @@ async function medAction(a, v, btn) {
 // rotina logo abaixo do título (sem nada programado, só a capivara). Cada tarefa abre uma tela só dela.
 // Na hora marcada, a tarefa de horário fixo aparece em "Hora da tarefa", no alto da tela inicial, como a
 // dose do remédio; "Vezes por dia" não tem hora e fica só na lista. Marcar vibra como na dose. "Hoje não"
-// tira do alto só neste celular. Anotar pelo botão (tarefa avulsa) também conta: a tarefa do dia é
-// marcada por qualquer registro do mesmo tipo.
+// tira do alto só neste celular. A tarefa avulsa é um registro à parte: não marca
+// horário nem conta nas "vezes por dia" (02/12).
 const TASKS = [['sunbath', 'Banho de sol'], ['tummy', 'Tummy time'], ['ointment', 'Pomada para assadura'], ['bath', 'Banho'],
                ['massage', 'Massagem'], ['nasal', 'Lavagem nasal'], ['care', 'Outra tarefa']];
 const TASK_NAME = Object.fromEntries(TASKS);
@@ -3641,17 +3644,8 @@ const TASK_FEM = ['massage', 'nasal', 'ointment', 'care'];
 const fem = (k, m, f) => TASK_FEM.includes(k) ? f : m;
 const taskTimes = r => (r.times || []).map(x => x.slice(0, 5)).sort();
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
-const sameTask = (r, e) => e.kind === r.kind && (r.kind !== 'care' || (e.note || '').trim().toLowerCase() === r.name.trim().toLowerCase());
-// Os horários (ou as vezes) de um dia, cada um com o registro que o marcou, na ordem em que foram feitos.
-// Horário de antes de a tarefa ser programada não conta, como no remédio.
-function taskSlots(r, d0 = startOfDay(Date.now())) {
-  const d1 = addDays(d0, 1), made = Date.parse(r.created_at) || 0;
-  const done = sortedEntries().filter(e => e.t >= d0 && e.t < d1 && sameTask(r, e));
-  const slots = r.schedule === 'fixed' ? taskTimes(r).map(hh => ({ hh, due: atTime(d0, hh) })).filter(x => x.due >= made || d0 > made)
-    : r.schedule === 'count' ? Array.from({ length: r.per_day }, (_, i) => ({ n: i + 1, due: null })) : [];
-  slots.forEach((x, i) => { x.e = done[i] || null; x.id = r.id + '@' + (x.due ?? 'n' + x.n); });
-  return slots;
-}
+// Os horários (ou as vezes) de um dia: a conta está em tarefas.js.
+const taskSlots = (r, d0 = startOfDay(Date.now())) => daySlots(r, sortedEntries(), d0);
 // "Hoje não": só neste celular, só naquele horário.
 const OFF = 'cad-tarefa-hoje-nao';
 const offList = () => { try { return JSON.parse(lsGet(OFF)) || []; } catch { return []; } };
