@@ -68,7 +68,8 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
   das tarefas salva).
 - O cartão tem uma ação fixa, "Deixar o ambiente calmo: menos luz, barulho e estímulos", e abaixo as tarefas do
   bebê com **Incluir na rotina da noite** ligado, na ordem em que foram programadas. O banho deixou de ser
-  padrão. No fim, "+ Montar minha rotina" abre Tarefas. Substitui as partes dos itens 82 e 104 sobre os 4 passos.
+  padrão. No fim, "+ Montar minha rotina" abre a tela **Rotina da noite** (02/12), também no alto de Tarefas: marca
+  quais tarefas entram e "+ Adicionar tarefa" cria uma nova, já marcada. Sem mudança no banco. Substitui as partes dos itens 82 e 104 sobre os 4 passos.
 - Só conta com tudo marcado. Tarefa anotada fora do cartão vale a partir de 2 h antes da noite. A pomada abre a
   tela dela, para escolher quais foram passadas.
 - No Diário, a linha única se apoia na ação fixa, que só o cartão grava; por isso mudar a rotina não desfaz os
