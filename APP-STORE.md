@@ -75,9 +75,11 @@ Para todos os tipos abaixo: **Linked to the user: Yes**; **Used for tracking: No
 | User Content → **Customer Support** | Sugestões e problemas enviados pelo app | App Functionality |
 | Identifiers → **User ID** | O número da conta, que liga os registros a quem anotou | App Functionality |
 | Diagnostics → **Other Diagnostic Data** | Modelo do aparelho junto das sugestões e problemas | App Functionality |
+| Identifiers → **Device ID** | Endereço de notificação do aparelho, para o sono na tela de bloqueio | App Functionality |
+| Usage Data → **Product Interaction** | Dias em que a pessoa abriu o app | Analytics |
 
-Não marcar: Location, Contacts, Photos, Purchases (só quando houver assinatura), Usage Data, Browsing,
-Search, Financial, Sensitive Info (a Apple trata saúde em Health & Fitness), Device ID, Advertising.
+Não marcar: Location, Contacts, Photos, Purchases (só quando houver assinatura), Browsing,
+Search, Financial, Sensitive Info (a Apple trata saúde em Health & Fitness), Advertising.
 
 ## App Review Information
 

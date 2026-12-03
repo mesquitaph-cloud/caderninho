@@ -5,10 +5,28 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 
 | Versão | Em vigor | Revisão do advogado | Aceite de novo? |
 |---|---|---|---|
-| 1.3 | desde 13/10/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.4 | desde 02/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.3 | 13/10/2026 a 01/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.2 | 10/10/2026 a 12/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.1 | só em 10/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.0 | 06/10/2026 a 09/10/2026 | 07/10/2026, sem mudanças | Primeira versão |
+
+## 1.4 (02/12/2026): tela de bloqueio, dias de abertura e Resend
+
+Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.3 ficou em `termos/1.3.html` e
+`privacidade/1.3.html`.
+
+- **Política, seção 3 (dados):** sexo, tipo de leite, hora de dormir, alimentação, tarefas, pomadas e
+  comprimento; linhas novas para parentesco (opcional), dias em que o app foi aberto e endereço de
+  notificação; frase nova sobre o que fica no celular.
+- **Política, seções 5 e 10:** o sono na tela de bloqueio e quando os dados novos são apagados.
+- **Política, seção 9 (empresas):** saem Google Fonts/jsDelivr e o envio do código pelo Gmail; entram
+  Resend, Apple/Google Firebase (notificações) e Gmail (mensagens recebidas).
+- **Termos, seção 2:** janela de sono e hora de dormir são estimativas; lembretes e tela de bloqueio podem
+  falhar.
+- **Termos, seção 9:** e-mail de vez em quando com pergunta sobre o uso, que dá para pedir para não receber.
+- **Aceite:** decisão do Patrick (02/12): publicar as páginas já, sem esperar os 30 dias nem o advogado; o
+  novo aceite chega aos celulares com a 1.0.6 (no navegador, assim que o site for publicado).
 
 ## 1.3 (13/10/2026): entrar com a Apple
 
