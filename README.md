@@ -69,6 +69,9 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
 - O cartão tem uma ação fixa, "Deixar o ambiente calmo: menos luz, barulho e estímulos", e abaixo as tarefas do
   bebê com **Incluir na rotina da noite** ligado, na ordem em que foram programadas. O banho deixou de ser
   padrão. No fim, "+ Montar minha rotina" abre Tarefas. Substitui as partes dos itens 82 e 104 sobre os 4 passos.
+- Com o cartão na tela, as tarefas da rotina não aparecem em "Hora da tarefa" (02/12). O × anota as tarefas
+  marcadas no cartão (não o passo de ambiente); as outras voltam para "Hora da tarefa". O começo da noite faz
+  o mesmo que o ×. Se o app só for aberto no dia seguinte, as marcas se perdem.
 - Só conta com tudo marcado. Tarefa anotada fora do cartão vale a partir de 2 h antes da noite. A pomada abre a
   tela dela, para escolher quais foram passadas.
 - No Diário, a linha única se apoia na ação fixa, que só o cartão grava; por isso mudar a rotina não desfaz os
