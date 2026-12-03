@@ -121,7 +121,7 @@ ok(infoHtml(w7, { name: 'Leo', sex: 'M' }, 2).includes('conforme ele cresce.') &
 const r95 = [75 * MIN, 165 * MIN], N19 = T + 19 * HOUR, A95 = T + 15 * HOUR + 40 * MIN, em = (hh, mm) => T + hh * HOUR + mm * MIN;
 const nn = now => nearNight(A95, r95, N19, 40 * MIN, 120 * MIN, now);
 ok(nn(em(16, 30)) === null && nn(em(16, 59)) === null && nn(em(17, 0)) === 'soneca' && nn(em(18, 0)) === 'soneca', 'item 132: a frase entra às 17h, faltando 2h');
-const n1h = now => nearNight(A95, r95, N19, HOUR, 120 * MIN, now);
+const n1h = now => nearNight(em(14, 0), r95, N19, HOUR, 120 * MIN, now);
 ok(n1h(em(16, 45)) === null && n1h(em(16, 46)) === 'soneca', 'item 95: com soneca de 1h, a conta antiga entra antes das 2h (16h46)');
 ok(nn(em(18, 59)) === 'soneca' && nn(em(19, 0)) === 'noite' && nn(em(23, 0)) === 'noite', 'virada da noite: a frase vale até 18h59; das 19h em diante, não');
 ok(nearNight(em(13, 0), r95, N19, 40 * MIN, 120 * MIN, em(14, 0)) === null, 'item 95: quem acordou cedo vê a janela normal');
