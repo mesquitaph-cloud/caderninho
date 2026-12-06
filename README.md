@@ -635,8 +635,8 @@ mesmos, porque o texto cita os itens pelo número.
   ramo `claude/tendencias-mamadas-59-56c1eb`, sem mudança no banco):** seis cartões que só aparecem para o que foi
   anotado nos dias da tela (peito, mamadeira ou os dois): Mamadas, Tempo no peito, Mamadeira (ml), ml por
   mamadeira, Intervalo entre mamadas e Lado do peito (esquerdo e direito com o mesmo destaque, sem número grande).
-  Dia a dia e semana a semana; hoje não entra; sem barra clara; só o título, e o i só tem o interruptor (nesta
-  versão ele esconde o gráfico, mas não guarda a escolha: falta decidir se é por aparelho ou por família).
+  Dia a dia e semana a semana; hoje não entra; sem barra clara; só o título, e o i só tem o interruptor (o
+  desligado fica guardado neste aparelho, em `localStorage` `cad-trend-hide`, sem banco).
   Cada mamada conta na hora em que começou; noite = a da família. Mamadeira sem tipo conta como o padrão do bebê.
   Cor nova `--c-feed2` (menta clara). Código em `tendencias.js` (`feedRows`, `mamCards`); cenários de teste
   `mamadas-peito`, `mamadas-mamadeira` e `mamadas-dois` em `testes/cenarios.js`. Faltam: Fraldas, Ordenha e o resto.
