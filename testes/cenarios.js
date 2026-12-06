@@ -600,3 +600,30 @@ if (CEN === 'ninar') {
   }
   entries.sort((a, b) => at(a) - at(b));
 }
+
+// "mamadas-peito", "mamadas-mamadeira", "mamadas-dois" (item 59): 90 dias só de mamadas, para a guia Mamadas
+// de Tendências. Peito: lado e minutos (algumas sem minutos). Mamadeira: fórmula, ml (algumas sem ml) e sem
+// `milk` nas antigas. Dois: peito e mamadeira, bebê com "Leite + Fórmula", mamadeiras de leite materno, de
+// fórmula e antigas sem tipo. Mamadas de madrugada com intervalos de 2 a 5 h.
+if (CEN.startsWith('mamadas-')) {
+  const perfil = CEN.slice(8);
+  rmWhere(e => e.kind === 'feed');
+  Object.assign(T.babies[0], { feeding: { peito: 'breast', mamadeira: 'bottle', dois: 'both' }[perfil], bottle_milk: { peito: null, mamadeira: 'formula', dois: 'both' }[perfil] });
+  for (let d = 90; d >= 1; d--) {
+    const horas = [[0, 20], [3, 10], [6, 30], [9, 15], [12, 0], [14, 40], [17, 20], [20, 10], [22, 30]].filter((_, i) => rnd() < .82 || i === 0);
+    horas.forEach(([hh, mm], i) => {
+      const t = dia(d, hh, mm + Math.round((rnd() - .5) * 30));
+      const garrafa = perfil === 'mamadeira' || (perfil === 'dois' && (i % 3 === 1 || rnd() < .15));
+      if (garrafa) {
+        const x = { src: 'bottle', ml: rnd() < .12 ? null : pick([90, 110, 120, 140, 150]) };
+        if (perfil === 'dois' && d < 60) x.milk = rnd() < .5 ? 'breast_milk' : 'formula';
+        if (perfil === 'mamadeira' && d < 30) x.milk = 'formula';
+        add(t, 'feed', x);
+      } else {
+        const side = pick(['left', 'right', 'left', 'right', 'both']), sem = rnd() < .1;
+        add(t, 'feed', { src: 'breast', side, left_min: !sem && side !== 'right' ? 8 + Math.floor(rnd() * 10) : null, right_min: !sem && side !== 'left' ? 6 + Math.floor(rnd() * 10) : null });
+      }
+    });
+  }
+  entries.sort((a, b) => at(a) - at(b));
+}

@@ -631,6 +631,15 @@ mesmos, porque o texto cita os itens pelo número.
   fora: remédios, cuidados (banho, massagem, lavagem nasal etc.), febre e sintomas. A decidir (com
   prévia): que número aparece para cada registro; febre e sintomas sem a capivara e sem avaliar nada;
   cuidados e ordenha só com o botão ligado.
+  **Guia Mamadas (Patrick, 06/12; prévia aprovada em 06/12, quadro "Jornada - Tendências", seção "Mamadas v01";
+  ramo `claude/tendencias-mamadas-59-56c1eb`, sem mudança no banco):** seis cartões que só aparecem para o que foi
+  anotado nos dias da tela (peito, mamadeira ou os dois): Mamadas, Tempo no peito, Mamadeira (ml), ml por
+  mamadeira, Intervalo entre mamadas e Lado do peito (esquerdo e direito com o mesmo destaque, sem número grande).
+  Dia a dia e semana a semana; hoje não entra; sem barra clara; só o título, e o i só tem o interruptor (o
+  desligado fica guardado neste aparelho, em `localStorage` `cad-trend-hide`, sem banco).
+  Cada mamada conta na hora em que começou; noite = a da família. Mamadeira sem tipo conta como o padrão do bebê.
+  Cor nova `--c-feed2` (menta clara). Código em `tendencias.js` (`feedRows`, `mamCards`); cenários de teste
+  `mamadas-peito`, `mamadas-mamadeira` e `mamadas-dois` em `testes/cenarios.js`. Faltam: Fraldas, Ordenha e o resto.
 
 - **60 · Janela de sono** (Patrick, 13/11; 1ª etapa, só a faixa da idade, no `main` pelo #94 em 13/11; 2ª
   etapa, a janela do próprio bebê, aprovada em 16/11 na prévia 13 e programada no ramo

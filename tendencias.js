@@ -17,9 +17,9 @@
 //   noites assim. Os cortes são provisórios.
 //   Desde o item 65 (13/11), cada bebê tem a sua noite (noite.js): os dias de antes do primeiro horário
 //   guardado seguem a regra antiga (acima); os outros, a noite e as sonecas da regra nova.
-// Nesta versão só Sono e Peso têm conteúdo; Mamadas, Fraldas e Ordenha mostram "Em construção". O Peso (item 75, etapa 3)
+// Nesta versão só Sono, Mamadas (item 59) e Peso têm conteúdo; Fraldas e Ordenha mostram "Em construção". O Peso (item 75, etapa 3)
 // vem pronto do app, em `peso`, porque a lista e a folha de anotar moram lá.
-import { HOUR, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
+import { HOUR, MIN, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
 import { nights, nightName } from './noites.js';
 import { OLD_RULE, bounds, napsOf } from './noite.js';
 
@@ -226,20 +226,119 @@ const read = (d, n, x = '', few = '') => `<div class="trd" aria-live="polite"><s
 const fewDay = (it, week) => it.sFew ? 'Poucos registros' + (week ? ` (${it.ok} de ${it.n} ${it.n === 1 ? 'dia' : 'dias'})` : '') + ': o número pode não ser fiel.' : '';
 const fewNight = (it, week) => it.nFew ? (week ? `Poucas noites anotadas do começo ao fim (${it.okN} de ${it.n})` : 'Noite não anotada do começo ao fim') + ': o número pode não ser fiel.' : '';
 
+/* ---------- Mamadas (item 59) ---------- */
+// Os números de cada dia d da guia Mamadas. Cada mamada conta na hora em que começou. Dia de calendário
+// (0h às 24h), dividido em noite e dia pela noite da família (noite.js). Hoje não entra na conta.
+// Intervalo: do começo de uma mamada ao começo da próxima (peito e mamadeira juntos); o de dia é o que
+// começa entre o fim da noite e o começo da noite; o da noite, o que começa na noite que começa em d.
+// Mamadeira sem `milk` (as antigas) conta como o padrão do bebê (babies.bottle_milk; "Leite + Fórmula"
+// segue o que o app já põe numa mamadeira nova: leite materno). Sem número (minutos, ml), não soma.
+const isBottle = e => e.src === 'bottle';
+const MILK_DEF = { breast_milk: 'breast_milk', formula: 'formula', both: 'breast_milk' };
+const ZERO = { n: 0, nBr: 0, nBo: 0, nDay: 0, nNight: 0, minBr: 0, ml: 0, mlMat: 0, mlFor: 0, nMl: 0, mlEach: 0, left: 0, right: 0, ivDay: 0, ivNight: 0, gDay: [], gNight: [] };
+export function feedRows(days, evs, now, rule, milk) {
+  const fs = evs.filter(e => e.kind === 'feed'), def = MILK_DEF[milk] || null, t0 = startOfDay(now);
+  const gaps = fs.slice(0, -1).map((e, i) => ({ t: e.t, g: fs[i + 1].t - e.t }));
+  const mlOf = e => +e.ml > 0 ? +e.ml : 0;
+  return days.map(d => {
+    const d1 = addDays(d, 1), any = evs.some(e => e.t >= d && e.t < d1);
+    if (d >= t0) return { d, any, today: true, ...ZERO };
+    const { day0, w0, w1 } = bounds(rule, d), of = fs.filter(e => e.t >= d && e.t < d1);
+    const bo = of.filter(isBottle), br = of.filter(e => !isBottle(e)), nDay = of.filter(e => e.t >= day0 && e.t < w0).length;
+    const gDay = gaps.filter(x => x.t >= day0 && x.t < w0).map(x => x.g), gNight = gaps.filter(x => x.t >= w0 && x.t < w1).map(x => x.g);
+    const ml = sum(bo, mlOf), nMl = bo.filter(mlOf).length;
+    return { d, any, today: false, n: of.length, nBr: br.length, nBo: bo.length, nDay, nNight: of.length - nDay,
+      minBr: sum(br, e => ((+e.left_min || 0) + (+e.right_min || 0)) * MIN),
+      ml, nMl, mlEach: nMl ? ml / nMl : 0,
+      mlMat: sum(bo.filter(e => (e.milk || def) === 'breast_milk'), mlOf), mlFor: sum(bo.filter(e => (e.milk || def) === 'formula'), mlOf),
+      left: br.filter(e => e.side === 'left' || e.side === 'both').length, right: br.filter(e => e.side === 'right' || e.side === 'both').length,
+      gDay, gNight, ivDay: mean(gDay, x => x) || 0, ivNight: gNight.length ? Math.max(...gNight) : 0 };
+  });
+}
+const FEED_SUM = ['n', 'nBr', 'nBo', 'nDay', 'nNight', 'minBr', 'ml', 'mlMat', 'mlFor', 'left', 'right'];
+function feedItems(win, rows) {
+  if (!win.weeks) return rows;
+  return win.weeks.map(w => {
+    const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), o = { d: w.a, e: w.e, n: 0 };
+    for (const k of FEED_SUM) o[k] = mean(rec, r => r[k]) || 0;
+    const nMl = sum(rec, r => r.nMl);
+    o.mlEach = nMl ? sum(rec, r => r.ml) / nMl : 0;
+    o.ivDay = mean(rec.flatMap(r => r.gDay), x => x) || 0;
+    o.ivNight = mean(rec.filter(r => r.gNight.length), r => r.ivNight) || 0;
+    return o;
+  });
+}
+// O i das mamadas tem só o interruptor de ligar e desligar o gráfico, sem texto (Patrick, 06/12).
+const swBox = (k, on) => `<div class="trib trsw"><button class="swb" role="switch" aria-checked="${on}" data-tsw="${k}" aria-label="Mostrar este gráfico"><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
+const unit = (n, one, many) => (n === 1 ? one : many);
+
+function mamCards({ t, win, evs, now, rule, milk }) {
+  const week = t.mode === 'w', rows = feedRows(win.days, evs, now, rule, milk), past = rows.filter(r => !r.today);
+  if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
+  const has = k => past.some(r => r[k]);
+  const br = has('nBr'), bo = has('nBo'), both = br && bo, split = has('mlMat') && has('mlFor');
+  const its = feedItems(win, rows);
+  if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
+  const cur = its[t.sel], sel = t.sel, hid = (t.hide ||= {});
+  const lab = week ? rangeTitle(cur.d, cur.e) : dLong(cur.d), per = lab + (week ? ' · média por dia' : '');
+  const num = v => week ? dec(v) : String(Math.round(v));
+  const none = () => false;
+  const chart = (series, key, max, step, fmt, name, h = 96, list = its) => bars({ its: list, series, max, step, fmt, sel, week, h, name, few: none });
+  const card = (k, title, body) => `<section class="card trk"><h3>${title}${infoBtn(k, t.info === k)}</h3>${t.info === k ? swBox(k, !hid[k]) : ''}${hid[k] ? '' : body}</section>`;
+  const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
+  const top = k => Math.max(...its.map(k));
+  let h = '';
+  // Mamadas
+  const nTot = cur.nBr + cur.nBo, nn = week ? dec(cur.n) : String(cur.n), nMax = niceMax(top(x => x.n), 4);
+  h += card('m-cnt', 'Mamadas', read(per, nn + ' ' + unit(nn, 'mamada', 'mamadas'), both ? `${num(cur.nBr)} no peito · ${num(cur.nBo)} na mamadeira` : `${num(cur.nNight)} à noite · ${num(cur.nDay)} de dia`)
+    + chart(both ? [['nBr', 'tb-feed'], ['nBo', 'tb-feed2']] : [['nNight', 'tb-feed'], ['nDay', 'tb-feed2']], 0, nMax, nMax > 8 ? 4 : 2, String, 'Mamadas por dia', 120)
+    + (both ? leg(['tb-feed', 'peito'], ['tb-feed2', 'mamadeira']) : leg(['tb-feed', 'à noite'], ['tb-feed2', 'de dia'])));
+  // Tempo no peito
+  if (has('minBr')) {
+    const mx = niceMax(top(x => x.minBr / MIN), 60);
+    h += card('m-min', 'Tempo no peito', read(per, cur.minBr ? dur(cur.minBr) : '—')
+      + chart([['min', 'tb-feed']], 0, mx, mx > 120 ? 60 : 30, String, 'Minutos no peito por dia', 96, its.map(x => ({ ...x, min: x.minBr / MIN }))));
+  }
+  // Mamadeira (ml)
+  if (has('ml')) {
+    const mx = niceMax(top(x => x.ml), 100);
+    h += card('m-ml', 'Mamadeira (ml)', read(per, cur.ml ? Math.round(cur.ml) + ' ml' : '—', split ? `${Math.round(cur.mlMat)} ml de leite materno · ${Math.round(cur.mlFor)} ml de fórmula` : '')
+      + chart(split ? [['mlMat', 'tb-feed'], ['mlFor', 'tb-feed2']] : [['ml', 'tb-feed2']], 0, mx, mx > 400 ? 200 : 100, String, 'ml de mamadeira por dia')
+      + (split ? leg(['tb-feed', 'leite materno'], ['tb-feed2', 'fórmula']) : ''));
+    // ml por mamadeira
+    const my = niceMax(top(x => x.mlEach), 50);
+    h += card('m-mle', 'ml por mamadeira', read(per, cur.mlEach ? Math.round(cur.mlEach) + ' ml' : '—')
+      + chart([['mlEach', 'tb-feed2']], 0, my, 50, String, 'ml por mamadeira'));
+  }
+  // Intervalo entre mamadas
+  const hr = k => its.map(x => ({ ...x, [k]: x[k] / HOUR })), mi = niceMax(top(x => x.ivDay / HOUR), 2), mn = niceMax(top(x => x.ivNight / HOUR), 2);
+  h += card('m-int', 'Intervalo entre mamadas', read(week ? lab + ' · em média' : lab, cur.ivDay ? dur(cur.ivDay) : '—', cur.ivNight ? 'maior da noite: ' + dur(cur.ivNight) : '')
+    + leg(['tb-feed2', 'de dia, em média']) + chart([['ivDay', 'tb-feed2']], 0, mi, mi > 4 ? 2 : 1, v => v + 'h', 'Intervalo de dia entre mamadas', 96, hr('ivDay'))
+    + leg(['tb-feed', 'maior da noite']) + chart([['ivNight', 'tb-feed']], 0, mn, mn > 4 ? 2 : 1, v => v + 'h', 'Maior intervalo da noite', 96, hr('ivNight')));
+  // Lado do peito
+  if (has('left') || has('right')) {
+    const mx = niceMax(top(x => x.left + x.right), 4);
+    h += card('m-lado', 'Lado do peito', `<div class="trd" aria-live="polite"><span class="td">${per}</span><div class="trpair"><div><b>${num(cur.left)}</b><span class="tx">esquerdo</span></div><div><b>${num(cur.right)}</b><span class="tx">direito</span></div></div></div>`
+      + chart([['left', 'tb-feed'], ['right', 'tb-feed2']], 0, mx, mx > 8 ? 4 : 2, String, 'Mamadas por lado do peito', 96)
+      + leg(['tb-feed', 'esquerdo'], ['tb-feed2', 'direito']));
+  }
+  return h;
+}
+
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['peso', 'Peso', '--c-weight']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
 // t: o estado da tela ({ tab, mode, off, sel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
-export function trendsHtml({ t, evs, now, first, pump, who, chips = '', loading = '', peso = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
+export function trendsHtml({ t, evs, now, first, pump, milk = null, who, chips = '', loading = '', peso = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
   const tabs = TABS.filter(([k]) => k !== 'ord' || pump);
   if (!tabs.some(([k]) => k === t.tab)) t.tab = 'sono';
   let h = `<header class="trh"><h2>${CAPI}Tendências</h2>${who ? `<span>${esc(who)}</span>` : ''}</header>${chips}`;
   // As guias e, na guia Sono, "Dia a dia | Semana a semana" ficam presas no alto juntas (.trs).
   h += `<div class="trs"><div class="trt" role="tablist" aria-label="Assunto">${tabs.map(([k, name, c]) => `<button role="tab" data-ttab="${k}" aria-selected="${t.tab === k}"><i style="background:var(${c})"></i>${name}</button>`).join('')}</div>`;
   if (t.tab === 'peso') return h + '</div>' + peso;
-  if (t.tab !== 'sono')
+  if (t.tab !== 'sono' && t.tab !== 'mam')
     return h + '</div>' + `<section class="card trb">${CAPI_HAT}<h3>Em construção</h3><p>Os gráficos de ${SUBJ[t.tab]} chegam numa próxima versão. Por enquanto, Tendências mostra o sono.</p></section>`;
   const week = t.mode === 'w';
   h += `<div class="seg2" role="group" aria-label="Visão"><button data-tmode="d" class="${week ? '' : 'on'}" aria-pressed="${!week}">Dia a dia</button><button data-tmode="w" class="${week ? 'on' : ''}" aria-pressed="${week}">Semana a semana</button></div>`;
@@ -251,6 +350,7 @@ export function trendsHtml({ t, evs, now, first, pump, who, chips = '', loading 
   h += `<div class="trr"><button class="arr" data-tnav="-1" aria-label="${week ? 'Semanas anteriores' : 'Dias anteriores'}"${win.canBack ? '' : ' disabled'}>‹</button>`
     + `<span>${rangeTitle(win.a, win.z)}</span><button class="arr" data-tnav="1" aria-label="${week ? 'Semanas seguintes' : 'Dias seguintes'}"${win.canFwd ? '' : ' disabled'}>›</button></div></div></div>`;
   if (loading) return h + `<div class="empty">${loading}</div>`;
+  if (t.tab === 'mam') return h + mamCards({ t, win, evs, now, rule, milk });
   const its = items(win, evs, now, rule);
   if (!its.length) return h + '<div class="empty">Nada anotado nestes dias.</div>';
   if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);   // abre em ontem, não em hoje
