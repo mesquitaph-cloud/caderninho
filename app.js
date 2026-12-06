@@ -4051,11 +4051,11 @@ function drawTrendsPane() {
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Tendências</h2></div><div class="soft">Cadastre o bebê da família para ver as tendências.</div>'; return; }
   const now = Date.now(), first = trendFirst(b);
   let loading = '';
-  if (t.tab === 'sono') {
+  if (t.tab === 'sono' || t.tab === 'mam') {
     const { a } = trendWindow(t.mode, t.off, now, first);
     if (olderMissing(a)) { loadOlder(a); loading = olderFailed() ? 'Não foi possível carregar os registros.' : 'Carregando…'; }
   }
-  el.innerHTML = trendsHtml({ t, peso: t.tab === 'peso' ? pesoHtml() : '', evs: sortedEntries(), now, first, pump: isOn('pump'), loading, rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
+  el.innerHTML = trendsHtml({ t, peso: t.tab === 'peso' ? pesoHtml() : '', evs: sortedEntries(), now, first, pump: isOn('pump'), loading, milk: b.bottle_milk, rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
     who: [b.name, ageText(b.birth_date)].filter(Boolean).join(' · '), chips: st.babies.length > 1 ? `<div class="babies">${babyChips()}</div>` : '' });
   if (t.tab === 'peso' && st.growthOk) bindZoom();
 }
@@ -5171,6 +5171,7 @@ function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySel
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
+  if ((x = g('[data-tsw]'))) { const k = x.dataset.tsw; (t.hide ||= {})[k] = !t.hide[k]; return redrawTrends(`[data-tsw="${k}"]`); }
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-act]'))) {   // guia Peso: Peso ou Comprimento, anotar e editar
     const a = x.dataset.act, v = x.dataset.val;
