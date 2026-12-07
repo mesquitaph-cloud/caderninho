@@ -1595,6 +1595,13 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 .trow.kmed .ti{background:var(--med);color:var(--med-ink)}
 .trow.ksleep .ti{background:var(--sleep);color:var(--sleep-ink)}
 .nrgo{margin-bottom:24px}
+/* Item 145: Iniciar rotina da noite, logo abaixo da linha Rotina da noite (prévia v08). Largura toda, contorno por dentro. */
+.nrstart{position:relative;overflow:hidden;box-sizing:border-box;width:100%;min-height:48px;margin-top:2px;padding:8px 16px;border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);font-family:var(--display);font-weight:500;font-size:16px;text-align:center}
+.nrstart .sgi{display:block;width:100%}
+.nrstart .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.nrstart .sgok svg{width:24px;height:24px}
+.nrstart.done{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--feed);color:var(--feed-ink);box-shadow:none}
+.nrstart.done svg{width:20px;height:20px}
 .sbody .oline:disabled{opacity:1}
 .sbody .nradd{width:100%;margin-top:8px}
 .trow .tp.lt{border-radius:999px;padding:3px 10px;background:var(--care);color:var(--care-ink)}
