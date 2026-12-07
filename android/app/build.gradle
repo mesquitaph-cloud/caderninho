@@ -33,7 +33,11 @@ android {
     buildTypes {
         release {
             signingConfig signingConfigs.release
-            minifyEnabled false
+            // Item 139: R8 ligado (ofusca e enxuga o código; a Play pede pelo menos 25%). O arquivo mapping.txt
+            // vai dentro do .aab sozinho, e é ele que a Play usa para desofuscar os relatórios de erro.
+            minifyEnabled true
+            shrinkResources true
+            ndk { debugSymbolLevel 'SYMBOL_TABLE' }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }

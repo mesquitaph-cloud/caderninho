@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Item 139: R8 ligado no release. Plugins do Capacitor, login e Firebase já trazem as próprias regras.
+# Aqui fica só o código do Soneca (plugins da tela de bloqueio, aviso do sono, receptores).
+-keep class br.app.soneca.** { *; }
+
+# Guarda número de linha nos relatórios de erro (o mapping.txt desfaz os nomes).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
