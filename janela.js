@@ -222,8 +222,15 @@ export function asleepNearNight(start, ref, rule, now) {
   const { day0, night } = dayBounds(rule, startOfDay(start));
   return start >= day0 && start < night - NIGHT_LEAD && now < night && night - now < ref[0];
 }
-// O começo da noite do dia em que o bebê acordou.
-export const nightOf = (rule, wake) => dayBounds(rule, startOfDay(wake)).night;
+// O começo da noite que vale para quem acordou em `wake`, olhando a hora `now` (item 143, 07/12): quem acordou
+// antes do fim da noite (de madrugada) está dentro da noite de ontem, que já começou: só o "Acordada há". Quando
+// a noite acaba (6h pela regra do bebê), a faixa volta, contando desde o despertar, com a noite de hoje. Quem
+// acordou depois disso fica com a noite do dia em que acordou.
+export function nightOf(rule, wake, now = wake) {
+  const b = dayBounds(rule, startOfDay(now));
+  if (wake < b.day0) return now < b.day0 ? dayBounds(rule, addDays(startOfDay(now), -1)).night : b.night;
+  return dayBounds(rule, startOfDay(wake)).night;
+}
 
 // O aviso no celular (16/11): um por soneca, 5 min antes do começo da janela, nunca antes de 30 min
 // acordado (aí chega aos 30, com a frase do começo), só durante o dia do bebê, e nunca perto da noite.
@@ -233,7 +240,7 @@ export function winNotice(wake, w, baby, rule) {
   const ref = w?.ref; if (!ref) return null;
   const at0 = wake + ref[0] - NOTICE_BEFORE, floor = at0 < wake + NOTICE_FLOOR, at = floor ? wake + NOTICE_FLOOR : at0;
   // Item 95: a conta vale para a hora em que o aviso tocaria.
-  if (nearNight(wake, ref, nightOf(rule, wake), w.nap, w.mid, at)) return null;
+  if (nearNight(wake, ref, nightOf(rule, wake, at), w.nap, w.mid, at)) return null;
   const { day0, night } = dayBounds(rule, startOfDay(at));
   if (at < day0 || at >= night) return null;
   const f = forms(baby.sex);
