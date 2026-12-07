@@ -1,7 +1,7 @@
 // Testes da janela de sono do próprio bebê (item 60, 2ª etapa, e contador do item 73; regra aprovada pelo
 // Patrick em 16/11, prévia 13: https://claude.ai/artifact/3q6Hzf8QKppDALfn8DBthA). Sem navegador nem banco:
 // `node --no-warnings testes/janela.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, nearNight, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
+import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, nearNight, nightOf, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
 import { nightRule } from '../noite.js';
 import { addDays, localDate, HOUR, MIN } from '../util.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
@@ -165,6 +165,20 @@ ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(2
   const r20 = nightRule({ night: [{ from: localDate(addDays(T, -30)), start: 20, end: 6 }] }), w = { ref: r, nap: null, mid: null };
   const ana = { name: 'Ana', sex: 'F' };
   ok(!!winNotice(em(17, 4), w, ana, r20) && !winNotice(em(17, 5), w, ana, r20), 'item 132: aviso que tocaria faltando 2h não sai');
+}
+
+// Item 143 (07/12): despertar de madrugada, só o "Acordada há"; às 6h a faixa volta, contando desde o despertar.
+{
+  const r = [85 * MIN, 150 * MIN], w = { ref: r, nap: null, mid: null }, ana = { name: 'Ana', sex: 'F' };
+  const D = addDays(T, 1), hm = (hh, mm) => D + hh * HOUR + mm * MIN;
+  const nt = (A, now) => nearNight(A, r, nightOf(rule0, A, now), null, null, now);
+  ok(nt(hm(1, 52), hm(1, 55)) === 'noite' && nt(hm(1, 52), hm(5, 59)) === 'noite', 'item 143: acordou 01h52, até as 6h só o "Acordada há"');
+  ok(nt(hm(1, 52), hm(6, 0)) === null, 'item 143: às 6h a faixa volta, contando desde 01h52');
+  ok(nt(hm(5, 40), hm(5, 50)) === 'noite' && nt(hm(5, 40), hm(6, 0)) === null, 'item 143: acordou 5h40, só o tempo até as 6h, depois a faixa');
+  ok(nt(hm(23, 0), hm(23, 10)) === 'noite' && nt(hm(23, 0), addDays(D, 1) + HOUR) === 'noite', 'item 143: acordou 23h, segue como noite depois da meia-noite');
+  ok(nt(hm(10, 0), hm(10, 30)) === null, 'item 143: de dia, como sempre');
+  ok(!winNotice(hm(1, 52), w, ana, rule0), 'item 143: acordou de madrugada, aviso antes das 6h não sai');
+  ok(!!winNotice(hm(5, 40), w, ana, rule0), 'item 143: acordou 5h40, aviso às 6h10 sai (a janela voltou)');
 }
 
 // Item 119: a janela vale a semana. NOW é segunda, 16/11/2026; o bebê de 2 meses nasceu 65 dias antes.

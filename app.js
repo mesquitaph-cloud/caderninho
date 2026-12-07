@@ -1236,7 +1236,7 @@ function renderWin(last, open, now, sleeps) {
   const el = $('sleepWin'), b = st.baby, w = b && st.track !== false && lastWake(last, open, now);
   if (!w) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
   const awake = now - w.t, bw = winOf(b, sleeps, now), ref = bw.ref;
-  const near = nearNight(w.t, ref, nightOf(ruleOf(b), w.t), bw.nap, bw.mid, now), full = ref && !near;
+  const near = nearNight(w.t, ref, nightOf(ruleOf(b), w.t, now), bw.nap, bw.mid, now), full = ref && !near;
   // O botão i (item 74): sempre que há janela (ref), com a faixa, a frase da soneca ou o "direto até a noite".
   const h = `<span class="hwr"><span class="hwt">${winText(awake, ref, b.sex, near)}</span>`
     + (ref ? `<button class="hwi" data-act="winInfo" aria-label="${INFO_TITLE}">i</button>` : '') + '</span>'
