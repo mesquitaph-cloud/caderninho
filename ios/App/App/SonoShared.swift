@@ -1,5 +1,6 @@
 import Foundation
 import ActivityKit
+import UserNotifications
 import AppIntents
 
 // O sono na tela de bloqueio do iPhone (item 116): uma Atividade ao Vivo com há quanto tempo o bebê dorme e
@@ -263,6 +264,7 @@ enum SonoPush {
     private static func arrived(_ a: Activity<SonoAttributes>) async {
         let pushed = a.content.state.info != nil
         if pushed {
+            if let baby = a.content.state.info?.baby { cancelWindowNotice(baby: baby) }
             if SonoStore.pushConfig()?.on != true {
                 await a.end(nil, dismissalPolicy: .immediate)
                 return
@@ -273,6 +275,17 @@ enum SonoPush {
         }
         watch(a)
         if pushed { notify(push: true) }
+    }
+
+    // Item 142: o aviso da janela de sono é uma notificação local marcada neste iPhone (app.js, winSync). Quando
+    // outro celular da família anota Ninou ou Dormiu, o push que abre o cartão acorda o app por trás: é a hora de
+    // tirar o aviso, que tocaria com o bebê já dormindo. O id é o do app.js: alertId('janela-' + bebê), e o plugin
+    // de notificações usa esse número em texto como identificador.
+    private static func cancelWindowNotice(baby: String) {
+        var h: Int32 = 7
+        for u in ("janela-" + baby).utf16 { h = h &* 31 &+ Int32(u) }
+        let id = h == Int32.min ? 2147483648 : max(1, Int(h.magnitude))
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [String(id)])
     }
 
     private static func watch(_ a: Activity<SonoAttributes>) {
