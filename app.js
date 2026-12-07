@@ -1685,7 +1685,14 @@ function n82Done(k, nome) {
 const N82_MARCAS = 'cad-noite82-marcas';
 const n82Key = () => localDate(Date.now()) + '|' + st.baby.id;
 const n82Pend = () => { try { const v = JSON.parse(lsGet(N82_MARCAS)); return v.k === n82Key() ? v.l : []; } catch { return []; } };
-const n82SetPend = l => lsSet(N82_MARCAS, JSON.stringify({ k: n82Key(), l }));
+const n82SetPend = l => lsSet(N82_MARCAS, JSON.stringify({ k: n82Key(), l, t: Date.now() }));
+// Hora do último toque nas marcas de hoje (item 145): no início manual, depois da hora da noite, é com ela que as
+// marcas pendentes são gravadas, não com o horário do começo da noite.
+const n82LastTap = () => { try { const v = JSON.parse(lsGet(N82_MARCAS)); return v.k === n82Key() && v.l.length ? v.t || 0 : 0; } catch { return 0; } };
+// Item 145 (prévia v08, aprovada em 07/12): "Iniciar rotina da noite" em Tarefas traz o cartão a qualquer hora, neste
+// celular, só por hoje. Passa na frente da janela de 1 h, do × do dia, do bebê dormindo e do aviso desligado no Perfil.
+const N82_FORCA = 'cad-noite82-forca';
+const n82Forced = () => lsGet(N82_FORCA) === localDate(Date.now());
 let n82Busy = false;
 // No Diário, os passos do dia viram uma linha só (os registros continuam separados no banco).
 const N82_TIT = 'Rotina da noite iniciada';
@@ -1753,7 +1760,9 @@ async function n82Auto() {
 // Se o cartão está na hora de aparecer (os cartões de boas-vindas passam na frente dele).
 function n82Visible() {
   const b = st.baby, now = Date.now();
-  if (!b || st.nightCard === false || lsGet(N82_DIA) === localDate(now) || bvCard()) return false;
+  if (!b || bvCard()) return false;
+  if (n82Forced()) return true;
+  if (st.nightCard === false || lsGet(N82_DIA) === localDate(now)) return false;
   const ini = startOfDay(now) + nightNow(b).start * HOUR;
   if (now < ini - HOUR || now >= ini) return false;
   // Item 95 (25/11): com o bebê dormindo, o cartão espera ele acordar, para a tela não ficar poluída.
@@ -1762,7 +1771,7 @@ function n82Visible() {
 function noite82Card() {
   if (n82Busy) return bvHtml.bvTop || '';   // o botão está confirmando: o cartão espera
   const b = st.baby, now = Date.now();
-  if (b && n82Pend().length) { const ini = startOfDay(now) + nightNow(b).start * HOUR; if (now >= ini) setTimeout(n82Night, 0, ini); }
+  if (b && n82Pend().length && !n82Forced()) { const ini = startOfDay(now) + nightNow(b).start * HOUR; if (now >= ini) setTimeout(n82Night, 0, ini); }
   if (!n82Visible()) return '';
   // Item 123: com tudo feito, o cartão sai. As marcas que sobraram saem junto, para o n82Auto não regravar um passo apagado depois.
   if (n82Steps().every(([k, n]) => n82Done(k, n))) { if (n82Pend().length) n82SetPend([]); return ''; }
@@ -1791,7 +1800,9 @@ async function n82Record(t) {
 async function n82Close() {
   if (n82Busy) return;
   n82Busy = true;
-  try { if (await n82Record(Date.now())) lsSet(N82_DIA, localDate(Date.now())); }
+  // Início manual (item 145): as marcas levam a hora do último toque, não a do × (que pode vir horas depois).
+  const forca = n82Forced(), t = forca ? n82LastTap() || Date.now() : Date.now();
+  try { if (await n82Record(t)) { lsSet(N82_DIA, localDate(Date.now())); if (forca) lsSet(N82_FORCA, ''); } }
   finally { n82Busy = false; render(); }
 }
 // A noite começou: anota com o horário de um minuto antes, quando o cartão ainda estava na tela.
@@ -3728,7 +3739,11 @@ const taskAlertKey = id => 'cad-tarefaalert-' + id;
 const taskAlertOn = () => !!st.baby && lsGet(taskAlertKey(st.baby.id)) === '1';
 function drawTasks() {
   const body = st.routines.length ? `<div class="tlist">${st.routines.map(taskRow).join('')}</div>` : `<div class="lake">${CAPI.replace(' class="capi"', '')}</div>`;
-  const night = `<div class="tlist nrgo">${rRow('nrOpen', '', 'sleep', 'Rotina da noite', '')}</div>`;
+  // Item 145: o botão está sempre aqui. Com a rotina de hoje feita, vira o aviso "iniciada", sem ação.
+  const fim = !!st.baby && st.routinesFor === st.baby.id && n82Steps().every(([k, n]) => n82Done(k, n));
+  const start = fim ? `<div class="nrstart done" role="status">${CHECK}<span>${N82_TIT}</span></div>`
+    : '<button class="nrstart" data-act="nrStart"><span class="sgi">Iniciar rotina da noite</span></button>';
+  const night = `<div class="tlist nrgo">${rRow('nrOpen', '', 'sleep', 'Rotina da noite', '')}${start}</div>`;
   rPanel(rHead('Tarefas', 'de ' + st.baby.name), night + body,'<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
 }
 // Programar: primeiro escolhe qual tarefa. As que já estão na rotina não aparecem (a outra tarefa pode ter várias).
@@ -3749,6 +3764,16 @@ function drawNightRoutine() {
     + st.routines.map(r => line(S.sel.has(r.id), taskName(r), `data-act="nrPick" data-val="${esc(r.id)}"`)).join('')
     + '</div><button class="ghost nradd" data-act="nrAdd">+ Adicionar tarefa</button>';
   rPanel(rHead('Rotina da noite', 'de ' + st.baby.name, { back: S.from === 'tasks' ? 'toTasks' : '' }), body, rSave('care', 'Salvar', 'nrSave'));
+}
+// Item 145: leva a Hoje e o cartão aparece (ver n82Visible). Confirma como os outros botões; nada é gravado aqui,
+// quem grava são as marcas do cartão.
+async function nightStart(btn) {
+  if (n82Busy) return;
+  const conf = startConfirm(btn);
+  lsSet(N82_FORCA, localDate(Date.now())); n82Stuck = false;
+  await conf?.done;
+  closeSheet();
+  window.scrollTo(0, 0);
 }
 async function saveNightRoutine(btn) {
   const s0 = S, conf = startConfirm(btn);
@@ -3870,6 +3895,7 @@ function taskInput(el) {
 async function taskAction(a, v, btn) {
   if (a === 'toTasks') return tasksSheet();
   if (a === 'nrOpen') return nightRoutine('tasks');
+  if (a === 'nrStart') return nightStart(btn);
   if (a === 'nrBack') return nightRoutine(S.nr.from, S.nr.sel);
   if (S.mode === 'nightr') {
     if (a === 'nrSave') return saveNightRoutine(btn);
