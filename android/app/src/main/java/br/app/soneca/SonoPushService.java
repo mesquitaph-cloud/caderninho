@@ -13,6 +13,12 @@ public class SonoPushService extends FirebaseMessagingService {
     public void onMessageReceived(@NonNull RemoteMessage message) {
         Map<String, String> data = message.getData();
         if (!"sono".equals(data.get("type"))) return;
+        // Item 142: bebê dormindo ou ninando em outro celular: o aviso da janela de sono daqui não vale mais.
+        String state = data.get("state");
+        if (state != null) {
+            try { Sono.cancelWindowNotice(getApplicationContext(), new org.json.JSONObject(state).optString("baby")); }
+            catch (org.json.JSONException e) { /* o cartão segue normal */ }
+        }
         if (Sono.pushed(getApplicationContext(), data.get("state"), data.get("end"))) SonoPlugin.pushed();
     }
 

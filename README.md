@@ -9,6 +9,20 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Aviso da janela de sono não toca com o bebê já dormindo em outro celular (07/12, item 142, no código, falta compilar e publicar)
+
+- **Defeito:** o aviso da janela de sono é uma notificação local marcada em cada celular. Se outro celular da
+  família anotava Ninou ou Dormiu com este app fechado, nada a cancelava e ela tocava com o bebê dormindo.
+- **Correção:** o push do sono (item 126) que já chega ao celular passa a cancelar também o aviso `janela-<bebê>`:
+  no Android, em `SonoPushService` → `Sono.cancelWindowNotice` (cancela o alarme do plugin, mesmo id e mesma
+  Intent); no iPhone, em `SonoPush.arrived` (o push que abre o cartão acorda o app por trás) →
+  `cancelWindowNotice` (remove a notificação pendente). O id é o de `alertId('janela-' + bebê)` do app.js.
+- **Limites:** só vale para aparelhos que recebem o push do sono (chave Sono ligada; iPhone com iOS 17.2 ou mais).
+  No iPhone, o app só acorda quando o cartão abre: um "Dormiu" que só atualiza um cartão já aberto não cancela
+  (por isso o Ninou também cancela). Sono anotado depois da hora do aviso, ou nunca anotado, não tem como cancelar.
+  Se o celular reiniciar antes do aviso, o plugin pode remarcá-lo; o app corrige ao abrir. Sem mudança no banco.
+  Ainda sem compilar nem testar em aparelho.
+
 ## Sono na tela de bloqueio em todos os celulares (01/12, item 126, no código, falta compilar e publicar)
 
 - **Regra:** a cada Ninou → Dormiu → Acordou (também mudado ou apagado), o cartão do sono aparece, muda ou sai

@@ -2,6 +2,7 @@ package br.app.soneca;
 
 import android.Manifest;
 import android.app.NotificationChannel;
+import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.job.JobInfo;
@@ -15,6 +16,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
+import com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -85,6 +87,25 @@ final class Sono {
             show(c, next);
             return true;
         } catch (JSONException e) { return false; }
+    }
+
+    // Item 142: o aviso da janela de sono é uma notificação local marcada neste celular (app.js, winSync). Se
+    // outro celular da família anota Ninou ou Dormiu com o app fechado, este não ficaria sabendo e o aviso
+    // tocaria com o bebê já dormindo. O push do sono cancela o alarme dele, como o plugin faz (mesmo id,
+    // mesma Intent). O id é o do app.js: alertId('janela-' + bebê).
+    static void cancelWindowNotice(Context c, String baby) {
+        if (baby == null || baby.isEmpty()) return;
+        int h = 7;
+        for (int i = 0; i < ("janela-" + baby).length(); i++) h = h * 31 + ("janela-" + baby).charAt(i);
+        int id = Math.abs(h) == 0 ? 1 : Math.abs(h);
+        try {
+            int flags = PendingIntent.FLAG_NO_CREATE;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags |= PendingIntent.FLAG_MUTABLE;
+            PendingIntent pi = PendingIntent.getBroadcast(c, id, new Intent(c, TimedNotificationPublisher.class), flags);
+            if (pi == null) return;
+            ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).cancel(pi);
+            pi.cancel();
+        } catch (RuntimeException e) { /* sem cancelar, o aviso toca como antes */ }
     }
 
     static void newToken(Context c, String token) {
