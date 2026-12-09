@@ -108,6 +108,7 @@
      Textos e fotos aprovados estão em loja/landing/. Com ?convite=..., o inicio.js troca o texto do topo
      pelos passos do convite. Cada foto tem versão de dia e de noite (<picture>, pelo tema do celular). -->
 <main class="ln">
+  <header>
   <div class="ln-brand"><svg class="capi" viewBox="0 0 120 70" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M73 54H12C7 54 5.5 51 5.5 45.5C5.5 30 16 19 35 18.4C45 18.1 53 18.2 58 18.6C62 18.9 64 20 66.5 20C70 20 73.5 15.5 81 15.5H100C108.5 15.5 113 21 113 31V42C113 46.5 111 49 106.5 49H83C78.5 49 77.5 54 73 54Z"/><path vector-effect="non-scaling-stroke" d="M80 15.8C80 9.5 86.5 8.5 87.5 14.6"/><path vector-effect="non-scaling-stroke" d="M85.5 26.5Q90 30.5 94.5 27"/><path vector-effect="non-scaling-stroke" d="M107.6 24.6L108.3 28"/><path vector-effect="non-scaling-stroke" d="M57 54C58 48.5 65.5 47.5 68.5 53"/></svg>Soneca</div>
 
   <!-- 1. Topo -->
@@ -131,6 +132,13 @@
       <picture><source media="(prefers-color-scheme: dark)" type="image/avif" srcset="/inicio/topo-noite-430.avif 430w, /inicio/topo-noite-860.avif 860w, /inicio/topo-noite-1290.avif 1290w" sizes="min(300px, 78vw)"><source media="(prefers-color-scheme: dark)" type="image/webp" srcset="/inicio/topo-noite-430.webp 430w, /inicio/topo-noite-860.webp 860w, /inicio/topo-noite-1290.webp 1290w" sizes="min(300px, 78vw)"><source media="(prefers-color-scheme: dark)" srcset="/inicio/topo-noite.png"><source type="image/avif" srcset="/inicio/topo-dia-430.avif 430w, /inicio/topo-dia-860.avif 860w, /inicio/topo-dia-1290.avif 1290w" sizes="min(300px, 78vw)"><source type="image/webp" srcset="/inicio/topo-dia-430.webp 430w, /inicio/topo-dia-860.webp 860w, /inicio/topo-dia-1290.webp 1290w" sizes="min(300px, 78vw)"><img src="/inicio/topo-dia.png" alt="Tela inicial do Soneca com a rotina do dia de um bebê" width="1290" height="2526" fetchpriority="high" decoding="async"></picture>
     </div>
   </div>
+  </header>
+
+  <!-- 1b. O que o Soneca faz (texto aprovado pelo Patrick em 09/12/2026, opção A) -->
+  <section class="ln-sec ln-what" aria-labelledby="lnOqT">
+    <div class="ln-sech"><h2 id="lnOqT">O que o Soneca faz?</h2></div>
+    <p>O Soneca é um app para anotar a rotina do bebê: mamadas, sono, fraldas, remédios e dúvidas para o pediatra. Quem você convidar da família vê tudo na hora, no próprio celular.</p>
+  </section>
 
   <!-- 2. Depoimentos (textos aprovados em loja/landing/depoimentos.md; não são avaliações das lojas, sem estrelas nem nota) -->
   <section class="ln-sec" aria-labelledby="lnDepT">
@@ -196,7 +204,7 @@
   <footer class="ln-foot">
     <p>Patrick Harris de Mesquita · Médico · CRM-SP 192.379 · Medicina de Família e Comunidade · RQE 92.300</p>
     <p>O Soneca é uma ferramenta educativa e não substitui a avaliação médica.</p>
-    <p class="legal"><a href="/quem-faz">Quem faz o Soneca</a><a href="/privacidade">Política de Privacidade</a><a href="/termos">Termos de Uso</a><a href="/apagar-conta">Apagar conta</a></p>
+    <nav class="legal" aria-label="Sobre e documentos"><a href="/quem-faz">Quem faz o Soneca</a><a href="/privacidade">Política de Privacidade</a><a href="/termos">Termos de Uso</a><a href="/apagar-conta">Apagar conta</a></nav>
   </footer>
 </main>
 </body>
