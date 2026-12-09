@@ -1,6 +1,6 @@
 // Testes da aba Meu bebê (item 89): fases, textos aprovados em 09/12, tabela de medidas e linha do tempo.
 // Sem navegador nem banco: `node --no-warnings testes/meu-bebe.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { PHASES, phaseOf, daysOld, frasesOf, monthMark, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, phasesSheetHtml, marcosCardHtml } from '../meubebe.js';
+import { PHASES, phaseOf, daysOld, frasesOf, monthMark, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, phasesSheetHtml } from '../meubebe.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
 
 const lab = d => phaseOf(d).label;
@@ -23,15 +23,11 @@ for (const t of ['Helena hoje', '3 a 4 meses', 'Registrar', 'Ver todas as fases'
 ok(!/falta|atras/i.test(card), 'o cartão não cobra nada');
 ok(headerHtml(b).includes('Helena') && headerHtml(b).includes('3 meses') && !headerHtml(b).includes('mbInfo'), 'cabeçalho: nome e idade, sem o i');
 ok(!/Esta fase|Guardar/.test(card), 'o cartão não tem mais "Esta fase" nem "Guardar"');
-ok(marcosCardHtml('<svg></svg>').includes('Marcos do desenvolvimento'), 'bloco Marcos do desenvolvimento');
-ok(growthCardHtml([], '<div id="gBox"></div>').includes('id="gBox"'), 'o gráfico entra no bloco Crescimento');
+ok(phaseCardHtml(phaseOf(97), [], b, '<svg></svg>').includes('Marcos do desenvolvimento'), 'Marcos do desenvolvimento dentro do cartão da fase');
+ok(growthCardHtml('<div id="gBox"></div>').includes('id="gBox"'), 'o gráfico entra no bloco Crescimento');
 
 const ms = [{ measured_on: '2026-10-06', grams: 4450, cm: 54, head_cm: 38 }, { measured_on: '2026-12-02', grams: 6150, cm: 60, head_cm: 41.2 }, { measured_on: '2026-11-04', grams: 5400, cm: null, head_cm: null }];
-const g = growthCardHtml(ms.slice().sort((x, y) => x.measured_on < y.measured_on ? -1 : 1));
-ok(g.includes('Crescimento') && g.includes('Anotar medida') && g.includes('Peso (kg)') && g.includes('Cabeça (cm)'), 'tabela: textos');
-ok(g.indexOf('06/10') < g.indexOf('04/11') && g.indexOf('04/11') < g.indexOf('02/12'), 'tabela: datas da mais antiga para a mais nova');
-ok(g.includes('6,15') && g.includes('41,2') && (g.match(/<td>–<\/td>/g) || []).length === 2, 'tabela: valores e traço onde não há medida');
-ok(growthCardHtml([]).includes('Nenhuma medida ainda.'), 'sem medidas');
+ok(growthCardHtml().includes('Crescimento') && growthCardHtml().includes('Anotar medida'), 'Crescimento: textos');
 
 const t = timelineHtml(b, [{ id: 'a', title: 'Primeiro banho', happened_on: '2026-09-12' }, { id: 'b', title: 'Primeiro sorriso', happened_on: '2026-10-10' }], ms, '2026-12-09');
 ok(t.includes('Linha do tempo') && t.includes('Hoje') && t.includes('Nasceu · 03/09/2026'), 'linha do tempo: Hoje e Nasceu');

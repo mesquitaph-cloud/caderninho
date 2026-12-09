@@ -10,7 +10,7 @@ import { periodStats, reportText, monthHtml, shareHtml, division, divisionHtml }
 import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
-import { PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, marcosCardHtml } from './meubebe.js';
+import { PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml } from './meubebe.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
@@ -4013,18 +4013,18 @@ function gWin() {
   if (G.baby !== st.baby.id) { G.baby = st.baby.id; G.win = null; }
   return G.win || growthWindow(gRows(), st.baby.birth_date);
 }
-function growthSvg() {
+function growthSvg(small) {
   const b = st.baby, rows = gRows(), [a, z] = gWin();
-  if (gCurves()) return growthChart({ rows, kind: G.kind, sex: b.sex, birth: b.birth_date, a, b: z, id: 'gch' });
+  if (gCurves()) return growthChart({ rows, kind: G.kind, sex: b.sex, birth: b.birth_date, a, b: z, id: 'gch', ...(small ? { H: 150 } : {}) });
   return rows.length >= 2 ? weightChart(rows, G.kind) : '';
 }
-function growthHtml(mb) {
+function growthHtml(mb, pane) {
   if (!mb && G.kind === 'head') G.kind = 'weight';
   const b = st.baby, curves = gCurves(), [a, z] = gWin(), w = G.kind === 'weight';
   let h = `<div class="seg2" role="tablist">${(mb ? [['weight', 'Peso'], ['length', 'Comprimento'], ['head', 'Cabeça']] : [['weight', 'Peso'], ['length', 'Comprimento']]).map(([k, n]) => `<button role="tab" aria-selected="${G.kind === k}" class="${G.kind === k ? 'on' : ''}" data-act="gKind" data-val="${k}">${n}</button>`).join('')}</div>`;
-  if (curves) h += `<div class="gpre">${G_PRESETS.filter(([, m]) => w || m <= MAX_MONTHS).map(([n, m]) => `<button class="${a === 0 && z === m ? 'on' : ''}" data-act="gWin" data-val="${m}">${n}</button>`).join('')}</div>`;
-  const svg = growthSvg();
-  if (svg) h += `<div class="svgbox${curves ? ' gzoom' : ''}" id="gBox">${svg}</div>`;
+  if (curves && !pane) h += `<div class="gpre">${G_PRESETS.filter(([, m]) => w || m <= MAX_MONTHS).map(([n, m]) => `<button class="${a === 0 && z === m ? 'on' : ''}" data-act="gWin" data-val="${m}">${n}</button>`).join('')}</div>`;
+  const svg = growthSvg(pane);
+  if (svg) h += pane ? `<div class="svgbox" id="gBox" data-act="mbCurves">${svg}</div>` : `<div class="svgbox${curves ? ' gzoom' : ''}" id="gBox">${svg}</div>`;
   if (curves) h += `<p class="dim">${mb ? 'Faixa da OMS' : w ? 'Curva peso OMS' : 'Curva crescimento OMS'}</p>`;
   else h += `<p class="dim">${!gRows().length ? (w ? 'Nenhum peso anotado. ' : G.kind === 'head' ? 'Nenhum perímetro da cabeça anotado. ' : 'Nenhum comprimento anotado. ') : ''}Para ver as curvas da OMS, anote ${!b.birth_date && !b.sex ? 'o nascimento e se é menina ou menino' : !b.birth_date ? 'o nascimento' : 'se é menina ou menino'} em <button class="lnk inl" data-act="editBaby" data-val="${esc(b.id)}">Dados do bebê</button>.</p>`;
   return h;
@@ -5008,8 +5008,7 @@ function drawMbPane() {
   const today = localDate(Date.now());
   if (!b.birth_date) { el.innerHTML = headerHtml(b) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
   const ph = phaseOf(daysOld(b.birth_date)), saved = new Set(st.milestones.map(m => m.title));
-  el.innerHTML = headerHtml(b) + growthCardHtml(st.measures, growthHtml(true)) + phaseCardHtml(ph, ph.sug.filter(t => !saved.has(t)).slice(0, 3), b)
-    + marcosCardHtml(motorChart(b.birth_date, st.milestones))
+  el.innerHTML = headerHtml(b) + growthCardHtml(growthHtml(true, true)) + phaseCardHtml(ph, ph.sug.filter(t => !saved.has(t)).slice(0, 3), b, motorChart(b.birth_date, st.milestones))
     + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
     + timelineHtml(b, mbMoments(), st.measures, today);
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;

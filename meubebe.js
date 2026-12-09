@@ -35,24 +35,19 @@ export function headerHtml(b) {
 }
 
 // "[nome] hoje" com a faixa de idade ao lado: as frases da fase e até 3 sugestões, cada uma com "Registrar".
-export function phaseCardHtml(p, sugs, b) {
+export function phaseCardHtml(p, sugs, b, marcos = '') {
   return `<section class="card mbph"><div class="mbphh"><h3>${esc(b.name)} hoje</h3><span class="mbtag">${esc(p.label)}</span></div>
     <p class="mbfr">${frasesOf(p, b).map(esc).join(' ')}</p>
     ${sugs.length ? `<div class="mbsg">${sugs.map(t => `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Registrar</span></button></div>`).join('')}</div>` : ''}
+    ${marcos ? `<h4 class="mbmkh">Marcos do desenvolvimento</h4>${marcos}` : ''}
     <button class="lnk mball" data-act="mbPhases">Ver todas as fases</button></section>`;
 }
 
 // Crescimento: as medidas numa tabela como a da Caderneta de Saúde da Criança (datas em cima, uma linha para cada
 // medida, da mais antiga para a mais nova, a rolagem começa na mais nova) e "Anotar medida". O gráfico (guias Peso, Comprimento e
 // Cabeça, com a faixa da OMS) já vem aberto em cima; tocar na tabela abre a lista para editar as medidas.
-export function growthCardHtml(ms, chart = '') {
-  const num = (v, d) => v == null ? '–' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d });
-  const dd = ymd => ymd.slice(8, 10) + '/' + ymd.slice(5, 7), yy = ymd => ymd.slice(2, 4);
-  const rows = [['Peso (kg)', m => num(m.grams == null ? null : m.grams / 1000, 3)], ['Comprimento (cm)', m => num(m.cm, 1)], ['Cabeça (cm)', m => num(m.head_cm, 1)]];
-  const table = `<div class="mbt" data-act="mbCurves" role="button" tabindex="0" aria-label="Ver as curvas"><table><thead><tr><th scope="col"></th>${ms.map(m => `<th scope="col">${dd(m.measured_on)}<small>${yy(m.measured_on)}</small></th>`).join('')}</tr></thead>
-    <tbody>${rows.map(([n, f]) => `<tr><th scope="row">${n}</th>${ms.map(m => `<td>${f(m)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  return `<section class="card mbg"><h3>Crescimento</h3>${chart}${ms.length ? table : '<p class="mbnone">Nenhuma medida ainda.</p>'}
-    <button class="ghost" data-act="newWeight">Anotar medida</button></section>`;
+export function growthCardHtml(chart = '') {
+  return `<section class="card mbg"><h3>Crescimento</h3>${chart}<button class="ghost" data-act="newWeight">Anotar medida</button></section>`;
 }
 
 // Linha do tempo. Os cartões são posicionados depois de desenhados (layoutTimeline, no app.js), porque a
@@ -89,6 +84,3 @@ export function phasesSheetHtml(cur, saved, b) {
       : `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Registrar</span></button></div>`).join('')}</div></section>`).join('');
 }
 
-// Marcos do desenvolvimento: a faixa da OMS de cada marco motor (percentil 1 ao 99) e a linha de hoje; o marco que a
-// família registrou aparece marcado, no dia registrado. Sem avaliar: só a faixa e o ponto.
-export const marcosCardHtml = chart => `<section class="card mbmk"><h3>Marcos do desenvolvimento</h3>${chart}</section>`;
