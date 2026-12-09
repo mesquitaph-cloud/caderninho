@@ -27,11 +27,17 @@ export const frasesOf = (p, b) => { const e = b.sex === 'F' ? 'Ela' : b.sex === 
 export const daysOld = (birth, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(birth + 'T00:00')) / 864e5));
 export const phaseOf = days => PHASES.find(p => days >= p.de && days < p.ate) || PHASES[0];
 
+const ICO = {
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.4-2h6.2l1.4 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  album: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>',
+};
+export { ICO as MB_ICON };
 // Cabeçalho: a inicial, o nome e a idade ("3 meses e 12 dias"), com o botão i.
-export function headerHtml(b) {
+export function headerHtml(b, photo) {
   const idade = ageText(b.birth_date);
-  return `<div class="mbh"><div class="mbav" aria-hidden="true"><span>${esc(b.name.charAt(0).toUpperCase())}</span></div>
-    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}</div>
+  return `<div class="mbh"><button class="mbav${photo ? ' ph' : ''}" data-act="mbBabyPhoto" aria-label="${photo ? 'Trocar a foto' : 'Adicionar foto'}">${photo ? `<img src="${esc(photo)}" alt="">` : `<span>${esc(b.name.charAt(0).toUpperCase())}</span>`}<i>${ICO.cam}</i></button>
+    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}${photo ? '' : '<button class="lnk mbaf" data-act="mbBabyPhoto">Adicionar foto</button>'}</div>
     <button class="hwi mbi" data-act="mbInfo" aria-label="Informações">i</button></div>`;
 }
 
@@ -58,11 +64,12 @@ export function growthCardHtml(ms) {
 // Linha do tempo. Os cartões são posicionados depois de desenhados (layoutTimeline, no app.js), porque a
 // altura de cada um depende da foto e do texto. Aqui só o miolo: o alto (capivara e "Hoje"), os cartões,
 // os pontos das medidas, os marcadores de mês e o pé ("Nasceu").
-export function timelineHtml(b, moments, measures, today) {
+export function timelineHtml(b, moments, measures, today, photos = {}) {
   const card = (m, i) => {
-    const idade = ageText(b.birth_date, m.happened_on);
+    const idade = ageText(b.birth_date, m.happened_on), ph = photos[m.id] || [];
     return `<article class="tlc ${i % 2 ? 'r' : 'l'}" data-t="${Date.parse(m.happened_on + 'T12:00')}" data-id="${esc(m.id)}">
-      <button class="tlb" data-act="mbEdit" data-val="${esc(m.id)}"><b>${esc(m.title)}</b><span>${esc(shortDate(m.happened_on))}</span>${idade ? `<small>${esc(idade)}</small>` : ''}</button></article>`;
+      ${ph.length ? `<div class="tlp${ph.length > 1 ? ' multi' : ''}">${ph.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>` : ''}
+      <button class="tlb" data-act="mbEdit" data-val="${esc(m.id)}"><b>${esc(m.title)}</b><span>${esc(shortDate(m.happened_on))}</span>${idade ? `<small>${esc(idade)}</small>` : ''}</button>${ph.length ? '' : `<button class="tlf" data-act="mbPhoto" data-val="${esc(m.id)}">+ foto</button>`}</article>`;
   };
   const dots = measures.map(w => `<i class="tld" data-t="${Date.parse(w.measured_on + 'T12:00')}"></i>`).join('');
   return `<section class="mbtl" id="mbTl" data-birth="${Date.parse(b.birth_date + 'T12:00')}" data-today="${Date.parse(today + 'T12:00')}">

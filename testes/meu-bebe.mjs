@@ -35,7 +35,11 @@ const t = timelineHtml(b, [{ id: 'a', title: 'Primeiro banho', happened_on: '202
 ok(t.includes('Linha do tempo') && t.includes('Hoje') && t.includes('Nasceu · 03/09/2026'), 'linha do tempo: Hoje e Nasceu');
 ok(t.includes('class="tlc l"') && t.includes('class="tlc r"'), 'cartões alternam esquerda e direita');
 ok((t.match(/class="tld"/g) || []).length === 3, 'uma bolinha por medida');
-ok(!/\+ foto/.test(t), 'sem "+ foto" antes do PR das fotos');
+ok((t.match(/\+ foto/g) || []).length === 2, '"+ foto" nos cartões sem foto');
+const tf = timelineHtml(b, [{ id: 'a', title: 'Primeiro banho', happened_on: '2026-09-12' }], [], '2026-12-09', { a: ['https://x/1.jpg', 'https://x/2.jpg'] });
+ok(tf.includes('class="tlp multi"') && (tf.match(/<img /g) || []).length === 2 && !tf.includes('+ foto'), 'cartão com duas fotos, sem "+ foto"');
+ok(headerHtml(b, 'https://x/b.jpg').includes('<img src="https://x/b.jpg"') && !headerHtml(b, 'https://x/b.jpg').includes('Adicionar foto</button>'), 'cabeçalho com a foto do bebê');
+ok(headerHtml(b).includes('Adicionar foto</button>') && headerHtml(b).includes('<span>H</span>'), 'sem foto: a inicial e "Adicionar foto"');
 ok(monthMark(1) === '1 mês' && monthMark(2) === '2 meses' && monthMark(12) === '1 ano' && monthMark(14) === '1 ano e 2 meses' && monthMark(24) === '2 anos', 'marcadores de mês');
 const all = phasesSheetHtml(phaseOf(97), new Set(['Rolou']), f);
 ok(all.includes('Esta fase') && all.split('mbfs').length - 1 === PHASES.length + 1 - 1 + 0 || all.includes('mbfs now'), 'todas as fases, com a de hoje marcada');
