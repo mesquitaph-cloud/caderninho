@@ -983,8 +983,6 @@ const lastBreast = evs => evs.findLast(e => e.kind === 'feed' && e.side);
 const PANES = { trends: 'paneTrends', home: 'paneHome', mb: 'paneMb', family: 'paneFamily', profile: 'paneProfile' };
 function render() {
   if ($('scrMain').hidden) return;
-  if (st.tab === 'mb' && !mbOn()) st.tab = 'home';
-  document.querySelector('#tabbar [data-tab="mb"]').hidden = !mbOn();
   for (const k in PANES) $(PANES[k]).hidden = k !== st.tab;
   $('dock').hidden = st.tab !== 'home'; if (st.tab !== 'home') closePop();
   document.querySelectorAll('#tabbar [data-tab]').forEach(x => x.dataset.tab === st.tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
@@ -4789,7 +4787,6 @@ function drawProfilePane() {
   h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
   if (medNotif) h += notifBlock();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
-  h += `<div class="sec"><div class="li"><span>Mostrar Meu bebê</span>${mbSwitch()}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
       ? `<div class="li"><span>${esc(x.name)} <small>Aberta agora</small></span></div>`
       : `<div class="li"><span>${esc(x.name)}</span><button data-act="switchFam" data-val="${esc(x.id)}">Abrir</button></div>`).join('')
@@ -4990,7 +4987,6 @@ async function paneAction(a, v, btn) {
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
   if (a === 'theme') return setTheme(v);
-  if (a === 'mbShow') { lsSet(MB_KEY, mbOn() ? '0' : null); render(); return drawProfilePane(); }
   if (a === 'ninarSw') { lsSet(NINAR_NOTIF_KEY, ninarNotifOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
   if (a === 'newFam') return onbStart('profile');
@@ -5007,10 +5003,6 @@ async function paneAction(a, v, btn) {
 /* ---------- Meu bebê (item 89; prévia, nome provisório) ---------- */
 // Um álbum que a família preenche: nome e idade; Crescimento; "Esta fase"; o botão de guardar um momento; e a linha
 // do tempo. Os momentos ficam em `milestones` (kind e key, SQL 038). A foto vem na etapa seguinte (item 89, PR das fotos).
-// "Mostrar Meu bebê" (texto 26): só neste aparelho, vem ligado. Desligado, a aba some da barra.
-const MB_KEY = 'cad-meubebe';
-const mbOn = () => lsGet(MB_KEY) !== '0';
-const mbSwitch = () => `<button class="swb" role="switch" aria-checked="${mbOn()}" data-act="mbShow" aria-label="Mostrar Meu bebê"><span class="sw${mbOn() ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`;
 const mbMoments = () => st.milestones.slice().sort((a, b) => a.happened_on < b.happened_on ? 1 : a.happened_on > b.happened_on ? -1 : a.created_at < b.created_at ? 1 : -1);
 function drawMbPane() {
   const b = st.baby, el = $('paneMb');
@@ -5143,8 +5135,7 @@ $('paneMb').addEventListener('click', e => {
   if (a === 'mbCurves') return mbCurvesSheet();
   if (a === 'mbInfo') {
     S = { mode: 'mbinfo' };
-    return openPanel(`<div class="grab"></div><h3>Meu bebê</h3><div class="winfo"><p>${esc(infoText(st.baby))}</p>`
-      + `<div class="fc frow"><span>Mostrar Meu bebê</span>${mbSwitch()}</div></div><button class="save" data-act="close">Entendi</button>`);
+    return openPanel(`<div class="grab"></div><h3>Meu bebê</h3><div class="winfo"><p>${esc(infoText(st.baby))}</p></div><button class="save" data-act="close">Entendi</button>`);
   }
   if (a === 'newWeight') return logForm('weight', null, 'mb');
 });
@@ -5189,7 +5180,6 @@ $('sheetIn').addEventListener('click', async e => {
   const a = b.dataset.act, v = b.dataset.val;
   if (a === 'close') return closeSheet();
   // O interruptor da folha do i: o mesmo ajuste de Família > Sono (vale para a família toda).
-  if (a === 'mbShow') { lsSet(MB_KEY, mbOn() ? '0' : null); const sw = b.closest('.frow, .li')?.querySelector('.swb') || b; sw.setAttribute('aria-checked', mbOn()); sw.querySelector('.sw').classList.toggle('on', mbOn()); return; }
   if (a === 'winTrack') {
     const on = st.track === false;
     b.setAttribute('aria-checked', on); b.querySelector('.sw').classList.toggle('on', on);
