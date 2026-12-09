@@ -10,6 +10,7 @@ import { periodStats, reportText, monthHtml, shareHtml, division, divisionHtml }
 import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
+import { PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, infoText } from './meubebe.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
@@ -979,7 +980,7 @@ const lastBreast = evs => evs.findLast(e => e.kind === 'feed' && e.side);
 
 // Redesenha a aba aberta e a barra de baixo. Hoje é redesenhada sempre, mesmo escondida: é leve e
 // fica pronta para quando a pessoa voltar.
-const PANES = { trends: 'paneTrends', home: 'paneHome', family: 'paneFamily', profile: 'paneProfile' };
+const PANES = { trends: 'paneTrends', home: 'paneHome', mb: 'paneMb', family: 'paneFamily', profile: 'paneProfile' };
 function render() {
   if ($('scrMain').hidden) return;
   for (const k in PANES) $(PANES[k]).hidden = k !== st.tab;
@@ -987,6 +988,7 @@ function render() {
   document.querySelectorAll('#tabbar [data-tab]').forEach(x => x.dataset.tab === st.tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   if (st.tab === 'family') drawFamilyPane(); else if (st.tab === 'profile') drawProfilePane();
   else if (st.tab === 'trends') drawTrendsPane();
+  else if (st.tab === 'mb') drawMbPane();
   renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); badgeLater(); winSyncLater(); sono?.later(); dockSize(); winMsgs();
 }
 // Trocar de aba: começa do alto. Tocar na aba aberta volta para o alto dela. "anchor" leva até uma seção.
@@ -3999,13 +4001,13 @@ const LOG = {
   weight:    { table: 'weights',    list: 'measures',   day: 'measured_on', sort: sortWeights },
   milestone: { table: 'milestones', list: 'milestones', day: 'happened_on', sort: sortMilestones },
 };
-/* ---------- peso e comprimento (Tendências › Peso, item 75 etapa 3) ---------- */
+/* ---------- peso, comprimento e cabeça (aba Meu bebê; antes em Tendências › Peso, item 75 etapa 3) ---------- */
 // Moravam na Família; o gráfico, as curvas da OMS e o zoom são os mesmos de antes.
 // Peso ou comprimento, sobre as curvas da OMS quando há nascimento e menina ou menino; senão, só os
 // pontos no tempo. G.win: o pedaço visível em meses (nulo: o padrão, até um pouco depois da última medida).
 const G = { kind: 'weight', win: null, baby: null };
 const G_PRESETS = [['6 meses', 6], ['1 ano', 12], ['2 anos', 24], ['5 anos', 60]];
-const gRows = () => G.kind === 'weight' ? st.weights : st.lengths;
+const gRows = () => G.kind === 'weight' ? st.weights : G.kind === 'head' ? st.measures.filter(r => r.head_cm != null).map(r => ({ ...r, cm: r.head_cm })) : st.lengths;
 const gCurves = () => !!(st.baby.birth_date && st.baby.sex);
 function gWin() {
   if (G.baby !== st.baby.id) { G.baby = st.baby.id; G.win = null; }
@@ -4013,16 +4015,19 @@ function gWin() {
 }
 function growthSvg() {
   const b = st.baby, rows = gRows(), [a, z] = gWin();
+  if (G.kind === 'head') return rows.length >= 2 ? weightChart(rows, 'head') : '';   // sem as curvas da OMS do perímetro (faltam as tabelas)
   if (gCurves()) return growthChart({ rows, kind: G.kind, sex: b.sex, birth: b.birth_date, a, b: z, id: 'gch' });
   return rows.length >= 2 ? weightChart(rows, G.kind) : '';
 }
-function growthHtml() {
-  const b = st.baby, curves = gCurves(), [a, z] = gWin(), w = G.kind === 'weight';
-  let h = `<div class="seg2" role="tablist">${[['weight', 'Peso'], ['length', 'Comprimento']].map(([k, n]) => `<button role="tab" aria-selected="${G.kind === k}" class="${G.kind === k ? 'on' : ''}" data-act="gKind" data-val="${k}">${n}</button>`).join('')}</div>`;
+function growthHtml(mb) {
+  if (!mb && G.kind === 'head') G.kind = 'weight';
+  const b = st.baby, curves = gCurves() && G.kind !== 'head', [a, z] = gWin(), w = G.kind === 'weight';
+  let h = `<div class="seg2" role="tablist">${(mb ? [['weight', 'Peso'], ['length', 'Comprimento'], ['head', 'Cabeça']] : [['weight', 'Peso'], ['length', 'Comprimento']]).map(([k, n]) => `<button role="tab" aria-selected="${G.kind === k}" class="${G.kind === k ? 'on' : ''}" data-act="gKind" data-val="${k}">${n}</button>`).join('')}</div>`;
   if (curves) h += `<div class="gpre">${G_PRESETS.filter(([, m]) => w || m <= MAX_MONTHS).map(([n, m]) => `<button class="${a === 0 && z === m ? 'on' : ''}" data-act="gWin" data-val="${m}">${n}</button>`).join('')}</div>`;
   const svg = growthSvg();
   if (svg) h += `<div class="svgbox${curves ? ' gzoom' : ''}" id="gBox">${svg}</div>`;
-  if (curves) h += `<p class="dim">${w ? 'Curva peso OMS' : 'Curva crescimento OMS'}</p>`;
+  if (curves) h += `<p class="dim">${mb ? 'Faixa da OMS' : w ? 'Curva peso OMS' : 'Curva crescimento OMS'}</p>`;
+  else if (G.kind === 'head') h += '';
   else h += `<p class="dim">${!gRows().length ? (w ? 'Nenhum peso anotado. ' : 'Nenhum comprimento anotado. ') : ''}Para ver as curvas da OMS, anote ${!b.birth_date && !b.sex ? 'o nascimento e se é menina ou menino' : !b.birth_date ? 'o nascimento' : 'se é menina ou menino'} em <button class="lnk inl" data-act="editBaby" data-val="${esc(b.id)}">Dados do bebê</button>.</p>`;
   return h;
 }
@@ -4059,16 +4064,6 @@ function bindZoom() {
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
 }
 
-function pesoHtml() {
-  const b = st.baby, all = st.measures;
-  if (!st.growthOk) return '<div class="soft">Não foi possível carregar o peso e os marcos. Confira a conexão e abra de novo.</div>';
-  let h = `<section class="card trp">${growthHtml()}</section><button class="ghost" data-act="newWeight">Anotar peso</button>`;
-  h += '<div class="sec"><h4>Anotado</h4>' + (all.length
-    ? `<div class="recs">${all.slice().reverse().map(w => `<button class="rec" data-act="editWeight" data-val="${esc(w.id)}"><span><b>${esc(fullDate(w.measured_on))}</b><small>${esc([ageOn(b.birth_date, w.measured_on), w.note].filter(Boolean).join(' · '))}</small></span><span class="v">${esc(w.grams != null ? kg(w.grams) : cmText(w.cm))}${w.grams != null && w.cm != null ? `<small>${esc(cmText(w.cm))}</small>` : ''}</span></button>`).join('')}</div>`
-    : '<div class="soft">Anote o peso e o comprimento de cada consulta ou pesagem.</div>') + '</div>';
-  return h;
-}
-
 // Tendências: a 5ª aba (item 58). A janela aberta pode ir além dos 60 dias que o app carrega: busca o
 // que falta como o resumo de um mês antigo (loadOlder).
 const trendFirst = b => b.birth_date ? dayOf(b.birth_date) : startOfDay(Date.parse(b.created_at));
@@ -4081,9 +4076,8 @@ function drawTrendsPane() {
     const { a } = trendWindow(t.mode, t.off, now, first);
     if (olderMissing(a)) { loadOlder(a); loading = olderFailed() ? 'Não foi possível carregar os registros.' : 'Carregando…'; }
   }
-  el.innerHTML = trendsHtml({ t, peso: t.tab === 'peso' ? pesoHtml() : '', evs: sortedEntries(), now, first, pump: isOn('pump'), loading, milk: b.bottle_milk, rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
+  el.innerHTML = trendsHtml({ t, evs: sortedEntries(), now, first, pump: isOn('pump'), loading, milk: b.bottle_milk, rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
     who: [b.name, ageText(b.birth_date)].filter(Boolean).join(' · '), chips: st.babies.length > 1 ? `<div class="babies">${babyChips()}</div>` : '' });
-  if (t.tab === 'peso' && st.growthOk) bindZoom();
 }
 /* ---------- dúvidas para a consulta ---------- */
 // A família anota a dúvida quando lembra e escreve a resposta embaixo dela (itens 31 e 102). Com resposta, a
@@ -4234,6 +4228,7 @@ function milestonesAction(a, v) {
 // Depois de salvar ou apagar, volta para a folha de onde veio (ou fecha, se veio de outro lugar).
 function leaveForm(back) {
   if (back === 'marcos') { render(); return milestonesSheet(); }
+  if (back === 'mbcurves') { render(); return mbCurvesSheet(); }
   if (back === 'duv') { render(); return duvSheet(); }
   if (back === 'orient') { render(); return orientSheet(); }
   closeSheet();
@@ -4244,14 +4239,16 @@ function logForm(kind, row, back) {
   const today = localDate(Date.now());
   S = { mode: kind, edit: row || null, back: back || null, date: row?.[LOG[kind].day] || today, note: row?.note || '', err: '',
         kg: row?.grams ? (row.grams / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : '',
-        cm: row?.cm != null ? Number(row.cm).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '', title: row?.title || '' };
+        cm: row?.cm != null ? Number(row.cm).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '', title: row?.title || '',
+        hd: row?.head_cm != null ? Number(row.head_cm).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '' };
   drawLog(); $('sheet').scrollTop = 0;
 }
 function drawLog() {
   const w = S.mode === 'weight', b = st.baby, today = localDate(Date.now());
   let h = head(S.edit ? (w ? 'Editar medida' : 'Editar marco') : (w ? 'Anotar medida' : 'Anotar marco'));
   if (w) h += `<div class="two"><div><label class="lbl" for="lgKg">Peso</label><div class="ml"><input id="lgKg" inputmode="decimal" value="${esc(S.kg)}" placeholder="0,000" autocomplete="off"><em>kg</em></div></div>
-    <div><label class="lbl" for="lgCm">Comprimento <small>(opcional)</small></label><div class="ml"><input id="lgCm" inputmode="decimal" value="${esc(S.cm)}" placeholder="0,0" autocomplete="off"><em>cm</em></div></div></div>`;
+    <div><label class="lbl" for="lgCm">Comprimento <small>(opcional)</small></label><div class="ml"><input id="lgCm" inputmode="decimal" value="${esc(S.cm)}" placeholder="0,0" autocomplete="off"><em>cm</em></div></div></div>
+    <div><label class="lbl" for="lgHd">Cabeça <small>(opcional)</small></label><div class="ml"><input id="lgHd" inputmode="decimal" value="${esc(S.hd)}" placeholder="0,0" autocomplete="off"><em>cm</em></div></div>`;
   else {
     const sugs = MILESTONES.filter(t => t !== S.title && !st.milestones.some(m => m.title === t && m.id !== S.edit?.id));
     h += `<div><label class="lbl" for="lgTitle">O que aconteceu</label><input class="field" id="lgTitle" maxlength="60" placeholder="Ex.: Sorriu pela primeira vez" value="${esc(S.title)}">
@@ -4262,13 +4259,14 @@ function drawLog() {
   h += w ? `<input class="field" id="lgNote" maxlength="100" placeholder="Onde mediu (opcional). Ex.: pediatra" value="${esc(S.note)}">`
          : `<input class="field" id="lgNote" maxlength="300" placeholder="Observação (opcional)" value="${esc(S.note)}">`;
   if (S.err) h += `<div class="err">${esc(S.err)}</div>`;
-  h += '<button class="save" data-act="saveLog">Salvar</button>';
+  h += '<button class="save sgo" data-act="saveLog"><span class="sgi">Salvar</span></button>';
   if (S.edit) h += `<button class="del" data-act="delLog">${w ? 'Apagar esta medida' : 'Apagar este marco'}</button>`;
   openPanel(h);
 }
 function logInput(el) {
   if (el.id === 'lgKg') S.kg = el.value;
   else if (el.id === 'lgCm') S.cm = el.value;
+  else if (el.id === 'lgHd') S.hd = el.value;
   else if (el.id === 'lgTitle') S.title = el.value;
   else if (el.id === 'lgNote') S.note = el.value;
   else if (el.id === 'lgDate') { S.date = el.value; $('lgAge').textContent = ageOn(st.baby.birth_date, S.date); }
@@ -4280,12 +4278,15 @@ async function saveLog(btn) {
   const row = { [L.day]: S.date, note: S.note.trim() || null };
   if (kind === 'weight') {
     const g = parseKg(S.kg), c = parseCm(S.cm);
-    if (!S.kg.trim() && !S.cm.trim()) return fail('Escreva o peso, o comprimento ou os dois.');
+    const hc = parseCm(S.hd);
+    if (!S.kg.trim() && !S.cm.trim() && !S.hd.trim()) return fail('Escreva ao menos uma medida.');
+    if (S.hd.trim() && (!hc || hc < 25 || hc > 60)) return fail('Confira a cabeça: de 25 a 60 cm. Ex.: 40,5');
     if (S.kg.trim() && (!g || g < 500 || g > 30000)) return fail('Confira o peso: de 0,5 a 30 kg. Ex.: 5,2');
     if (S.cm.trim() && (!c || c < 30 || c > 130)) return fail('Confira o comprimento: de 30 a 130 cm. Ex.: 62,5');
     row.grams = S.kg.trim() ? g : null;
     // O comprimento só vai quando há o que salvar: sem o 011, o peso continua salvando.
     if (S.cm.trim() || S.edit?.cm != null) row.cm = S.cm.trim() ? c : null;
+    if (S.hd.trim() || S.edit?.head_cm != null) row.head_cm = S.hd.trim() ? hc : null;   // coluna nova (SQL a escrever, item 50)
   } else {
     if (!S.title.trim()) return fail('Escreva o que aconteceu.');
     row.title = S.title.trim().slice(0, 60);
@@ -4294,12 +4295,13 @@ async function saveLog(btn) {
   if (!S.date) return fail(kind === 'weight' ? 'Escolha o dia da medida.' : 'Escolha o dia.');
   if (S.date > today) return fail(o + ' não pode ser depois de hoje.');
   if (b.birth_date && S.date < b.birth_date) return fail(o + ' não pode ser antes do nascimento.');
-  busy(btn, true);
+  busy(btn, true); const conf = confirmSave(btn, CHECK);
   const q = S.edit ? sb.from(L.table).update(row).eq('id', S.edit.id)
                    : sb.from(L.table).insert({ family_id: st.family.id, baby_id: b.id, ...row });
   const { data, error } = await q.select().single();
   busy(btn, false);
-  if (error) return fail('Não foi possível salvar. Confira a conexão e tente de novo.');
+  if (error) { conf?.cancel(); return fail('Não foi possível salvar. Confira a conexão e tente de novo.'); }
+  await conf?.done;
   st[L.list] = L.sort([...st[L.list].filter(x => x.id !== data.id), data]);
   if (kind === 'weight') splitMeasures();
   leaveForm(S.back); toast('Salvo');
@@ -4998,6 +5000,146 @@ async function paneAction(a, v, btn) {
   if (a === 'delAccount') return accountSheet();
 }
 
+/* ---------- Meu bebê (item 89; prévia, nome provisório) ---------- */
+// Um álbum que a família preenche: nome e idade; Crescimento; "Esta fase"; o botão de guardar um momento; e a linha
+// do tempo. Os momentos ficam em `milestones` (kind e key, SQL 038). A foto vem na etapa seguinte (item 89, PR das fotos).
+const mbMoments = () => st.milestones.slice().sort((a, b) => a.happened_on < b.happened_on ? 1 : a.happened_on > b.happened_on ? -1 : a.created_at < b.created_at ? 1 : -1);
+function drawMbPane() {
+  const b = st.baby, el = $('paneMb');
+  if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para guardar os momentos.</div>'; return; }
+  const today = localDate(Date.now());
+  if (!b.birth_date) { el.innerHTML = headerHtml(b) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
+  const ph = phaseOf(daysOld(b.birth_date)), saved = new Set(st.milestones.map(m => m.title));
+  el.innerHTML = headerHtml(b) + growthCardHtml(st.measures) + phaseCardHtml(ph, ph.sug.filter(t => !saved.has(t)).slice(0, 3), b)
+    + '<button class="save sgo" data-act="mbNew"><span class="sgi">Guardar um momento</span></button>'
+    + timelineHtml(b, mbMoments(), st.measures, today);
+  const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
+  layoutTimeline();
+}
+// A linha do tempo: cada cartão fica na altura da sua data (3,2 px por dia, de cima para baixo), alternando
+// esquerda e direita, e desce só o que precisa para não encostar no cartão de cima do mesmo lado. Cada marcador de
+// mês é uma faixa na linha, entre os cartões de antes e de depois dele. Os pontos das medidas seguem as datas dos
+// cartões e dos marcadores (interpolação entre eles).
+const TL_PX = 3.2, TL_GAP = 8;
+function layoutTimeline() {
+  const root = $('mbTl'), box = $('tlBox'); if (!box || !root || !box.offsetWidth) return;
+  const t0 = +root.dataset.today, tb = +root.dataset.birth, top = $('tlTop'), y0 = top.offsetHeight + 12;
+  box.querySelectorAll('.tlm').forEach(x => x.remove());
+  const items = [...box.querySelectorAll('.tlc')].map(el => ({ t: +el.dataset.t, el }));
+  const bd = new Date(tb);
+  for (let n = 1; ; n++) { const d = new Date(bd); d.setMonth(bd.getMonth() + n); if (+d > t0) break; items.push({ t: +d, mes: n }); }
+  items.sort((a, b) => b.t - a.t || (b.mes ? 1 : 0) - (a.mes ? 1 : 0));
+  const bottom = { l: y0 - 22, r: y0 - 22 }, anchors = [[t0, y0]], ideal = t => y0 + (t0 - t) / 864e5 * TL_PX;
+  let lastTop = y0 - 22 - 44;
+  for (const it of items) {
+    if (it.mes) {
+      const y = Math.max(ideal(it.t), bottom.l + 19, bottom.r + 19, lastTop + 40);
+      box.insertAdjacentHTML('beforeend', `<span class="tlm" style="top:${y}px">${monthMark(it.mes)}</span>`);
+      bottom.l = bottom.r = y + 19; lastTop = y - 22; anchors.push([it.t, y]); continue;
+    }
+    const c = it.el, side = c.classList.contains('l') ? 'l' : 'r';
+    const y = Math.max(ideal(it.t) - 22, bottom[side] + TL_GAP, lastTop + 48);
+    c.style.top = y + 'px'; lastTop = y; bottom[side] = y + c.offsetHeight; anchors.push([it.t, y + 23]);
+  }
+  const by = Math.max(bottom.l, bottom.r, lastTop + 48) + 24;
+  anchors.push([tb, by + 6]);
+  const yAt = t => { for (let i = 0; i < anchors.length - 1; i++) { const [ta, ya] = anchors[i], [tz, yz] = anchors[i + 1]; if (t <= ta && t >= tz) return ta === tz ? ya : ya + (ta - t) / (ta - tz) * (yz - ya); } return t > t0 ? y0 : by + 6; };
+  box.querySelectorAll('.tld').forEach(d => { d.style.top = yAt(+d.dataset.t) + 'px'; });
+  const bi = $('tlBirth'); bi.style.top = by + 'px';
+  box.style.height = by + bi.offsetHeight + 8 + 'px'; const ln = box.querySelector('.tlline'); ln.style.top = y0 - 8 + 'px'; ln.style.height = by + 6 - (y0 - 8) + 'px'; ln.style.bottom = 'auto';
+}
+window.addEventListener('resize', () => { if (st.tab === 'mb') layoutTimeline(); });
+document.fonts?.ready.then(() => { if (st.tab === 'mb') layoutTimeline(); });
+
+// "Guardar" no cartão da fase: guarda hoje, com o título da sugestão.
+async function mbQuick(btn, title) {
+  const b = st.baby, conf = confirmSave(btn, CHECK); btn.disabled = true;
+  const { data, error } = await sb.from('milestones').insert({ family_id: st.family.id, baby_id: b.id, happened_on: localDate(Date.now()), title, note: null, kind: 'primeira_vez', key: title }).select().single();
+  if (error) { conf?.cancel(); btn.disabled = false; return toast('Não foi possível salvar. Confira a conexão.'); }
+  await conf?.done;
+  st.milestones = sortMilestones([...st.milestones, data]);
+  if (S?.mode === 'mbphases') closeSheet(); else render();
+}
+function mbForm(edit) {
+  const today = localDate(Date.now());
+  S = { mode: 'mbnew', sfix: true, edit: edit || null, title: edit?.title || '', date: edit?.happened_on || today, note: edit?.note || '', err: '' };
+  drawMbForm(); $('sheet').scrollTop = 0;
+}
+function drawMbForm() {
+  const b = st.baby, today = localDate(Date.now()), ph = phaseOf(daysOld(b.birth_date));
+  const saved = new Set(st.milestones.filter(m => m.id !== S.edit?.id).map(m => m.title)), sugs = ph.sug.filter(t => !saved.has(t));
+  const h = S.edit
+    ? `<div class="grab"></div><div class="shead"><h3>${esc(S.edit.title)}</h3><div class="rt"><button class="tr" data-act="mbDel" aria-label="Apagar momento">${TRASH}</button><button class="x" data-act="close" aria-label="Fechar">×</button></div></div>`
+    : head('Novo momento');
+  openPanel(h + `<div class="sbody">
+    ${!S.edit && sugs.length ? `<div><div class="lbl">Desta fase</div><div class="sugs mbchips">${sugs.map(t => `<button class="small${S.title === t ? ' on' : ''}" data-act="mbSug" data-val="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}
+    <div><label class="lbl" for="mbTitle">Escrever o meu</label><div class="g2"><input class="field rf span2" id="mbTitle" maxlength="60" placeholder="Ex.: primeira viagem" value="${esc(S.title)}" autocomplete="off"></div></div>
+    <div><label class="lbl" for="mbDate">Data</label><div class="g2"><input class="field rf span2" id="mbDate" type="date" value="${esc(S.date)}" max="${today}" min="${esc(b.birth_date)}"></div></div>
+    <div><label class="lbl" for="mbNote">Nota (opcional)</label><div class="g2"><input class="field rf span2" id="mbNote" maxlength="300" value="${esc(S.note)}" autocomplete="off"></div></div></div>
+    <div class="sfoot">${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}<button class="save sgo" data-act="mbSave"><span class="sgi">Salvar</span></button></div>`);
+}
+async function mbSave(btn) {
+  const b = st.baby, today = localDate(Date.now()), fail = msg => { S.err = msg; drawMbForm(); };
+  if (!S.title.trim()) return fail('Escreva o que aconteceu.');
+  if (!S.date) return fail('Escolha o dia.');
+  if (S.date > today) return fail('O dia não pode ser depois de hoje.');
+  if (S.date < b.birth_date) return fail('O dia não pode ser antes do nascimento.');
+  const row = { happened_on: S.date, title: S.title.trim().slice(0, 60), note: S.note.trim() || null };
+  btn.disabled = true; const conf = confirmSave(btn, CHECK);
+  const q = S.edit ? sb.from('milestones').update(row).eq('id', S.edit.id) : sb.from('milestones').insert({ family_id: st.family.id, baby_id: b.id, kind: 'primeira_vez', key: null, ...row });
+  const { data, error } = await q.select().single();
+  if (error) { conf?.cancel(); btn.disabled = false; return fail('Não foi possível salvar. Confira a conexão e tente de novo.'); }
+  await conf?.done;
+  st.milestones = sortMilestones([...st.milestones.filter(x => x.id !== data.id), data]);
+  closeSheet(); toast('Salvo');
+}
+function mbDel() {
+  const e = S.edit;
+  askConfirm('Apagar este momento?', '', 'Apagar', async () => {
+    const { error } = await sb.from('milestones').delete().eq('id', e.id);
+    if (error) return toast('Não foi possível apagar. Confira a conexão.');
+    st.milestones = st.milestones.filter(x => x.id !== e.id); closeSheet(); toast('Apagado');
+  }, 'go-del', 'Cancelar');
+}
+function mbPhasesSheet() {
+  S = { mode: 'mbphases', sfix: true };
+  openPanel(head('Ver todas as fases') + `<div class="sbody mbfases">${phasesSheetHtml(phaseOf(daysOld(st.baby.birth_date)), new Set(st.milestones.map(m => m.title)), st.baby)}</div>`);
+  $('sheet').querySelector('.sbody').scrollTop = 0;
+}
+function mbCurvesSheet() {
+  S = { mode: 'mbcurves', sfix: true };
+  const b = st.baby, rows = st.measures.slice().reverse();
+  openPanel(head('Crescimento') + `<div class="sbody"><section class="card trp">${growthHtml(true)}</section>
+    <div class="recs">${rows.map(w => `<button class="rec mbrec" data-act="editWeight" data-val="${esc(w.id)}"><span><b>${esc(fullDate(w.measured_on))}</b><small>${esc([ageOn(b.birth_date, w.measured_on), w.note].filter(Boolean).join(' · '))}</small></span><span class="v">${esc([w.grams != null ? kg(w.grams) : '', w.cm != null ? cmText(w.cm) : '', w.head_cm != null ? cmText(w.head_cm) : ''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div></div>
+    <div class="sfoot"><button class="save" data-act="newWeight">Anotar medida</button></div>`);
+  bindZoom();
+}
+function mbAction(a, v, btn) {
+  if (a === 'mbSug') { S.title = S.title === v ? '' : v; S.err = ''; return drawMbForm(); }
+  if (a === 'mbSave') return mbSave(btn);
+  if (a === 'mbDel') return mbDel();
+  if (a === 'mbQuick') return mbQuick(btn, v);
+  if (a === 'gKind') { G.kind = v; G.win = null; return mbCurvesSheet(); }
+  if (a === 'gWin') { G.win = [0, +v]; return mbCurvesSheet(); }
+  if (a === 'newWeight') return logForm('weight', null, 'mbcurves');
+  if (a === 'editWeight') return logForm('weight', st.measures.find(w => w.id === v), 'mbcurves');
+  if (a === 'editBaby') return babySheet(st.baby);
+}
+$('paneMb').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.val;
+  if (a === 'mbNew') return mbForm();
+  if (a === 'mbEdit') return mbForm(st.milestones.find(m => m.id === v));
+  if (a === 'mbQuick') return mbQuick(b, v);
+  if (a === 'mbPhases') return mbPhasesSheet();
+  if (a === 'mbCurves') return mbCurvesSheet();
+  if (a === 'mbInfo') {
+    S = { mode: 'mbinfo' };
+    return openPanel(`<div class="grab"></div><h3>Meu bebê</h3><div class="winfo"><p>${esc(infoText(st.baby))}</p></div><button class="save" data-act="close">Entendi</button>`);
+  }
+  if (a === 'newWeight') return logForm('weight', null, 'mb');
+});
+
 /* ---------- eventos ---------- */
 // Item 102: a resposta é gravada ao sair do campo; com resposta, a dúvida passa para as Orientações.
 $('sheetIn').addEventListener('change', async e => {
@@ -5016,6 +5158,7 @@ $('sheetIn').addEventListener('input', e => {
   if (S?.mode === 'medform' || S?.mode === 'dose' || S?.mode === 'loose') return medInput(e.target);
   if (S?.mode === 'taskform') return taskInput(e.target);
   if (S?.mode === 'weight' || S?.mode === 'milestone') return logInput(e.target);
+  if (S?.mode === 'mbnew') { const id = e.target.id; if (id === 'mbTitle') S.title = e.target.value; else if (id === 'mbNote') S.note = e.target.value; else if (id === 'mbDate') S.date = e.target.value; if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); } return; }
   if (S?.mode === 'question') return questionInput(e.target);
   if (S?.mode !== 'entry') return;
   const id = e.target.id;
@@ -5053,6 +5196,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (S.mode === 'cal') return calAction(a, v);
   if (S.mode === 'meds' || S.mode === 'med' || S.mode === 'medform' || S.mode === 'dose' || S.mode === 'loose') return medAction(a, v, b);
   if (S.mode === 'tasks' || S.mode === 'nightr' || S.mode === 'taskpick' || S.mode === 'task' || S.mode === 'taskform') return taskAction(a, v, b);
+  if (S.mode === 'mbnew' || S.mode === 'mbphases' || S.mode === 'mbcurves') return mbAction(a, v, b);
   if (S.mode === 'milestones') return milestonesAction(a, v);
   if (S.mode === 'duv') { if (a === 'duvAdd') return duvAdd(); if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'duv'); return; }
   if (S.mode === 'orient') { if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'orient'); return; }
@@ -5198,14 +5342,6 @@ $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
-  if ((x = g('[data-act]'))) {   // guia Peso: Peso ou Comprimento, anotar e editar
-    const a = x.dataset.act, v = x.dataset.val;
-    if (a === 'gKind') { G.kind = v; G.win = null; return redrawTrends(`[data-act="gKind"][data-val="${v}"]`); }
-    if (a === 'gWin') { G.win = [0, +v]; return redrawTrends(`[data-act="gWin"][data-val="${v}"]`); }
-    if (a === 'editBaby') return babySheet(st.babies.find(b => b.id === v));
-    if (a === 'newWeight') return logForm('weight');
-    if (a === 'editWeight') return logForm('weight', st.measures.find(w => w.id === v));
-  }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
   if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
   if ((x = g('[data-tnav]'))) { if (x.disabled) return; t.off = Math.max(0, t.off - +x.dataset.tnav); t.sel = null; return redrawTrends(`[data-tnav="${x.dataset.tnav}"]`); }

@@ -39,6 +39,7 @@ export const ICON = {
   menu: `<svg viewBox="0 0 24 24" ${P}><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 5.5a3 3 0 0 1 0 5M21 20a6 6 0 0 0-4-5.6"/></svg>`,
   // Barra de baixo: Tendências (as barras), Diário (o caderno; antes Hoje, com o calendário), Família (o
   // menu de pessoas) e Perfil (a pessoa com a engrenagem).
+  album: `<svg viewBox="0 0 24 24" ${P}><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>`,
   trends: `<svg viewBox="0 0 24 24" ${P}><path d="M5 19V11M10 19V6M15 19V13M20 19V9"/></svg>`,
   diary: `<svg viewBox="0 0 24 24" ${P}><path d="M6 3.5h10.5a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z"/><path d="M6 18.5a2 2 0 0 1 2-2h10.5M10 8h5M10 11h4"/></svg>`,
   today: `<svg viewBox="0 0 24 24" ${P}><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13.2v3.6"/></svg>`,

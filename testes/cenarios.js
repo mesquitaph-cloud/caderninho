@@ -627,3 +627,15 @@ if (CEN.startsWith('mamadas-')) {
   }
   entries.sort((a, b) => at(a) - at(b));
 }
+
+// "meu-bebe" e "meu-bebe-vazio" (item 89, prévia da aba Meu bebê): a Helena com 3 meses, 7 momentos e medidas com a cabeça; e o mesmo bebê com 12 dias, sem nada anotado.
+if (CEN === 'meu-bebe' || CEN === 'meu-bebe-vazio') {
+  const vazio = CEN === 'meu-bebe-vazio';
+  const m = (d, title, note = null) => ({ id: 'mb' + d, family_id: F, baby_id: B, happened_on: ymd(NOW - d * DAY), title, note, kind: 'primeira_vez', created_at: new Date(NOW - d * DAY).toISOString() });
+  if (vazio) { T.babies[0].birth_date = ymd(NOW - 12 * DAY); T.weights = []; T.milestones = []; }
+  else {
+    T.weights.forEach((w, i) => { w.head_cm = [34.5, 36, 38, 39.8, 41.2][i]; });
+    T.milestones = [m(88, 'Primeiro banho'), m(80, 'Fixou o olhar'), m(60, 'Primeiro sorriso'), m(45, 'Conheceu os avós'),
+      m(30, 'Primeira saída de casa'), m(21, 'Firmou o pescoço'), m(9, 'Primeira gargalhada')].map(x => ({ ...x }));
+  }
+}
