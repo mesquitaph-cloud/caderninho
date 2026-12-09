@@ -949,6 +949,7 @@ svg.rp-g-chart{display:block;width:100%;height:auto}
 .gd-tbl tr:last-child td{border-bottom:0}
 .gd-tbl td:first-child{font-weight:500;white-space:nowrap}
 .gd-tbl td:last-child{white-space:nowrap}
+.gd-tbl-wrap td:last-child{white-space:normal}
 @media (max-width:520px){.gd-tbl td:last-child,.gd-tbl td:first-child{white-space:normal}}
 /* Bloco final: frase e lojas primeiro, foto por último (ao lado, no computador) */
 .gd-cta{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:16px}
