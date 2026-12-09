@@ -36,6 +36,9 @@ export function periodStats({ a, z, evs, sleep, now, weights, milestones, on = (
     // "das 6h às 20h" com o horário do bebê: aprovado pelo Patrick em 13/11 (PR #97).
     napSpan: (() => { const d = startOfDay(end - 1), c = rule(d), p = rule(addDays(d, -1));
       return 'das ' + (p ? p.end : NIGHT_END) + 'h às ' + (c ? c.start : NIGHT_START) + 'h'; })(),
+    // Mamadeira e fraldas por dia (item 41): nos mesmos dias do sono.
+    bottleDay: perDay((d, d1) => bottles.filter(e => e.t >= d && e.t < d1).reduce((s, e) => s + (e.ml || 0), 0)),
+    diaperDay: perDay((d, d1) => day.filter(e => e.kind === 'diaper' && e.t >= d && e.t < d1).length),
     peeDay: perDay((d, d1) => day.filter(e => e.kind === 'diaper' && e.pee && e.t >= d && e.t < d1).length),
     feeds: feeds.length, bottles: bottles.length, bottleMl: bottles.reduce((s, e) => s + (e.ml || 0), 0),
     breastMs: feeds.reduce((s, e) => s + (e.left_min || 0) + (e.right_min || 0), 0) * MIN,
@@ -90,13 +93,17 @@ export function monthHtml(s, { heading }) {
   if (!s.any) return `<div class="card"><h3>${esc(heading)}</h3><div class="empty">Nada registrado neste mês.</div></div>`;
   const tile = (c, k, big, sub) => `<div class="tile" style="--sw:var(${c})"><span class="k"><i></i>${k}</span><b>${esc(big)}</b><span>${esc(sub)}</span></div>`;
   let h = `<div class="card"><h3>${esc(heading)}</h3><div class="tiles">`;
-  h += s.bottleMl ? tile(TILE.feed, 'Na mamadeira', liters(s.bottleMl), 'em ' + plural(s.bottles, 'mamadeira', 'mamadeiras')) : '';
+  // Mamadeira e fraldas: como o sono, a média por dia em destaque e o total do mês embaixo (item 41).
+  const bottleSub = liters(s.bottleMl) + ' no mês';
+  h += s.bottleMl ? (s.bottleDay != null ? tile(TILE.feed, 'Mamadeira por dia', Math.round(s.bottleDay) + ' ml', bottleSub)
+    : tile(TILE.feed, 'Na mamadeira', liters(s.bottleMl), 'em ' + plural(s.bottles, 'mamadeira', 'mamadeiras'))) : '';
   h += tile(TILE.feed, 'Mamadas', String(s.feeds), s.breastMs ? hours(s.breastMs) + ' no peito' : '');
   // Sono: a média por dia em destaque (sem dia terminado ainda, o total); o total e o maior sono embaixo.
   const longest = s.longest ? 'maior seguido: ' + dur(s.longest[1] - s.longest[0]) : '';
   h += s.sleepDay != null ? tile(TILE.sleep, 'Sono por dia', dur(s.sleepDay), [hours(s.slept) + ' no mês', longest].filter(Boolean).join(' · '))
     : tile(TILE.sleep, 'Sono', hours(s.slept), longest);
-  h += tile(TILE.diaper, 'Fraldas', String(s.diapers), s.poos + ' com cocô');
+  h += s.diaperDay != null ? tile(TILE.diaper, 'Fraldas por dia', n1(s.diaperDay), s.diapers + ' no mês · ' + s.poos + ' com cocô')
+    : tile(TILE.diaper, 'Fraldas', String(s.diapers), s.poos + ' com cocô');
   if (s.pumpMl) h += tile(TILE.pump, 'Ordenhado', liters(s.pumpMl), '');
   h += '</div>';
   const extra = [];
