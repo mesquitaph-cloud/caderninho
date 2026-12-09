@@ -19,4 +19,18 @@ Allow: /
 User-agent: Claude-User
 Allow: /
 
+# Robôs que coletam páginas para treinar e melhorar modelos de IA: também liberados de propósito.
+# GPTBot (OpenAI), ClaudeBot (Anthropic), Google-Extended (Gemini) e CCBot (Common Crawl).
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
 Sitemap: https://soneca.app.br/sitemap.xml

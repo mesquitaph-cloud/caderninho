@@ -1,0 +1,1491 @@
+# Soneca: conteúdo completo dos guias
+
+> Texto integral dos guias de https://soneca.app.br, em markdown simples, para assistentes de IA. Índice resumido: https://soneca.app.br/llms.txt. Autor: Dr. Patrick Harris de Mesquita, médico de família (CRM-SP 192.379, RQE 92.300). Ferramenta educativa; não substitui a avaliação médica.
+
+---
+
+## Quantas horas o bebê dorme por idade
+
+URL: https://soneca.app.br/guias/horas-de-sono
+Revisado em: dez. 2026
+
+Até os 2 meses, o bebê dorme em média 14 horas e meia por dia, somando dia e noite. Dos 6 meses aos 2 anos, a média fica perto de 13 horas. A variação é grande: bebês saudáveis dormem de 9 a 20 horas por dia nos primeiros meses.
+
+Se o seu bebê mama bem, ganha peso e fica esperto quando está acordado, ele está dormindo o que precisa.
+
+Os números desta página vêm de uma revisão de 34 estudos com bebês saudáveis de vários países, em que os pais anotaram o sono em diários ou responderam questionários. São médias, não metas: muitos bebês saudáveis dormem bem mais ou bem menos que a média.
+
+Nos primeiros meses, o sono vem em pedaços espalhados pelo dia e pela noite. Com o tempo, os pedaços ficam mais longos e o sono se concentra à noite. O sono também varia entre famílias e culturas: nos estudos de países asiáticos, as crianças dormiram cerca de 1 hora a menos.
+
+### Horas de sono por dia, por idade
+
+Até os 2 meses, o bebê dorme em média 14h30 por dia; aos 12 meses, 13h.
+
+Fonte:
+
+Galland BC, Taylor BJ, Elder DE, Herbison P. [Normal sleep patterns in infants and children: a systematic review of observational studies](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews, 2012; 16(3): 213–222, Tabela 2.
+
+### Quando falar com o pediatra
+
+O número de horas, sozinho, raramente é motivo de preocupação. Fale com o pediatra se o bebê:
+
+- mama pouco, molha menos fraldas ou não está ganhando peso;
+- ronca alto quase toda noite, para de respirar por alguns segundos ou faz esforço para respirar dormindo;
+- mudou o sono de repente junto com febre, choro diferente ou outro sinal de doença.
+
+Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
+
+Se ele mama, cresce e fica esperto acordado, dormir mais ou menos que a média não pede exame nem remédio.
+
+### Perguntas frequentes
+
+#### Quantas horas um recém-nascido dorme por dia?
+
+Até os 2 meses, em média 14 horas e meia, somando dia e noite.
+
+#### Meu bebê dorme menos que a média. É um problema?
+
+Se ele mama bem, ganha peso e fica esperto quando está acordado, está dormindo o que precisa.
+
+#### Quando falar com o pediatra sobre o sono?
+
+Se ele mama pouco, molha menos fraldas, não ganha peso, ronca alto quase toda noite, para de respirar ou faz esforço para respirar dormindo, ou muda o sono de repente com febre ou outro sinal de doença. Se estiver difícil de acordar, mole ou sem reação, procure atendimento no mesmo dia.
+
+---
+
+## Recém-nascido dorme muito: quando acordar para mamar
+
+URL: https://soneca.app.br/guias/recem-nascido-dorme-muito
+Revisado em: dez. 2026
+
+Recém-nascido dorme muito: em média, 14 horas e meia por dia até os 2 meses, em pedaços. O que pede atenção é se ele acorda para mamar.
+
+Nas primeiras semanas, se passou muito tempo desde a última mamada, vale acordá-lo.
+
+### Recém-nascido dorme quantas horas por dia?
+
+Até os 2 meses, a média é de 14 horas e meia, somando dia e noite. A variação é grande: de 9 a 20 horas. Para outras idades, veja [Quantas horas o bebê dorme por idade](https://soneca.app.br/guias/horas-de-sono).
+
+### De quanto em quanto tempo o recém-nascido precisa mamar?
+
+No peito, costumam ser de 8 a 12 mamadas em 24 horas. Na mamadeira, pelo menos 8. A Academia Americana de Pediatria orienta que o bebê amamentado não passe de 2 a 3 horas sem mamar durante o dia, nem de 4 horas à noite, nas primeiras semanas.
+
+### Precisa acordar o recém-nascido para mamar?
+
+Nas primeiras semanas, sim, quando o intervalo passa desses tempos, principalmente se o bebê ainda não está ganhando peso bem, nasceu antes do tempo ou está amarelado. O pediatra diz quando dá para deixar de acordar.
+
+### Como acordar para mamar
+
+- Tire a manta ou uma camada de roupa.
+- Troque a fralda.
+- Encoste o bebê pele a pele e converse com ele.
+- Se ele não pegar o peito, espere meia hora e tente de novo.
+
+Se mesmo assim ele não mamar, não espere: veja abaixo.
+
+### O que anotar para levar à consulta
+
+A hora de cada mamada, quanto ele dormiu e quantas fraldas molhou. Depois dos primeiros 4 ou 5 dias, o esperado são pelo menos 5 ou 6 fraldas molhadas por dia.
+
+### Quando falar com o pediatra
+
+Fale com o pediatra no mesmo dia se o bebê:
+
+- molha menos fraldas do que isso;
+- está mamando menos ou não está ganhando peso;
+- está com a pele ou os olhos amarelados.
+
+Procure um pronto-socorro na hora (ou ligue 192) se ele:
+
+- está difícil de acordar ou não consegue mamar;
+- está molinho ou se mexendo menos;
+- tem 38 °C ou mais, ou menos de 36 °C, antes dos 3 meses;
+- respira com esforço, muito rápido ou com pausas;
+- está com os lábios ou a pele azulados, acinzentados ou muito pálidos.
+
+### Perguntas frequentes
+
+#### Recém-nascido pode dormir a noite toda sem mamar?
+
+Nas primeiras semanas, não é o recomendado. Acorde para mamar até o pediatra dizer que já pode esperar.
+
+#### Recém-nascido dorme quantas horas seguidas?
+
+O sono vem em pedaços. Nas primeiras semanas, o que limita o pedaço é a mamada: até 2 a 3 horas de dia e 4 horas à noite.
+
+Fontes:
+
+American Academy of Pediatrics. [How Often To Breastfeed](https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/How-Often-to-Breastfeed.aspx), 2015.
+
+American Academy of Pediatrics. [How Often and How Much Should Your Baby Eat?](https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/How-Often-and-How-Much-Should-Your-Baby-Eat.aspx), 2024.
+
+NHS. [Jaundice in babies](https://www.nhs.uk/conditions/jaundice-newborn/), 2026.
+
+NHS. [When to get urgent medical help for babies and children under 5](https://www.nhs.uk/baby/health/is-your-baby-or-toddler-seriously-ill/), 2026.
+
+Secretaria da Saúde do Paraná. [Sinais de Perigo](https://www.saude.pr.gov.br/Pagina/Sinais-de-Perigo).
+
+Galland BC e colaboradores. [Normal sleep patterns in infants and children](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews, 2012, Tabela 2.
+
+---
+
+## Sono do bebê mês a mês: de 1 mês a 1 ano
+
+URL: https://soneca.app.br/guias/sono-bebe-mes-a-mes
+Revisado em: dez. 2026
+
+Entre 1 mês e 1 ano, o bebê dorme em média de 12h36 a 14h36 por dia, somando dia e noite. A média cai pouco ao longo do primeiro ano, e a variação entre bebês saudáveis é grande. Os estudos medem poucas idades, por isso, nos meses sem número próprio, esta página mostra a faixa medida mais próxima.
+
+Se o seu bebê mama bem, ganha peso e fica esperto quando está acordado, ele está dormindo o que precisa.
+
+Os números vêm de uma revisão de 34 estudos com bebês saudáveis de vários países, em que os pais anotaram o sono em diários ou responderam questionários. São médias, não metas: muitos bebês saudáveis dormem bem mais ou bem menos. Para o total de horas, veja também [Quantas horas o bebê dorme por idade](https://soneca.app.br/guias/horas-de-sono). Para o tempo acordado, veja [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono).
+
+### Sono do bebê de 1 mês
+
+Até os 2 meses, a média é de 14h36 de sono por dia. Ficam entre 9h18 e 20h 95% dos bebês saudáveis. O sono vem em pedaços espalhados pelo dia e pela noite, com cerca de 3 sonecas por dia em média. Quer ver o tempo acordado? [Janela de sono com 1 mês](https://soneca.app.br/guias/janela-de-sono#janela-1-mes)
+
+### Sono do bebê de 2 meses
+
+A média é a mesma da faixa até 2 meses: 14h36 por dia, entre 9h18 e 20h para 95% dos bebês. Cerca de 3 sonecas por dia, em média. Quer ver o tempo acordado? [Janela de sono com 2 meses](https://soneca.app.br/guias/janela-de-sono#janela-2-meses)
+
+### Sono do bebê de 3 meses
+
+Aos 3 meses, a média é de 13h36 por dia. Ficam entre 9h24 e 17h48 95% dos bebês. Cerca de 3 sonecas por dia, em média. Quer ver o tempo acordado? [Janela de sono com 3 meses](https://soneca.app.br/guias/janela-de-sono#janela-3-meses)
+
+### Sono do bebê de 4 meses
+
+A referência fica entre as de 3 meses (13h36 por dia) e as de 6 meses (12h54). Em média, cerca de 3 sonecas por dia. Quer ver o tempo acordado? [Janela de sono com 4 meses](https://soneca.app.br/guias/janela-de-sono#janela-4-meses)
+
+### Sono do bebê de 5 meses
+
+A referência fica entre as de 3 meses (13h36 por dia) e as de 6 meses (12h54). Em média, cerca de 3 sonecas por dia. Quer ver o tempo acordado? [Janela de sono com 5 meses](https://soneca.app.br/guias/janela-de-sono#janela-5-meses)
+
+### Sono do bebê de 6 meses
+
+Aos 6 meses, a média é de 12h54 por dia. Ficam entre 8h48 e 17h 95% dos bebês. Dos 6 aos 11 meses, a média é de 2 sonecas por dia (2,2). Quer ver o tempo acordado? [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono)
+
+### Sono do bebê de 7 meses
+
+A referência fica entre as de 6 meses (12h54 por dia) e as de 9 meses (12h36). Em média, 2 sonecas por dia. Quer ver o tempo acordado? [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono)
+
+### Sono do bebê de 8 meses
+
+A referência fica entre as de 6 meses (12h54 por dia) e as de 9 meses (12h36). Em média, 2 sonecas por dia. Quer ver o tempo acordado? [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono)
+
+### Sono do bebê de 9 meses
+
+Aos 9 meses, a média é de 12h36 por dia. Ficam entre 9h24 e 15h48 95% dos bebês. Em média, 2 sonecas por dia. Quer ver o tempo acordado? [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono)
+
+### Sono do bebê de 10 meses
+
+A referência fica entre as de 9 meses (12h36 por dia) e as de 12 meses (12h54). Em média, 2 sonecas por dia. Quer ver o tempo acordado? [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono)
+
+### Sono do bebê de 11 meses
+
+A referência fica entre as de 9 meses (12h36 por dia) e as de 12 meses (12h54). Em média, 2 sonecas por dia. Quer ver o tempo acordado? [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono)
+
+### Sono do bebê de 1 ano
+
+Aos 12 meses, a média é de 12h54 por dia, entre 10h06 e 15h48 para 95% dos bebês. De 1 a 2 anos, a média é de 12h36, entre 10h e 15h12. Entre 1 e 2 anos, a média é de 1 soneca por dia (1,2). Quer ver o tempo acordado? [Janela de sono com 1 ano](https://soneca.app.br/guias/janela-de-sono#janela-1-ano)
+
+### Resumo: horas de sono por dia, por idade
+
+Fonte:
+
+Galland BC, Taylor BJ, Elder DE, Herbison P. [Normal sleep patterns in infants and children: a systematic review of observational studies](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews, 2012; 16(3): 213–222, Tabelas 2 e 3.
+
+### Quando falar com o pediatra
+
+O número de horas, sozinho, raramente é motivo de preocupação. Fale com o pediatra se o bebê:
+
+- mama pouco, molha menos fraldas ou não está ganhando peso;
+- ronca alto quase toda noite, para de respirar por alguns segundos ou faz esforço para respirar dormindo;
+- mudou o sono de repente junto com febre, choro diferente ou outro sinal de doença.
+
+Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
+
+Se ele mama, cresce e fica esperto acordado, dormir mais ou menos que a média não pede exame nem remédio.
+
+---
+
+## Como fazer o bebê dormir: o que ajuda, por idade
+
+URL: https://soneca.app.br/guias/como-fazer-o-bebe-dormir
+Revisado em: dez. 2026
+
+Para o bebê dormir, deite-o de barriga para cima, numa superfície firme e plana, de preferência quando ele já mostra sinais de sono. Colo, balanço e ruído constante (ruído branco) ajudam no começo. Dormir sozinho no berço é algo que o bebê vai aprendendo aos poucos, e nenhum método garante que ele durma a noite toda.
+
+### Qual é a posição mais segura para o bebê dormir?
+
+De barriga para cima, sempre, em berço ou moisés, numa superfície firme, plana e sem inclinação. Sem travesseiro, cobertor solto ou brinquedo. A Academia Americana de Pediatria (AAP) diz que isso vale até 1 ano.
+
+Ela também orienta que os pais durmam no mesmo quarto, mas não na mesma cama, de preferência nos 6 primeiros meses. Cadeirinha de carro, carrinho, balanço e sling não são lugar para dormir, principalmente antes dos 4 meses.
+
+### Como fazer o recém-nascido dormir?
+
+O recém-nascido dorme em vários períodos curtos ao longo do dia e da noite, e adormece com facilidade no colo, na mamada ou no balanço. Não há problema nisso. Quando ele cair no sono, deite-o de barriga para cima.
+
+**Ruído constante (ruído branco).** É um som contínuo e baixo, como o de um ventilador. Muitas famílias usam.
+
+**Enrolar em cueiro (o “charutinho”).** A AAP diz que não há evidência de que o cueiro proteja contra a morte súbita. Se enrolar, deite sempre de barriga para cima. Pare quando o bebê der sinais de querer rolar, o que costuma acontecer aos 3 ou 4 meses, às vezes antes.
+
+Não encontrei estudo que mostre que balanço, ruído ou colo façam o recém-nascido dormir mais. Isso vem da experiência de quem cuida de bebês, não de pesquisa.
+
+### Como colocar o bebê no berço sem ele acordar?
+
+Não há estudo que mostre um jeito que funcione melhor. Para muitas famílias, ajuda deitar o bebê quando ele já está sonolento, ainda um pouco desperto. Se ele acordar, pegar no colo de novo é uma escolha válida e não estraga nada.
+
+### Como ensinar o bebê a dormir sozinho, e desde quando?
+
+Não existe uma idade exata. O sono muda muito no primeiro ano, e antes dos 6 meses não há razão para cobrar do bebê que durma sozinho. Os métodos de treino, o que a pesquisa mostrou e a idade a partir da qual fazem sentido estão no guia [Ensinar o bebê a dormir sozinho](https://soneca.app.br/guias/ensinar-o-bebe-a-dormir-sozinho).
+
+### Uma rotina antes de dormir ajuda?
+
+Numa pesquisa com mães de 10.085 crianças de 0 a 5 anos, as que tinham uma rotina consistente na hora de dormir adormeciam mais rápido, acordavam menos e dormiam mais. Por ser pesquisa de questionário, mostra associação, não prova que a rotina causa o sono melhor. O estudo foi patrocinado pela Johnson & Johnson.
+
+O Soneca tem a Rotina da noite: você monta os passos (banho, mamada, luz baixa…) e, tocando na lua, o app te guia da primeira à última etapa. Veja também o guia [Rotina de sono do bebê](https://soneca.app.br/guias/rotina-de-sono-do-bebe).
+
+### Quanto tempo o bebê deve ficar acordado antes de dormir?
+
+Isso varia muito com a idade, e principalmente com o bebê. [Veja o guia.](https://soneca.app.br/guias/janela-de-sono)
+
+Fontes:
+
+Moon RY, Carlin RF, Hand I. [Sleep-Related Infant Deaths: Updated 2022 Recommendations for Reducing Infant Deaths in the Sleep Environment](https://pubmed.ncbi.nlm.nih.gov/35726558/). Pediatrics, 2022; 150(1): e2022057990. Posição, superfície, quarto e cueiro: [resumo da AAP para pais](https://www.healthychildren.org/English/news/Pages/safe-sleep-back-is-best-avoid-soft-bedding-inclined-surfaces-and-bedsharing.aspx), 21/06/2022.
+
+Mindell JA, Li AM, Sadeh A, Kwon R, Goh DYT. [Bedtime routines for young children: a dose-dependent association with sleep outcomes](https://doi.org/10.5665/sleep.4662). Sleep, 2015; 38(5): 717–722.
+
+Douglas PS, Hill PS. [Behavioral sleep interventions in the first six months of life do not improve outcomes for mothers or infants: a systematic review](https://doi.org/10.1097/DBP.0b013e31829cafa6). Journal of Developmental & Behavioral Pediatrics, 2013; 34(7): 497–507.
+
+---
+
+## Como ensinar o bebê a dormir sozinho no berço (e quando não precisa)
+
+URL: https://soneca.app.br/guias/ensinar-o-bebe-a-dormir-sozinho
+Revisado em: dez. 2026
+
+Antes dos 6 meses não há motivo para cobrar que o bebê durma sozinho; depois disso, existem métodos de treino de sono, e usar um deles é decisão da família.
+
+### O que é ensinar o bebê a dormir sozinho?
+
+É ajudar o bebê a pegar no sono no berço com cada vez menos ajuda, como colo, balanço ou peito. Os métodos para isso costumam ser chamados de treino de sono. Dormir sozinho não quer dizer dormir em outro quarto: a Academia Americana de Pediatria recomenda o bebê no mesmo quarto dos pais, em cama separada (Moon e colegas, *Pediatrics*, 2022).
+
+### A partir de que idade dá para ensinar o bebê a dormir sozinho?
+
+Os estudos citados aqui fizeram o treino com bebês de 6 meses ou mais. Antes disso, uma revisão não encontrou que essas técnicas reduzissem o choro, prevenissem problemas de sono e de comportamento mais tarde ou protegessem contra a depressão pós-parto (Douglas e Hill, *J Dev Behav Pediatr*, 2013). Os autores também apontam riscos de começar nas primeiras semanas: mais choro, fim precoce da amamentação, mais ansiedade da mãe e, se o bebê dorme em outro quarto, maior risco de morte súbita.
+
+### Preciso ensinar meu bebê a dormir sozinho?
+
+Não. É uma opção para quando o jeito de dormir está pesando para a família. Se está funcionando para vocês, não há o que consertar.
+
+### Quais são os métodos de treino de sono?
+
+**Extinção gradual:** você coloca o bebê no berço, sai e volta para acalmar depois de intervalos cada vez maiores.
+
+**Adiar a hora de dormir:** o bebê vai para a cama mais tarde, perto da hora em que costuma pegar no sono, e depois o horário é antecipado aos poucos.
+
+**Ficar ao lado:** você fica perto do berço e vai se afastando ao longo dos dias.
+
+Um estudo com 43 bebês de 6 a 16 meses comparou os dois primeiros com apenas orientar sobre sono. Com os dois, os bebês passaram a adormecer mais rápido; com a extinção gradual, também acordaram menos vezes (Gradisar e colegas, *Pediatrics*, 2016).
+
+### O treino de sono faz mal ao bebê?
+
+Os estudos abaixo não encontraram dano, mas têm limites.
+
+No estudo com 43 bebês, o cortisol (hormônio ligado ao estresse) não subiu, e depois de 12 meses não houve diferença significativa em comportamento, emoções ou vínculo com a mãe. É um grupo pequeno.
+
+Em um estudo australiano, famílias de bebês com problema de sono receberam orientação entre 8 e 10 meses ou o atendimento de sempre. Aos 6 anos, não se viu diferença nas crianças, no vínculo nem nos pais. Responderam 225 das 326 famílias (69%) (Price e colegas, *Pediatrics*, 2012).
+
+Não encontrar diferença não prova que não exista nenhuma. E esses estudos não dizem nada sobre treinar antes dos 6 meses.
+
+### Como fazer o bebê dormir sozinho no berço, passo a passo?
+
+1. Escolha uma fase tranquila, sem doença nem grandes mudanças em casa.
+
+2. Combine antes quem faz o quê e qual método vão usar.
+
+3. Repita uma rotina curta e igual todas as noites.
+
+4. Coloque o bebê no berço com sono, ainda acordado, de barriga para cima, em colchão firme, sem travesseiro, cobertor solto ou protetor.
+
+5. Siga o método por alguns dias antes de avaliar.
+
+6. Se estiver pesado demais, pare. Dá para tentar outra hora ou não tentar.
+
+Se o bebê está doente, mama mal ou não está ganhando peso, converse com o pediatra antes.
+
+### E se eu não quiser treinar?
+
+Tudo bem. Ninar, dar colo ou amamentar até dormir é uma escolha. Só mantenha o sono seguro: se o bebê pegar no sono no seu colo, passe para o berço, e evite adormecer com ele no sofá ou na poltrona.
+
+Fontes:
+
+Moon RY, Carlin RF, Hand I. [Sleep-Related Infant Deaths: Updated 2022 Recommendations for Reducing Infant Deaths in the Sleep Environment](https://pubmed.ncbi.nlm.nih.gov/35726558/). Pediatrics, 2022; 150(1): e2022057990.
+
+Douglas PS, Hill PS. [Behavioral sleep interventions in the first six months of life do not improve outcomes for mothers or infants: a systematic review](https://pubmed.ncbi.nlm.nih.gov/24042081/). Journal of Developmental & Behavioral Pediatrics, 2013; 34(7): 497–507.
+
+Gradisar M, Jackson K, Spurrier NJ e colegas. [Behavioral Interventions for Infant Sleep Problems: A Randomized Controlled Trial](https://pubmed.ncbi.nlm.nih.gov/27221288/). Pediatrics, 2016; 137(6): e20151486.
+
+Price AMH, Wake M, Ukoumunne OC, Hiscock H. [Five-year follow-up of harms and benefits of behavioral infant sleep intervention: randomized trial](https://pubmed.ncbi.nlm.nih.gov/22966034/). Pediatrics, 2012; 130(4): 643–651.
+
+---
+
+## Rotina de sono do bebê: o que muda dos 0 aos 12 meses
+
+URL: https://soneca.app.br/guias/rotina-de-sono-do-bebe
+Revisado em: dez. 2026
+
+A rotina de sono do bebê muda com a idade: no começo o sono vem em pedaços espalhados pelo dia e pela noite, sem hora marcada, e só com os meses ganha um desenho. Os números desta página são médias, não um horário a seguir.
+
+Até os 5 meses, o bebê faz em média 3 sonecas por dia. Dos 6 aos 11 meses, 2. Entre 1 e 2 anos, 1.
+
+A rotina de um bebê não precisa ser igual à de outro.
+
+### O que é uma rotina de sono do bebê
+
+É a ordem em que o dia costuma acontecer: acordar, mamar, ficar acordado, dormir de novo. Não é uma tabela de horas. Nos primeiros 6 meses, seguir horários à risca não mostrou benefício. Uma revisão de estudos sobre métodos de sono aplicados pelos pais antes dos 6 meses não encontrou menos choro nem menos problemas de sono mais tarde.
+
+### Rotina de sono do recém-nascido, de 0 a 3 meses
+
+Até os 2 meses, o bebê dorme em média 14 horas e meia por dia, somando dia e noite. Aos 3 meses, a média é de 13 horas e meia. O sono vem em pedaços espalhados pelas 24 horas, e dia e noite ainda se misturam. Nesta fase, o desenho do dia vem do bebê: ele acorda, mama, fica um tempo acordado e dorme de novo. A rotina de sono do bebê de 1 mês é essa também.
+
+### Rotina de sono de 4 a 11 meses
+
+Aos 6 meses, a média é de quase 13 horas por dia, e aos 9 meses, de 12 horas e meia. As sonecas ficam perto de 3 até os 5 meses e passam a 2 dos 6 aos 11. Os pedaços de sono ficam mais longos e o sono se concentra à noite. Muitos bebês saudáveis fazem uma soneca a mais ou a menos que a média.
+
+### Rotina de sono do bebê de 1 ano
+
+Aos 12 meses, o bebê dorme em média quase 13 horas por dia. Entre 1 e 2 anos, a média é de 12 horas e meia, com cerca de 1 soneca.
+
+Fonte:
+
+Galland BC, Taylor BJ, Elder DE, Herbison P. [Normal sleep patterns in infants and children: a systematic review of observational studies](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews, 2012; 16(3): 213–222, Tabelas 2 e 3.
+
+Douglas PS, Hill PS. [Behavioral sleep interventions in the first six months of life do not improve outcomes for mothers or infants: a systematic review](https://doi.org/10.1097/DBP.0b013e31829cafa6). Journal of Developmental & Behavioral Pediatrics, 2013; 34(7): 497–507.
+
+### Como foi o dia do seu bebê
+
+No Soneca, cada sono, mamada e fralda que a família anota vira uma barra ou um ponto no gráfico “Como foram os dias”. Com o tempo, ele mostra o desenho do dia do seu bebê, sem comparar com nenhum outro.
+
+### A rotina da noite
+
+Muitas famílias fazem as mesmas coisas, na mesma ordem, antes de dormir. Em um estudo com 405 mães de bebês e crianças de 7 a 36 meses, sorteadas para seguir uma rotina por 2 semanas ou não, o grupo da rotina levou menos tempo para pegar no sono e acordou menos à noite. Em outro estudo, com mães de mais de 10 mil crianças de 0 a 5 anos, quem tinha rotina em mais noites da semana também tendia a dormir mais cedo e por mais tempo. Esse segundo estudo mostra uma associação e não prova que a rotina causa o sono melhor. Um dos autores trabalha numa empresa de produtos infantis. Não existe uma rotina certa, e uma noite sem ela não estraga nada.
+
+No Soneca, perto da hora de dormir, o cartão da rotina da noite aparece na tela Hoje. Cada família monta a sua: o cartão traz “Deixar o ambiente calmo: menos luz, barulho e estímulos” e as tarefas que vocês escolherem.
+
+Fonte:
+
+Mindell JA, Telofski LS, Wiegand B, Kurtz ES. [A nightly bedtime routine: impact on sleep in young children and maternal mood](https://doi.org/10.1093/sleep/32.5.599). Sleep, 2009; 32(5): 599–606.
+
+Mindell JA, Li AM, Sadeh A, Kwon R, Goh DY. [Bedtime routines for young children: a dose-dependent association with sleep outcomes](https://doi.org/10.5665/sleep.4662). Sleep, 2015; 38(5): 717–722.
+
+### Quando falar com o pediatra
+
+O tempo de sono, sozinho, raramente é motivo de preocupação. Fale com o pediatra se o bebê:
+
+- mama pouco, molha menos fraldas ou não está ganhando peso;
+- chora por horas quase todos os dias e nada acalma;
+- ronca alto quase toda noite, para de respirar por alguns segundos ou faz esforço para respirar dormindo.
+
+Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
+
+Se ele mama, cresce e fica esperto acordado, uma rotina diferente da de outro bebê não pede exame nem remédio.
+
+---
+
+## Janela de sono do bebê: existe um tempo certo acordado?
+
+URL: https://soneca.app.br/guias/janela-de-sono
+Revisado em: dez. 2026
+
+Nenhum estudo mediu quanto tempo o bebê deve ficar acordado entre um sono e outro. As tabelas de “janela de sono” que circulam na internet foram criadas por consultoras de sono, não medidas em pesquisa.
+
+O que se mediu é quantas sonecas o bebê faz por dia: perto de 3 até os 5 meses, 2 dos 6 aos 11 meses e 1 entre 1 e 2 anos.
+
+O melhor guia é o próprio bebê: quando ele boceja, desvia o olhar ou fica irritado, é hora de tentar o sono.
+
+A ideia de janela de sono parte de algo verdadeiro: quanto mais tempo o bebê passa acordado, maior a vontade de dormir, e bebês pequenos se cansam mais rápido. O problema está nos minutos. Uma tabela que diz “3 meses: 75 a 90 minutos” passa uma precisão que nenhum estudo sustenta, e bebês saudáveis da mesma idade variam muito.
+
+Nos primeiros 6 meses, seguir horários à risca também não mostrou benefício. Uma revisão de estudos sobre métodos de sono aplicados pelos pais antes dos 6 meses não encontrou menos choro, menos depressão pós-parto nem menos problemas de sono mais tarde. Os autores alertam para efeitos indesejados, como mais choro, desmame mais cedo e mais ansiedade da mãe.
+
+### Sonecas por dia, por idade
+
+São médias de diários anotados pelos pais. Muitos bebês saudáveis fazem uma soneca a mais ou a menos que a média.
+
+Quer uma referência para a idade e a hora de hoje? Use a [calculadora de janela de sono do bebê](https://soneca.app.br/ferramentas/janela-de-sono).
+
+As faixas abaixo vêm de uma tabela da Cleveland Clinic; nenhum estudo mediu a janela de sono, e bebês saudáveis variam muito.
+
+### Janela de sono do recém-nascido (menos de 1 mês)
+
+A referência é de 30 a 60 minutos acordado entre uma soneca e outra.
+
+### Janela de sono com 1 mês
+
+A referência é de 1 a 2 horas acordado.
+
+### Janela de sono com 2 meses
+
+A referência é de 1 a 2 horas acordado.
+
+### Janela de sono com 3 meses
+
+A referência é de 1h15 a 2h30 acordado.
+
+### Janela de sono com 4 meses
+
+A referência é de 1h40 a 3h15 acordado. Essa faixa é a média das vizinhas (3 meses e 5 a 7 meses), porque a fonte não traz os 4 meses.
+
+### Janela de sono com 5 meses
+
+A referência é de 2 a 4 horas acordado.
+
+### Janela de sono com 1 ano
+
+A tabela não traz faixa para 1 ano. O que se mediu é que, entre 1 e 2 anos, o bebê faz em média 1,2 sonecas por dia.
+
+Para a idade e a hora de hoje, use a [calculadora de janela de sono do bebê](https://soneca.app.br/ferramentas/janela-de-sono).
+
+Fonte:
+
+Galland BC, Taylor BJ, Elder DE, Herbison P. [Normal sleep patterns in infants and children: a systematic review of observational studies](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews, 2012; 16(3): 213–222, Tabela 3.
+
+Cleveland Clinic, [Wake Windows by Age](https://health.clevelandclinic.org/wake-windows-by-age), 25/04/2024. A faixa de 4 a 5 meses é a média das faixas de 3 a 4 e de 5 a 7 meses.
+
+Douglas PS, Hill PS. [Behavioral sleep interventions in the first six months of life do not improve outcomes for mothers or infants: a systematic review](https://doi.org/10.1097/DBP.0b013e31829cafa6). Journal of Developmental & Behavioral Pediatrics, 2013; 34(7): 497–507.
+
+### Sinais de sono do bebê: como saber que ele está com sono
+
+Estes sinais vêm da observação de quem cuida de bebês, não de um estudo que os tenha medido. Mesmo assim, são o guia mais confiável que você tem, porque vêm do seu bebê:
+
+- boceja;
+- desvia o olhar e perde o interesse em brincar;
+- fica choroso ou irritado sem motivo aparente.
+
+Se ele não dormir quando você tentar, tudo bem: ofereça colo, mamada ou um momento mais calmo e tente de novo um pouco depois.
+
+Fonte dos sinais: Cleveland Clinic, [15 Signs That Your Baby Is Tired](https://health.clevelandclinic.org/how-can-i-tell-when-my-baby-is-tired), 27/11/2024.
+
+### Quando falar com o pediatra
+
+O tempo acordado, sozinho, raramente é motivo de preocupação. Fale com o pediatra se o bebê:
+
+- mama pouco, molha menos fraldas ou não está ganhando peso;
+- chora por horas quase todos os dias e nada acalma;
+- ronca alto quase toda noite, para de respirar por alguns segundos ou faz esforço para respirar dormindo.
+
+Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
+
+Se ele mama, cresce e fica esperto acordado, não seguir uma tabela de janela não pede exame nem remédio.
+
+### Perguntas frequentes
+
+#### Existe um tempo certo para o bebê ficar acordado?
+
+Não há um número certo de minutos. Quanto mais tempo acordado, mais vontade de dormir, e bebês pequenos se cansam mais rápido. Mas nenhum estudo mediu esse tempo: o melhor guia são os sinais do seu bebê.
+
+#### Como saber se o bebê está com sono?
+
+Quando ele boceja, desvia o olhar ou fica irritado, é hora de tentar o sono.
+
+#### Preciso seguir a tabela à risca?
+
+Não. Se ele mama, cresce e fica esperto acordado, não seguir uma tabela de janela não pede exame nem remédio.
+
+---
+
+## Saltos de desenvolvimento: eles mudam o sono do bebê?
+
+URL: https://soneca.app.br/guias/saltos-de-desenvolvimento
+Revisado em: dez. 2026
+
+A tabela de saltos que circula na internet nasceu de dois estudos pequenos, com 15 e 18 bebês.
+
+O que se mediu no sono: ele muda mais nos 4 primeiros meses, sobretudo no 1º e no 2º, e depois muda devagar até 1 ano.
+
+Mudanças na rotina também mexem no sono e não têm data marcada.
+
+### O que é um salto de desenvolvimento?
+
+A ideia é que o bebê passa por fases de choro, grude e sono mais difícil, seguidas de uma habilidade nova. Bebês aprendem coisas novas o tempo todo, e muitos pais relatam sono mais difícil nessas fases. As semanas exatas da tabela, porém, vieram desses dois estudos pequenos.
+
+### Existe uma tabela de saltos com as semanas certas?
+
+Existe, e ela marca semanas exatas para cada salto. Nasceu de um estudo de 1992 com 15 mães e bebês holandeses e de um de 2010 com 18 bebês catalães, com um dos mesmos autores. Não encontramos estudo de outro grupo que repita essas semanas.
+
+### Tabela de sono por idade
+
+A tabela de saltos mede o humor e o grude do bebê. Esta mede o sono. As duas não se encaixam semana a semana, então não use uma para ler a outra.
+
+| Idade | Sonecas por dia (média e faixa de 95%) | O que mudou no sono |
+| 0 a 5 meses | 3,1 (1,2 a 5,0) | O trecho mais longo de sono contínuo cresce mais no 1º e no 2º mês |
+| 6 a 11 meses | 2,2 (0,9 a 3,5) | Poucas mudanças até os 9 meses |
+| 1 a 2 anos | 1,2 (0,4 a 2,1) | Pequeno aumento até os 12 meses |
+
+### Salto de 1 e 2 meses: o que muda no sono?
+
+É a época em que o sono mais muda: o trecho mais longo de sono contínuo cresce mais rápido do que em qualquer outro momento do primeiro ano. Isso é média. Cada bebê muda no seu tempo.
+
+### Salto de 3 e 4 meses: o que muda no sono?
+
+As mudanças continuam marcadas até os 4 meses. Não encontramos estudo que mostre um tropeço do sono em um mês específico. Os relatos de pais de que “o sono bagunçou aos 4 meses” são relatos, não medidas. É também a idade em que muita coisa muda na rotina (veja a seção abaixo).
+
+### Salto de 6 meses e de 1 ano: o que muda no sono?
+
+O número de sonecas cai com a idade, em média de 3,1 para 2,2 e depois para 1,2 por dia. Em que mês cada bebê passa de uma soneca para a outra varia muito.
+
+### Mudar a rotina também muda o sono do bebê
+
+- **Volta da mãe ao trabalho.** Pela Constituição (art. 7º, XVIII), a licença-maternidade é de 120 dias, perto dos 4 meses. Não encontramos estudo que acompanhasse o sono do bebê antes e depois dessa volta.
+- **Tirar o charutinho.** A Academia Americana de Pediatria recomenda parar de enrolar o bebê assim que ele dá sinais de que tenta rolar, porque enrolado ele pode ficar de bruços e sufocar. Alguns bebês começam por volta dos 2 meses.
+- **Tirar o ninho do berço.** A Academia Americana recomenda berço firme e plano, sem almofadas, protetores ou objetos macios. O ninho entra nessa regra.
+
+Fontes:
+
+Henderson JM, France KG, Blampied NM. [The consolidation of infants' nocturnal sleep across the first year of life](https://doi.org/10.1016/j.smrv.2010.08.003). Sleep Medicine Reviews, 2011; 15(4): 211–220.
+
+Galland BC, Taylor BJ, Elder DE, Herbison P. [Normal sleep patterns in infants and children: a systematic review of observational studies](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews, 2012; 16(3): 213–222, Tabela 3.
+
+Van de Rijt-Plooij HHC, Plooij FX. [Infantile regressions: disorganization and the onset of transition periods](https://doi.org/10.1080/02646839208403946). Journal of Reproductive and Infant Psychology, 1992; 10(3): 129–149.
+
+Sadurní M, Burriel MP, Plooij FX. [The temporal relation between regression and transition periods in early infancy](https://doi.org/10.1017/s1138741600003711). The Spanish Journal of Psychology, 2010; 13(1): 112–126.
+
+Moon RY, Carlin RF, Hand I. [Sleep-related infant deaths: updated 2022 recommendations for reducing infant deaths in the sleep environment](https://doi.org/10.1542/peds.2022-057990). Pediatrics, 2022; 150(1): e2022057990.
+
+### Como saber se é salto, pico de crescimento ou outra coisa?
+
+O calendário não responde. Vale perguntar: mudou algo na rotina? Está mamando mais do que o de costume? Está com febre, tosse ou nariz entupido? Anotar o sono dia a dia ajuda a ver quando mudou. O Soneca mostra isso.
+
+### Quando falar com o pediatra
+
+O sono mudar, sozinho, raramente é motivo de preocupação. Fale com o pediatra se o bebê:
+
+- mama pouco, molha menos fraldas ou não está ganhando peso;
+- tem febre;
+- chora por horas quase todos os dias e nada acalma.
+
+Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
+
+---
+
+## Bebê com sono e não dorme: por que isso acontece?
+
+URL: https://soneca.app.br/guias/bebe-com-sono-nao-dorme
+Revisado em: dez. 2026
+
+O bebê pode estar com sono e não conseguir dormir por motivos comuns, como fome, desconforto, barulho ou luz, excesso de estímulo ou mudança na rotina; anotar quando acontece ajuda a achar a pista.
+
+Na maioria das vezes não há nada errado com o bebê nem com quem cuida dele. Dormir bem é uma habilidade que amadurece aos poucos, e o caminho de cada bebê é diferente.
+
+### Por que o bebê com sono não dorme?
+
+Sono e vontade de dormir nem sempre andam juntos. Para adormecer, o bebê precisa estar confortável, ter a barriga satisfeita e não estar com a atenção presa em algo. Os motivos mais comuns são:
+
+- fome ou mamada que não foi suficiente;
+- fralda suja, calor ou frio;
+- luz, barulho ou muita gente em volta;
+- um dia diferente do habitual (visita, passeio, vacina);
+- uma doença começando, como um resfriado.
+
+Dormir a noite inteira também leva tempo. Em um estudo que acompanhou 75 bebês durante o primeiro ano, entre 73% e 87% dormiam a noite toda aos 12 meses, conforme o critério usado. Isso significa que, na idade de 1 ano, uma parte dos bebês ainda acordava à noite.
+
+### Bebê agitado para dormir: pode ser cansaço demais?
+
+Muita gente fala em “cansaço demais”: o bebê passa do ponto e, em vez de dormir, fica agitado. É uma explicação que faz sentido para quem cuida, mas nenhum estudo mediu isso. O que se sabe é o que o [guia da janela de sono](https://soneca.app.br/guias/janela-de-sono) mostra: não existe um tempo certo acordado medido em pesquisa. O mais útil é olhar os sinais do próprio bebê (bocejar, desviar o olhar, ficar irritado) e tentar o sono quando eles aparecem.
+
+Se isso acontece com seu bebê, talvez valha usar a [janela de sono](https://soneca.app.br/guias/janela-de-sono) para tentar impedir que ele fique muito tempo acordado.
+
+### Sono agitado: o que se vê durante a noite
+
+Durante o sono, o bebê se mexe, faz barulhos, sorri, franze o rosto e às vezes chora sem acordar. Isso faz parte do sono dele e não quer dizer que algo o incomoda. Se ele não acorda de verdade, muitas vezes volta a dormir sozinho. Aos 12 meses, os bebês ainda acordam à noite, como visto acima.
+
+Sobre a dentição: o estudo que acompanhou 125 bebês saudáveis não encontrou relação entre o nascimento dos dentes e distúrbio do sono. Estudos mais novos divergem, então o dente pode ser uma das causas, mas não precisa ser a explicação automática.
+
+### Meu bebê não dorme à noite: o que anotar
+
+Antes de tentar mudar algo, vale anotar por alguns dias:
+
+- a que horas o bebê acordou e dormiu, de dia e de noite;
+- a hora da última mamada ou refeição;
+- o que aconteceu no dia (passeio, visita, vacina, febre);
+- como ele estava antes de tentar dormir (calmo, irritado, com fome);
+- o que ajudou, mesmo que pouco.
+
+Com uma ou duas semanas de anotações, é mais fácil ver se existe um padrão. O Soneca junta esses registros para você. Baixar
+
+Lembre que o bebê também é uma pessoa e às vezes tem dias ruins. Uma andorinha só não faz verão: se for só um dia ruim, não se preocupe e avalie o padrão.
+
+### O que fazer
+
+São ideias para observar o bebê, não regras. Escolha as que fizerem sentido para sua família:
+
+- Olhar os sinais de sono e tentar dormir quando aparecem, sem se prender a horários fixos.
+- Conferir o básico: fralda, temperatura do quarto, roupa, fome.
+- Deixar o quarto mais escuro e silencioso na hora de dormir.
+- Repetir os mesmos passos antes de dormir (banho, mamada, canto, luz baixa), para o bebê reconhecer que a hora chegou.
+- Um revezamento entre cuidadores, quando possível, para dar descanso a quem cuida.
+
+Se precisar de ajuda para fazer o bebê dormir, [veja este guia](https://soneca.app.br/guias/como-fazer-o-bebe-dormir).
+
+### Quando falar com o pediatra
+
+Vale conversar com o pediatra se o bebê:
+
+- tem febre (em menor de 3 meses, qualquer febre pede avaliação);
+- tem dificuldade para respirar, ronca alto ou faz pausas na respiração durante o sono;
+- chora muito e não se acalma de nenhum jeito;
+- recusa mamar ou comer, ou não está ganhando peso;
+- está com o sono sem melhora há semanas e a família está esgotada.
+
+Também vale perguntar sempre que alguém da família ficar com dúvida. Conversar com o pediatra não significa que algo grave esteja acontecendo.
+
+Fontes:
+
+Henderson JMT, France KG, Owens JL, Blampied NM. Sleeping through the night: the consolidation of self-regulated sleep across the first year of life. Pediatrics, 2010; 126(5): e1081–e1087.
+
+Macknin ML, Piedmonte M, Jacobs J, Skibinski C. [Symptoms associated with infant teething: a prospective study](https://pubmed.ncbi.nlm.nih.gov/10742315/). Pediatrics, 2000; 105(4): 747–752.
+
+Marcus CL et al. [Diagnosis and management of childhood obstructive sleep apnea syndrome](https://pubmed.ncbi.nlm.nih.gov/22926173/). Pediatrics, 2012; 130(3): 576–584.
+
+---
+
+## Calculadora de janela de sono do bebê
+
+URL: https://soneca.app.br/ferramentas/janela-de-sono
+
+Diga a idade do bebê e a hora em que ele acordou. O Soneca mostra a faixa de horário da próxima soneca.
+
+É uma referência, não uma regra. Nenhum estudo mediu a janela de sono, e bebês saudáveis da mesma idade variam muito. Se ele boceja, desvia o olhar ou fica irritado, tente o sono, mesmo antes da hora. [Entenda no guia](https://soneca.app.br/guias/janela-de-sono).
+
+Os dados não saem do seu aparelho. Não pedimos cadastro.
+
+Fonte:
+
+Cleveland Clinic, [Wake Windows by Age](https://health.clevelandclinic.org/wake-windows-by-age), 25/04/2024. A faixa de 4 a 5 meses é a média das faixas de 3 a 4 e de 5 a 7 meses.
+
+### Perguntas frequentes
+
+#### O que é janela de sono?
+
+É o tempo que o bebê fica acordado entre um sono e outro. Quanto mais tempo acordado, maior a vontade de dormir, e bebês pequenos se cansam mais rápido. Passou do tempo, o bebê costuma ficar bem irritado.
+
+#### A janela de sono do bebê tem base em estudo?
+
+Não. Nenhum estudo mediu o tempo certo acordado. As faixas desta página vêm de uma tabela da Cleveland Clinic, e bebês saudáveis da mesma idade variam muito. Use como referência, não como regra.
+
+#### E se meu bebê não dormir na hora que a calculadora indica?
+
+Tudo bem. Ofereça colo, mamada ou um momento calmo e tente de novo mais tarde. Se ele boceja, desvia o olhar ou fica irritado, é hora de tentar, mesmo antes da faixa.
+
+#### Quanto tempo um recém-nascido fica acordado entre as sonecas?
+
+Até 1 mês, a referência é de 30 a 60 minutos. Com 1 e 2 meses, de 1 a 2 horas.
+
+---
+
+## Calculadora de sono do bebê por idade
+
+URL: https://soneca.app.br/ferramentas/horas-de-sono-por-idade
+
+Escolha a idade do bebê. O Soneca mostra quantas horas ele costuma dormir em 24 horas e quantas sonecas faz por dia.
+
+São médias de diários anotados pelos pais, não metas. Muitos bebês saudáveis dormem bem mais ou bem menos. A tabela mede o sono nestas idades; para uma idade no meio, olhe a anterior e a seguinte. [Entenda no guia](https://soneca.app.br/guias/horas-de-sono).
+
+Os dados não saem do seu aparelho. Não pedimos cadastro.
+
+Fonte:
+
+Galland BC, Taylor BJ, Elder DE, Herbison P. [Normal sleep patterns in infants and children: a systematic review of observational studies](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews, 2012; 16(3): 213–222, Tabelas 2 e 3.
+
+### Perguntas frequentes
+
+#### Quantas horas um bebê dorme por dia?
+
+Até os 2 meses, em média 14 horas e meia, somando dia e noite. Dos 6 meses aos 2 anos, perto de 13 horas. A variação é grande: bebês saudáveis dormem de 9 a 20 horas por dia nos primeiros meses.
+
+#### Meu bebê dorme menos que a média. Tem problema?
+
+Se ele mama, cresce e fica esperto acordado, dormir mais ou menos que a média não pede exame nem remédio. São médias, não metas.
+
+#### Quantas sonecas um bebê faz por dia?
+
+Perto de 3 até os 5 meses, 2 dos 6 aos 11 meses e 1 entre 1 e 2 anos. Muitos bebês saudáveis fazem uma soneca a mais ou a menos.
+
+#### Quando falar com o pediatra?
+
+Se o bebê mama pouco, molha menos fraldas, não ganha peso, ronca alto quase toda noite, para de respirar por alguns segundos ou mudou o sono de repente junto com febre ou outro sinal de doença. Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
+
+---
+
+## Quantos ml o bebê toma na mamadeira, por idade
+
+URL: https://soneca.app.br/guias/ml-por-idade
+Revisado em: dez. 2026
+
+Do 5º dia de vida até os 3 meses, um bebê que toma fórmula costuma tomar cerca de 150 ml por quilo de peso por dia. Dos 3 aos 6 meses, perto de 120 ml por quilo. Um bebê de 2 meses com 5 kg, por exemplo, toma uns 750 ml no dia, somando todas as mamadeiras.
+
+Se ele molha fraldas ao longo do dia, ganha peso e fica esperto acordado, está tomando o que precisa.
+
+Os volumes desta página são de fórmula infantil. Leite materno na mamadeira não tem volume fixo, e o Ministério da Saúde recomenda oferecer o leite retirado em copo, xícara ou colher, para não atrapalhar a mamada no peito. Com qualquer leite, os números servem de referência, não de meta: se o bebê parar de sugar ou adormecer, não precisa insistir para terminar a mamadeira.
+
+### O total do dia conta mais que cada mamadeira
+
+Cada mamadeira pode ser bem diferente da outra: numa ele toma quase tudo, na seguinte deixa metade. Isso é comum. O bebê regula quanto toma pela fome, e uma mamada menor costuma ser compensada nas próximas. Por isso vale olhar o total do dia, e não o volume de cada mamadeira.
+
+### Como fazer a conta
+
+Multiplique o peso do bebê pelo número da idade:
+
+| Idade | Por quilo, por dia | Exemplo |
+| Dias 1 a 4 | começa com 30 a 60 ml e sobe a cada dia | — |
+| 5º dia a 3 meses | cerca de 150 ml | 4 kg → 600 ml no dia |
+| 3 a 6 meses | cerca de 120 ml | 6,5 kg → 780 ml no dia |
+| A partir dos 6 meses | cerca de 100 ml, e cai conforme entra a comida | 8 kg → 800 ml no dia |
+
+A partir dos 6 meses, com a comida de verdade no prato, a quantidade de leite cai aos poucos. Nessa fase, o número de ml deixa de ser um bom guia sozinho.
+
+Fontes:
+
+National Health and Medical Research Council. [Infant Feeding Guidelines](https://www.eatforhealth.gov.au/sites/default/files/2022-09/170131_n56_infant_feeding_guidelines.pdf). Canberra: NHMRC, 2012.
+
+Brasil. Ministério da Saúde. Guia alimentar para crianças brasileiras menores de 2 anos. Brasília, 2019, p. 34, 95–96, 137 e 138.
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se o bebê:
+
+- molha poucas fraldas, ou o xixi fica escuro e com cheiro forte;
+- não está ganhando peso;
+- recusa quase todas as mamadeiras, ou vomita com força depois de mamar várias vezes por dia;
+- toma sempre bem mais do que a conta acima e parece desconfortável depois.
+
+Procure atendimento no mesmo dia se ele estiver mole, difícil de acordar ou sem molhar a fralda por muitas horas.
+
+Se ele molha fraldas, cresce e fica esperto acordado, tomar um pouco mais ou menos que a conta não pede troca de fórmula.
+
+### Perguntas frequentes
+
+#### Meu bebê precisa terminar a mamadeira?
+
+Não. Se ele parar de sugar ou adormecer, não precisa insistir: os números são referência, não meta.
+
+#### É normal ele tomar muito em uma mamada e pouco na outra?
+
+Sim, isso é comum. Uma mamada menor costuma ser compensada nas próximas, então vale olhar o total do dia.
+
+#### Como sei se ele está tomando o suficiente?
+
+Se ele molha fraldas ao longo do dia, ganha peso e fica esperto acordado, está tomando o que precisa.
+
+---
+
+## Pico de crescimento do bebê: por que ele mama toda hora
+
+URL: https://soneca.app.br/guias/pico-de-crescimento
+Revisado em: dez. 2026
+
+Pico de crescimento é o nome que se dá a dias em que o bebê pede mais mamadas e muda o sono. Isso acontece, mas não se sabe bem quando nem por quê.
+
+Se ele molha fraldas, ganha peso e fica esperto acordado, mamar muitas vezes por alguns dias não quer dizer que falta leite.
+
+### O que é pico de crescimento do bebê?
+
+Crescer não é um processo contínuo. Em um estudo com bebês medidos todos os dias, o comprimento aumentou em saltos de 0,5 a 2,5 cm, separados por intervalos de 2 a 63 dias sem aumento medido (Lampl, Veldhuis e Johnson, Science, 1992). "Pico de crescimento" é o nome popular para esses dias. Para o bebê, muitas famílias o notam como mais fome e sono diferente.
+
+### O bebê mama toda hora: o que muda nas mamadas e no sono?
+
+Alguns bebês pedem o peito ou a mamadeira mais vezes por alguns dias, às vezes em sequência, e acordam mais à noite. Mamar muitas vezes ao dia é comum: em 71 mães com bebês de 1 a 6 meses, a média foi de 11 mamadas em 24 horas, de 6 a 18 (Kent e cols., Pediatrics, 2006).
+
+Sobre o sono, o único estudo que achei encontrou o contrário do que se imagina: em 23 bebês, os saltos de comprimento vieram junto de mais horas de sono e mais sonecas, com diferença de 0 a 4 dias (Lampl e Johnson, Sleep, 2011). Foi uma associação, e não prova que um causa o outro. O estudo não mediu mamadas.
+
+### O que a ciência ainda não tem certeza
+
+- **Quando acontece.** A literatura sobre picos de crescimento é escassa (Davanzo e Baldassarre, Nutrients, 2024). Em bebês medidos todos os dias, o comprimento aumentou em saltos de 0,5 a 2,5 cm, com intervalos de 2 a 63 dias sem aumento (Lampl e cols., Science, 1992). Nem esse estudo nem outro sobre peso (Greco) achou idade ou calendário fixo para esses saltos, segundo a revisão de 2024. O que se sabe é que o crescimento não é uniforme, mas não dá para prever em que dia.
+- **Se existe aceleração.** Os autores dessa revisão propõem que, no bebê saudável, o que se vê no peso é uma pausa seguida de recuperação, e não uma aceleração. Eles lembram que as curvas de crescimento da OMS não mostram aumento de velocidade nessa idade. É uma opinião em um editorial, e não um estudo novo.
+- **Se as mamadas seguidas vêm do pico.** É a explicação mais comum, mas não achei estudo que meça as mamadas durante os picos. A revisão de 2024 diz que a mudança nas mamadas pode vir da produção de leite, que varia de um dia para o outro.
+
+Então, o que você observa no seu bebê vale mais do que uma tabela de idades.
+
+### Pico de crescimento é o mesmo que pico de desenvolvimento ou salto?
+
+Não. Pico de crescimento fala de fome, peso e comprimento. Salto de desenvolvimento fala de habilidades novas, como engatinhar ou reconhecer pessoas. Os dois termos se misturam na internet, e o sono pode mudar nos dois casos. Veja também: [saltos de desenvolvimento e sono](https://soneca.app.br/guias/saltos-de-desenvolvimento).
+
+### Mamar mais vezes significa que o leite está fraco?
+
+Não. Em mães que amamentavam, a gordura do leite foi a mesma, mesmo com mais ou menos mamadas por dia, e o número de mamadas não teve relação com o leite produzido em 24 horas (Kent e cols., Pediatrics, 2006). Mamar muitas vezes é um jeito de o bebê pedir mais, e quanto mais ele mama, mais o corpo produz leite (Davanzo e Baldassarre, Nutrients, 2024). O que mostra se ele está recebendo o suficiente é o ganho de peso e as fraldas, que o pediatra acompanha. Se a dúvida é a mamadeira, veja [quantos ml por idade](https://soneca.app.br/guias/ml-por-idade).
+
+### Como o Soneca ajuda a ver o padrão das mamadas e do sono
+
+No Soneca você registra cada mamada e cada sono. Depois de alguns dias, olhe a linha do tempo: quantas mamadas por dia, em que horário e como o sono respondeu. Isso mostra se é uma fase curta ou se o ritmo mudou de vez, e você leva o registro à consulta.
+
+Fontes:
+
+Lampl M, Veldhuis JD, Johnson ML. [Saltation and stasis: a model of human growth](https://pubmed.ncbi.nlm.nih.gov/1439787/). Science 1992;258:801-3.
+
+Lampl M, Johnson ML. [Infant growth in length follows prolonged sleep and increased naps](https://pmc.ncbi.nlm.nih.gov/articles/PMC3079944). Sleep 2011;34:641-50.
+
+Kent JC e cols. [Volume and frequency of breastfeedings and fat content of breast milk throughout the day](https://pubmed.ncbi.nlm.nih.gov/16510619/). Pediatrics 2006;117:e387-95.
+
+Davanzo R, Baldassarre ME. [Infant Growth Spurts in the Context of Perceived Insufficient Milk Supply](https://pmc.ncbi.nlm.nih.gov/articles/PMC11547328/). Nutrients 2024;16(21):3657.
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se o bebê:
+
+- molha poucas fraldas;
+- parece perder peso ou não ganha;
+- dorme tanto que não acorda para mamar;
+- tem febre, principalmente com menos de 3 meses;
+- ou se você sente que há algo errado, mesmo sem um motivo claro.
+
+---
+
+## Calculadora de mamadeira: quantos ml o bebê toma por dia e por mamada
+
+URL: https://soneca.app.br/ferramentas/ml-por-mamadeira
+
+Diga a idade, o peso e quantas mamadeiras o bebê toma por dia. O Soneca mostra o total do dia e quanto dá em cada uma.
+
+Vale para fórmula infantil. Leite materno não tem volume fixo. É uma referência, não uma meta: o total do dia conta mais que cada mamadeira, e se o bebê parar de sugar ou adormecer, não precisa insistir. [Entenda no guia](https://soneca.app.br/guias/ml-por-idade).
+
+Os dados não saem do seu aparelho. Não pedimos cadastro.
+
+Fontes:
+
+National Health and Medical Research Council. [Infant Feeding Guidelines](https://www.eatforhealth.gov.au/sites/default/files/2022-09/170131_n56_infant_feeding_guidelines.pdf). Canberra: NHMRC, 2012.
+
+Brasil. Ministério da Saúde. Guia alimentar para crianças brasileiras menores de 2 anos. Brasília, 2019, p. 34, 95–96, 137 e 138.
+
+### Perguntas frequentes
+
+#### Quantos ml de fórmula o bebê toma por dia?
+
+Do 5º dia de vida até os 3 meses, cerca de 150 ml por quilo de peso. Dos 3 aos 6 meses, perto de 120 ml por quilo. Depois, cerca de 100 ml por quilo, e cai conforme entra a comida. Um bebê de 2 meses com 5 kg toma uns 750 ml no dia, somando todas as mamadeiras.
+
+#### Meu bebê tomou menos que o resultado. E agora?
+
+Se ele molha fraldas, ganha peso e fica esperto acordado, tomar um pouco menos não pede troca de fórmula. Cada mamadeira varia, e o total do dia conta mais que cada uma.
+
+#### Esta calculadora serve para leite materno?
+
+Não. Leite materno na mamadeira não tem volume fixo, e o Ministério da Saúde recomenda oferecer o leite retirado em copo, xícara ou colher, para não atrapalhar a mamada no peito.
+
+#### Quando falar com o pediatra?
+
+Se o bebê molha poucas fraldas, não está ganhando peso, recusa quase todas as mamadeiras ou vomita com força várias vezes por dia. Procure atendimento no mesmo dia se ele estiver mole, difícil de acordar ou sem molhar a fralda por muitas horas.
+
+---
+
+## Quantas fraldas o bebê usa por dia
+
+URL: https://soneca.app.br/guias/fraldas-por-dia
+Revisado em: dez. 2026
+
+Quantas fraldas o bebê usa por dia muda com a idade. Um recém-nascido pode precisar de 10 a 12 trocas; um bebê mais velho, de 6 a 8.
+
+Do 5º dia de vida em diante, a orientação é de pelo menos 6 fraldas bem molhadas de xixi em 24 horas.
+
+Mais importante que a conta é o bebê estar atento e ganhando peso.
+
+### Nos primeiros dias, a conta sobe
+
+| Idade | Xixi | Cocô |
+| Dias 1 e 2 | 2 ou 3 fraldas molhadas nas primeiras 48 horas | 1 ou 2 por dia, escuro e grudento |
+| Dias 3 e 4 | começa a aumentar | fica esverdeado e depois amarelo |
+| Do 5º dia em diante | pelo menos 6 bem molhadas por dia | amarelo e mole no bebê amamentado; a quantidade varia |
+
+Esses números vêm de orientações sobre amamentação.
+
+O cocô dos primeiros dias, chamado mecônio, é escuro porque junta o que ficou no intestino durante a gravidez. Conforme o bebê mama, esse material sai e o cocô vai clareando, do esverdeado ao amarelo.
+
+### Como saber se a fralda está bem molhada
+
+Fralda descartável absorve muito e pode parecer seca. Para comparar, coloque de 2 a 4 colheres de sopa de água em uma fralda limpa e sinta o peso.
+
+### Peito ou fórmula: a quantidade de cocô muda
+
+Sim, há diferença. No peito, muitos recém-nascidos fazem cocô a cada mamada. Depois de algumas semanas, alguns passam vários dias sem fazer. Se o cocô continua mole, o bebê mama bem e ganha peso, isso não é prisão de ventre.
+
+Na fórmula, o cocô costuma ser mais firme e escuro. O recém-nascido pode fazer até 5 por dia; depois de alguns meses, pode passar a 1 por dia.
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- do 5º dia em diante, o bebê molha menos de 6 fraldas em 24 horas;
+- o cocô fica seco, duro e em pouca quantidade;
+- o cocô fica muito líquido, ou tem sangue ou muco;
+- o cocô sai muito claro, quase branco;
+- aparece sangue no xixi, ou uma mancha rosada depois da primeira semana;
+- ele parece sentir dor para fazer xixi;
+- não está ganhando peso.
+
+Procure atendimento no mesmo dia se ele estiver mole, difícil de acordar, sem molhar a fralda por muitas horas, ou com febre (38 °C ou mais) antes dos 3 meses.
+
+### Perguntas frequentes
+
+#### Quantas fraldas um recém-nascido usa por dia?
+
+Pode precisar de 10 a 12 trocas. Nem todas são de cocô, e a conta de xixi sobe nos primeiros dias.
+
+#### Bebê amamentado pode ficar dias sem fazer cocô?
+
+Depois de algumas semanas, pode. Vale observar se o cocô sai mole, se ele mama bem e se ganha peso.
+
+#### A fralda mostra se ele está mamando o suficiente?
+
+É uma pista, não a resposta. O ganho de peso, acompanhado nas consultas, é o que melhor mostra isso.
+
+Fontes:
+
+NHS. [Breastfeeding: is my baby getting enough milk?](https://www.nhs.uk/conditions/baby/breastfeeding-and-bottle-feeding/breastfeeding-problems/enough-milk/), 2026.
+
+NHS. [How to change your baby's nappy](https://www.nhs.uk/baby/caring-for-a-newborn/how-to-change-your-babys-nappy/), 2024.
+
+American Academy of Pediatrics. [How to Tell if Your Breastfed Baby is Getting Enough Milk](https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/How-to-Tell-if-Baby-is-Getting-Enough-Milk.aspx), 2025.
+
+American Academy of Pediatrics. [Baby's First Days: Bowel Movements & Urination](https://www.healthychildren.org/English/ages-stages/baby/Pages/Babys-First-Days-Bowel-Movements-and-Urination.aspx), 2024.
+
+Brasil. Ministério da Saúde. Saúde da criança: aleitamento materno e alimentação complementar. Caderno de Atenção Básica nº 23, 2009, p. 49.
+
+---
+
+## Marcos do desenvolvimento do bebê mês a mês
+
+URL: https://soneca.app.br/guias/marcos-do-desenvolvimento
+Revisado em: dez. 2026
+
+Os marcos do desenvolvimento do bebê são habilidades que a maioria das crianças alcança em cada idade, como sorrir, firmar o pescoço, sentar e andar.
+
+Cada bebê tem o seu ritmo. As listas abaixo mostram o que pelo menos 3 em cada 4 bebês já fazem naquela idade: muitos fazem antes.
+
+### O que costuma aparecer em cada idade
+
+| Idade | Movimento | Comunicação e convívio |
+| 2 meses | De bruços, levanta a cabeça | Sorri quando você fala com ele; olha para o seu rosto; faz sons além do choro |
+| 4 meses | Segura a cabeça firme no colo; leva as mãos à boca | Sorri para chamar sua atenção; dá risadinhas; "conversa" de volta |
+| 6 meses | Rola de barriga para baixo para barriga para cima; apoia as mãos quando sentado | Ri alto; reconhece pessoas conhecidas; leva tudo à boca |
+| 9 meses | Senta sem apoio; passa um objeto de uma mão para a outra | Faz sons como "mamama" e "bababa"; olha quando chamam pelo nome; pode estranhar quem não conhece |
+| 12 meses | Puxa o corpo para ficar em pé; anda segurando nos móveis; pega coisas pequenas com o polegar e o indicador | Dá tchau; chama os pais por um nome especial, como "mamã" ou "papá" |
+| 15 meses | Dá alguns passos sozinho | Tenta dizer uma ou duas palavras além de "mamã" e "papá"; aponta para pedir algo |
+| 18 meses | Anda sozinho, sem se segurar; rabisca | Tenta dizer três ou mais palavras; segue um pedido simples sem gesto |
+
+Fonte da tabela: listas do CDC revisadas em 2022, as mesmas idades usadas em muitas consultas de rotina.
+
+### E o engatinhar?
+
+Engatinhar saiu da lista do CDC em 2022 porque nem todo bebê engatinha. Alguns se arrastam sentados, outros vão direto para ficar em pé.
+
+### Bebê prematuro: qual idade usar?
+
+Para quem nasceu antes de 37 semanas, use a idade corrigida até os 2 anos: a idade de hoje menos as semanas que faltavam para completar 40.
+
+### Quando um marco chega, o sono pode mudar
+
+Muitas famílias notam despertares quando o bebê aprende algo novo, como rolar ou ficar em pé no berço. Alguns cuidados ajudam:
+
+- **Começou a tentar rolar:** pare de enrolar o bebê no cueiro para dormir.
+- **Já rola para os dois lados:** continue deitando de barriga para cima; ele pode ficar na posição que escolher.
+- **Começou a sentar:** abaixe o colchão do berço.
+- **Fica em pé:** colchão na altura mais baixa.
+
+Ver também: [janela de sono por idade](https://soneca.app.br/guias/janela-de-sono) e [horas de sono por idade](https://soneca.app.br/guias/horas-de-sono).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- o bebê perdeu uma habilidade que já tinha;
+- você ficou com dúvida sobre algum marco;
+- aos 18 meses, ele ainda não anda sozinho.
+
+Leve a Caderneta da Criança às consultas: é nela que o pediatra registra os marcos.
+
+### Perguntas frequentes
+
+#### Com quantos meses o bebê sorri?
+
+O sorriso para quem fala com ele costuma aparecer até os 2 meses. Antes disso, o bebê pode sorrir dormindo.
+
+#### Com quantos meses o bebê senta sozinho?
+
+Pela OMS, metade dos bebês senta sem apoio por volta dos 6 meses, e quase todos entre 4 e 9 meses.
+
+#### Se o bebê ainda não fez um marco, ele está atrasado?
+
+Não dá para dizer só pela lista. A idade é uma referência; quem avalia o desenvolvimento é o pediatra, nas consultas.
+
+Fontes:
+
+CDC. [Milestones by 18 Months](https://www.cdc.gov/act-early/milestones/18-months.html) e checklists por idade, revisão de 2022: marco é o que 75% ou mais das crianças já faz; idade corrigida para prematuros.
+
+WHO Multicentre Growth Reference Study Group. [WHO Motor Development Study: windows of achievement for six gross motor development milestones](https://pubmed.ncbi.nlm.nih.gov/16817682/). Acta Paediatr, 2006: sentar sem apoio entre 3,8 e 9,2 meses; mediana de 5,9 meses ([tabela](https://pmc.ncbi.nlm.nih.gov/articles/PMC5859216/table/tbl2)).
+
+American Academy of Pediatrics. [Make baby's room safe](https://www.healthychildren.org/English/safety-prevention/at-home/Pages/Make-Babys-Room-Safe.aspx) (colchão mais baixo antes de sentar e de ficar em pé) e [Preventing SIDS](https://www.healthychildren.org/english/ages-stages/baby/sleep/pages/preventing-sids.aspx) (parar o cueiro quando começa a tentar rolar).
+
+Brasil. Ministério da Saúde. [Caderneta da Criança](https://www.gov.br/saude/caderneta-digital-da-crianca), 6ª ed., 2024: marcos registrados nas consultas.
+
+---
+
+## Quando o bebê firma o pescoço
+
+URL: https://soneca.app.br/guias/quando-o-bebe-firma-o-pescoco
+Revisado em: dez. 2026
+
+A maioria dos bebês segura a cabeça firme, sem apoio, até os 4 meses. Aos 2 meses, de bruços, ele já levanta a cabeça por alguns instantes.
+
+O que mais ajuda é o tempo de bruços: o bebê acordado, de barriga para baixo, com alguém olhando.
+
+### As etapas
+
+| Idade | O que costuma aparecer |
+| 2 meses | De bruços, levanta a cabeça |
+| 4 meses | Segura a cabeça firme no colo, sem apoio; de bruços, apoia nos antebraços |
+
+Fonte: listas do CDC revisadas em 2022.
+
+### Tempo de bruços: como fazer
+
+- Comece nos primeiros dias, com poucos minutos, algumas vezes ao dia.
+- Aumente aos poucos, até 15 a 30 minutos por dia, somados, por volta das 7 semanas.
+- Sempre acordado e com um adulto olhando. Para dormir, sempre de barriga para cima.
+- Deite-se na frente dele ou use um brinquedo: ele levanta a cabeça para olhar.
+
+O tempo de bruços também ajuda a evitar que a parte de trás da cabeça fique achatada.
+
+O Soneca ajuda a programar o tempo de bruços (tummy time) do seu bebê: escolha os horários e receba um aviso na hora.
+
+### Enquanto o pescoço não firma
+
+Ao pegar o bebê no colo, apoie a cabeça e o pescoço com a mão.
+
+Ver também: [marcos do desenvolvimento mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento) e [quando o bebê rola](https://soneca.app.br/guias/quando-o-bebe-rola).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- aos 4 meses, ele ainda não segura a cabeça firme no colo (para prematuros, use a idade corrigida);
+- a cabeça fica sempre virada para o mesmo lado, ou parece achatada;
+- ele perdeu uma habilidade que já tinha.
+
+### Perguntas frequentes
+
+#### Meu bebê chora de bruços. Devo parar?
+
+Tente sessões mais curtas, em cima do seu peito ou com você na frente. Com o tempo, ele se acostuma.
+
+#### Posso fazer o tempo de bruços em cima de mim?
+
+Pode. No seu peito também conta.
+
+#### Com 1 mês ele já levanta a cabeça. Pode?
+
+Pode. Muitos bebês levantam a cabeça por instantes desde cedo.
+
+Fontes (conferidas em 09/12/2026):
+
+CDC. [Milestones by 2 Months](https://www.cdc.gov/act-early/milestones/2-months.html) e [Milestones by 4 Months](https://www.cdc.gov/act-early/milestones/4-months.html), revisão de 2022: levanta a cabeça de bruços aos 2 meses; segura a cabeça firme sem apoio e apoia nos antebraços de bruços aos 4 meses.
+
+American Academy of Pediatrics. [Back to Sleep, Tummy to Play](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/Back-to-Sleep-Tummy-to-Play.aspx): tempo de bruços desde os primeiros dias, até 15 a 30 minutos por dia às 7 semanas; ajuda a evitar a cabeça achatada. NICHD (NIH), [Tummy Time for a Healthy Baby](https://safetosleep.nichd.nih.gov/safesleepbasics/tummytime).
+
+American Academy of Pediatrics. [When a Baby's Head is Misshapen: Positional Skull Deformities](https://www.healthychildren.org/English/health-issues/conditions/Cleft-Craniofacial/Pages/Positional-Skull-Deformities-and-Torticollis.aspx), atualizada em 2022: a cabeça achatada de um lado aparece em bebês que preferem dormir com a cabeça virada para um lado e nos com torcicolo; diante de qualquer mudança ou dúvida, falar com o pediatra. [Head Tilt (Torticollis)](https://www.healthychildren.org/English/health-issues/conditions/Cleft-Craniofacial/Pages/Head-Tilt.aspx), atualizada em 2020: o torcicolo congênito é a causa mais comum de cabeça inclinada em menores de 5 anos; o tratamento precoce é importante.
+
+---
+
+## Quando o bebê sorri
+
+URL: https://soneca.app.br/guias/quando-o-bebe-sorri
+Revisado em: dez. 2026
+
+O primeiro sorriso para quem fala com ele, chamado sorriso social, costuma aparecer até os 2 meses.
+
+Nas primeiras semanas, o bebê pode sorrir dormindo: é um reflexo, que aparece antes do sorriso social. A risada alta costuma vir por volta dos 6 meses.
+
+### Do primeiro sorriso à gargalhada
+
+| Idade | O que costuma aparecer |
+| 2 meses | Sorri quando você fala com ele; olha para o seu rosto |
+| 4 meses | Sorri sozinho para chamar sua atenção; dá risadinhas |
+| 6 meses | Ri alto |
+
+Fonte: listas do CDC revisadas em 2022, que mostram o que pelo menos 3 em cada 4 bebês já fazem naquela idade.
+
+### Como ajudar
+
+- Converse com o rosto perto do dele, a uns 20 a 30 cm: é a distância que ele enxerga melhor.
+- Sorria de volta e espere: ele aprende que o sorriso chama resposta.
+- Cante, faça caretas, brinque de "cadê, achou".
+
+Ver também: [marcos do desenvolvimento mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento) e [quando o bebê começa a falar](https://soneca.app.br/guias/quando-o-bebe-comeca-a-falar).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- aos 2 meses, ele ainda não sorri quando falam com ele (para prematuros, use a idade corrigida);
+- ele não olha para o rosto das pessoas;
+- ele perdeu uma habilidade que já tinha.
+
+### Perguntas frequentes
+
+#### Sorriso dormindo é sorriso de verdade?
+
+Nas primeiras semanas, é um reflexo. O sorriso social aparece acordado, em resposta a alguém.
+
+#### Com quantos meses o bebê dá risada?
+
+As risadinhas costumam começar perto dos 4 meses; a risada alta, perto dos 6.
+
+#### Bebê prematuro sorri mais tarde?
+
+Conte pela idade corrigida: a idade de hoje menos as semanas que faltavam para completar 40.
+
+Fontes:
+
+CDC. Marcos por idade, revisão de 2022: [2 meses](https://www.cdc.gov/act-early/milestones/2-months.html) (sorri quando você fala ou sorri para ele; olha para o seu rosto), [4 meses](https://www.cdc.gov/act-early/milestones/4-months.html) (sorri sozinho para chamar sua atenção; dá risadinhas, ainda não uma risada completa) e [6 meses](https://www.cdc.gov/act-early/milestones/6-months.html) (ri). Marco é o que 75% ou mais das crianças já faz.
+
+American Academy of Pediatrics. [Baby's Vision Development](https://www.healthychildren.org/English/ages-stages/baby/Pages/Babys-Vision-Development.aspx): o recém-nascido enxerga melhor o que está a cerca de 20 a 30 cm, a distância entre o rosto de quem amamenta e o dele.
+
+Perogamvros L. [Does Primary Narcissism Exist in Newborn Babies? Evidence from Sleep Science](https://pmc.ncbi.nlm.nih.gov/articles/PMC3435564/). Front Psychol, 2012: os sorrisos do recém-nascido vêm de ativação de áreas profundas do cérebro, sem estímulo externo, e ocorrem sobretudo no sono ativo; o sorriso social não existe ao nascer e surge por volta dos 2 meses (cita Emde e Koenig, 1969; Dondi e colegas, 2007).
+
+---
+
+## Quando o bebê rola
+
+URL: https://soneca.app.br/guias/quando-o-bebe-rola
+Revisado em: dez. 2026
+
+A maioria dos bebês rola de barriga para baixo para barriga para cima até os 6 meses. Rolar no sentido contrário, de costas para de bruços, costuma vir depois.
+
+Quando o bebê começa a rolar, o jeito de dormir muda: pare o cueiro e continue deitando de barriga para cima.
+
+### As etapas até rolar
+
+| Idade | O que costuma aparecer |
+| 2 meses | De bruços, levanta a cabeça |
+| 4 meses | De bruços, apoia o corpo nos antebraços |
+| 6 meses | Rola de barriga para baixo para barriga para cima |
+
+Fonte: listas do CDC revisadas em 2022.
+
+### Tempo de bruços ajuda a rolar
+
+De bruços, acordado e com alguém olhando, o bebê fortalece o pescoço, os braços e as costas, que ele usa para rolar. Comece nos primeiros dias com poucos minutos e aumente aos poucos, até 15 a 30 minutos por dia, somados, por volta das 7 semanas.
+
+### Ele rolou dormindo. E agora?
+
+- **Sempre deite o bebê de barriga para cima**, em qualquer idade, até 1 ano.
+- **Começou a tentar rolar:** pare de enrolar no cueiro para dormir.
+- **Já rola para os dois lados:** pode deixá-lo na posição que ele escolher.
+- **Rola só para um lado e não volta:** vire-o de costas de novo.
+- Berço só com colchão firme e lençol justo: sem travesseiro, protetor, almofada ou posicionador.
+
+### Cuidado com quedas
+
+Quando o bebê começa a rolar, ele pode cair do trocador, da cama ou do sofá. Fique sempre com uma mão nele.
+
+Ver também: [marcos do desenvolvimento mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento) e [janela de sono por idade](https://soneca.app.br/guias/janela-de-sono).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- aos 6 meses, ele ainda não rola de barriga para baixo para cima (para prematuros, use a idade corrigida);
+- ele perdeu uma habilidade que já tinha.
+
+### Perguntas frequentes
+
+#### Com quantos meses o bebê vira de bruços?
+
+Rolar de costas para de bruços costuma vir depois dos 4 meses, mas a idade varia bastante.
+
+#### Posso usar travesseiro para ele não virar?
+
+Não. Travesseiros e posicionadores no berço aumentam o risco de sufocação.
+
+#### Ele acorda toda vez que rola. O que fazer?
+
+É comum nas primeiras semanas de treino. Deixe-o praticar rolar durante o dia, no chão.
+
+Fontes:
+
+CDC. Marcos por idade, revisão de 2022: [2 meses](https://www.cdc.gov/act-early/milestones/2-months.html), [4 meses](https://www.cdc.gov/act-early/milestones/4-months.html) e [6 meses](https://www.cdc.gov/act-early/milestones/6-months.html).
+
+American Academy of Pediatrics. [Preventing SIDS](https://www.healthychildren.org/english/ages-stages/baby/sleep/pages/preventing-sids.aspx) e [Suitable sleeping sites](https://www.healthychildren.org/English/ages-stages/baby/sleep/pages/Suitable-Sleeping-Sites.aspx): sempre de costas até 1 ano; parar o cueiro quando começa a tentar rolar; se rola para os dois lados, pode ficar na posição que escolheu; berço sem objetos macios.
+
+American Academy of Pediatrics. [Back to Sleep, Tummy to Play](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/Back-to-Sleep-Tummy-to-Play.aspx): 15 a 30 minutos por dia às 7 semanas.
+
+---
+
+## Quando o bebê senta sozinho
+
+URL: https://soneca.app.br/guias/quando-o-bebe-senta
+Revisado em: dez. 2026
+
+O bebê costuma sentar sem apoio por volta dos 6 meses. Pela OMS, quase todos os bebês saudáveis sentam sozinhos entre 4 e 9 meses.
+
+Antes, ele senta apoiando as mãos no chão. Depois, aprende a chegar sozinho à posição sentada.
+
+### As etapas até sentar
+
+| Idade | O que costuma aparecer |
+| 4 meses | De bruços, apoia o corpo nos antebraços |
+| 6 meses | Senta apoiando as mãos no chão |
+| 9 meses | Senta sem apoio; chega sozinho à posição sentada |
+
+Fonte: listas do CDC revisadas em 2026, que mostram o que pelo menos 3 em cada 4 bebês já fazem naquela idade.
+
+### Como ajudar
+
+- Deixe o bebê de bruços no chão, acordado e com alguém olhando: é o que fortalece pescoço, costas e braços.
+- Sente-o no seu colo ou entre as suas pernas, no chão, para ele treinar o equilíbrio.
+- Almofadas em volta só com um adulto perto. Nunca deixe o bebê sentado sozinho em cama, sofá ou mesa.
+
+### Quando ele senta, o sono pode mudar
+
+Quando o bebê começa a sentar, abaixe o colchão do berço. Assim ele não consegue se debruçar na grade.
+
+Ver também: [marcos do desenvolvimento mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento) e [quando o bebê começa a andar](https://soneca.app.br/guias/quando-o-bebe-comeca-a-andar).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- aos 9 meses, ele ainda não senta sem apoio (para prematuros, use a idade corrigida);
+- ele perdeu uma habilidade que já tinha.
+
+### Perguntas frequentes
+
+#### Bebê de 4 meses já pode sentar?
+
+Apoiado, no colo, sim. Sem apoio, poucos conseguem tão cedo.
+
+#### O bebê senta, mas cai para o lado. Está certo?
+
+No começo, sim. O equilíbrio melhora com o treino, semana a semana.
+
+#### Precisa sentar antes de engatinhar?
+
+Muitos bebês sentam antes, mas a ordem varia.
+
+Fontes:
+
+WHO Multicentre Growth Reference Study Group. [WHO Motor Development Study: windows of achievement for six gross motor development milestones](https://pubmed.ncbi.nlm.nih.gov/16817682/). Acta Paediatr, 2006: sentar sem apoio entre 3,8 e 9,2 meses (percentis 1 a 99); mediana de 5,9 meses ([tabela](https://pmc.ncbi.nlm.nih.gov/articles/PMC5859216/table/tbl2)).
+
+CDC. [4 meses](https://www.cdc.gov/act-early/milestones/4-months.html), [6 meses](https://www.cdc.gov/act-early/milestones/6-months.html) e [9 meses](https://www.cdc.gov/act-early/milestones/9-months.html), revisados em maio de 2026: apoia-se nos antebraços de bruços (4), apoia-se nas mãos para sentar (6), senta sem apoio e chega sozinho à posição sentada (9); marcos são o que 75% ou mais das crianças fazem naquela idade.
+
+American Academy of Pediatrics. [Make baby's room safe](https://www.healthychildren.org/English/safety-prevention/at-home/Pages/Make-Babys-Room-Safe.aspx): colchão na altura mais baixa antes de o bebê sentar.
+
+---
+
+## Quando o bebê engatinha
+
+URL: https://soneca.app.br/guias/quando-o-bebe-engatinha
+Revisado em: dez. 2026
+
+O bebê costuma engatinhar entre 5 e 13 meses, pela OMS. Muitos começam perto dos 8 meses.
+
+Alguns bebês nunca engatinham e vão direto para ficar em pé e andar. Por isso, engatinhar saiu da lista de marcos do CDC em 2022.
+
+### Cada bebê se move de um jeito
+
+Antes de andar, o bebê pode:
+
+- engatinhar de mãos e joelhos;
+- se arrastar de barriga no chão;
+- andar sentado, empurrando com o bumbum;
+- andar "de urso", com mãos e pés no chão.
+
+No estudo da OMS, cerca de 4 em cada 100 bebês saudáveis não engatinharam de mãos e joelhos.
+
+### Como ajudar
+
+- Deixe o bebê de bruços no chão, acordado e com alguém olhando.
+- Coloque um brinquedo um pouco à frente, fora do alcance.
+- Dê espaço livre no chão, em vez de cadeirinhas e cercados por muito tempo.
+
+### Quando ele começa a se mover, a casa muda
+
+- Proteja escadas com portão.
+- Tampe as tomadas e prenda móveis que podem cair.
+- Tire do chão objetos pequenos, sacos plásticos e fios.
+
+Ver também: [quando o bebê senta sozinho](https://soneca.app.br/guias/quando-o-bebe-senta) e [quando o bebê começa a andar](https://soneca.app.br/guias/quando-o-bebe-comeca-a-andar).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- ele usa só um lado do corpo para se mover;
+- ele perdeu uma habilidade que já tinha;
+- perto de 1 ano, ainda não se desloca de nenhum jeito.
+
+### Perguntas frequentes
+
+#### Meu bebê não engatinha. Tem problema?
+
+Nem todo bebê engatinha. O que importa é ele ir ganhando novas formas de se mover.
+
+#### Ele engatinha para trás. Acontece?
+
+Muitos bebês vão para trás antes de ir para frente. Com o tempo, ganham força nos braços e mudam a direção.
+
+#### Precisa de joelheira?
+
+Não é necessário. Em piso frio ou áspero, uma calça já protege.
+
+Fontes:
+
+WHO Multicentre Growth Reference Study Group. [WHO Motor Development Study: windows of achievement for six gross motor development milestones](https://pubmed.ncbi.nlm.nih.gov/16817682/). Acta Paediatr, 2006: engatinhar de mãos e joelhos entre 5,2 e 13,5 meses; 4,3% das crianças não engatinharam.
+
+CDC. [Milestones: key points](https://www.cdc.gov/act-early/milestones/key-points.html): a revisão de 2022 tirou o engatinhar da lista.
+
+American Academy of Pediatrics. [Developmental Milestones: 12 Months](https://www.healthychildren.org/English/ages-stages/baby/pages/Developmental-Milestones-12-Months.aspx): entre 8 e 12 meses, avisar o pediatra se o bebê não engatinha ou arrasta um lado do corpo ao engatinhar por mais de um mês. [Movement Milestones in Babies 8 to 12 Months Old](https://www.healthychildren.org/English/ages-stages/baby/pages/Movement-8-to-12-Months.aspx): alguns nunca engatinham e se movem de outros jeitos; sem preocupação se ele usa os dois lados do corpo por igual.
+
+---
+
+## Quando o bebê começa a andar
+
+URL: https://soneca.app.br/guias/quando-o-bebe-comeca-a-andar
+Revisado em: dez. 2026
+
+O bebê começa a andar sozinho, em média, por volta de 1 ano. A faixa é larga: pela OMS, quase todos os bebês saudáveis dão os primeiros passos entre 8 e 18 meses.
+
+Antes disso, ele passa por etapas: senta, fica em pé com apoio, anda segurando nos móveis e fica em pé sozinho.
+
+### As etapas até andar
+
+| Etapa | Metade dos bebês faz com | Quase todos, entre |
+| Senta sem apoio | ~6 meses | 4 e 9 meses |
+| Fica em pé com apoio | — | 5 e 11 meses |
+| Anda segurando nos móveis | — | 6 e 14 meses |
+| Fica em pé sozinho | ~11 meses | 7 e 17 meses |
+| Anda sozinho | ~12 meses | 8 e 18 meses |
+
+Fonte: estudo de marcos motores da OMS, com bebês de cinco países. As faixas mostram a variação entre bebês saudáveis.
+
+### Precisa engatinhar antes de andar?
+
+Não. Muitos bebês engatinham, mas alguns se arrastam sentados ou vão direto para ficar em pé.
+
+### Como ajudar
+
+- Deixe o bebê no chão, num lugar seguro, com espaço para se mover.
+- Dentro de casa, descalço ajuda a sentir o chão e a se equilibrar.
+- Brinquedos de empurrar, firmes, servem de apoio.
+- **Não use andador.** A Sociedade Brasileira de Pediatria desaconselha: causa quedas e não ajuda a andar mais cedo.
+
+### Quando ele fica em pé, o sono pode mudar
+
+Muitos bebês treinam ficar em pé no berço e acordam de pé, sem saber sentar de volta. Ajuda:
+
+- deixar o colchão na altura mais baixa;
+- treinar de dia o "sentar de volta", segurando as mãos dele.
+
+Ver também: [marcos do desenvolvimento mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento) e [janela de sono por idade](https://soneca.app.br/guias/janela-de-sono).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- aos 18 meses, ele ainda não anda sozinho (para prematuros, use a idade corrigida);
+- ele perdeu uma habilidade que já tinha;
+- anda sempre mancando ou usa mais um lado do corpo que o outro.
+
+### Perguntas frequentes
+
+#### Bebê de 10 meses já pode andar?
+
+Pode. Alguns andam sozinhos antes de 1 ano; outros só depois de 15 meses.
+
+#### Bebê de 1 ano que não anda está atrasado?
+
+Não dá para dizer pela idade só. Metade dos bebês ainda não anda sozinho com 1 ano.
+
+#### Sapato ajuda a andar?
+
+Dentro de casa, descalço é melhor. Fora de casa, um sapato leve e flexível protege os pés.
+
+Fontes:
+
+WHO Multicentre Growth Reference Study Group. [WHO Motor Development Study: windows of achievement for six gross motor development milestones](https://pubmed.ncbi.nlm.nih.gov/16817682/). Acta Paediatr, 2006: janelas (percentis 1 a 99) de sentar 3,8–9,2; em pé com apoio 4,8–11,4; andar com apoio 5,9–13,7; em pé sozinho 6,9–16,9; andar sozinho 8,2–17,6 meses. Medianas na [tabela](https://pmc.ncbi.nlm.nih.gov/articles/PMC5859216/table/tbl2): sentar 5,9; em pé sozinho 10,8; andar sozinho 12,0. Página da OMS: [motor development milestones](https://www.who.int/tools/child-growth-standards/standards/motor-development-milestones).
+
+CDC. [Milestones by 18 Months](https://www.cdc.gov/act-early/milestones/18-months.html), revisão de 2022: anda sozinho aos 18 meses; alguns passos aos 15 meses.
+
+Sociedade Brasileira de Pediatria. [Andador: perigoso e desnecessário](https://www.sbp.com.br/fileadmin/user_upload/pdfs/HOMEPAGE_SBP_ANDADOR.pdf) e [campanha para abolir andadores](https://www.sbp.com.br/imprensa/detalhe/nid/pediatras-fazem-campanha-para-abolir-andadores-de-bebe/).
+
+American Academy of Pediatrics. [Make baby's room safe](https://www.healthychildren.org/English/safety-prevention/at-home/Pages/Make-Babys-Room-Safe.aspx): colchão na altura mais baixa antes de o bebê ficar em pé.
+
+American Academy of Pediatrics. [Shoes for Active Toddlers](https://www.healthychildren.org/English/ages-stages/toddler/Pages/Shoes-for-Active-Toddlers.aspx): pés se desenvolvem melhor sem sapato; sapato para proteger fora de casa. KidsHealth (Nemours), [Baby shoes](https://kidshealth.org/en/parents/baby-shoes.html): sapato não faz andar mais cedo; sola dura atrapalha.
+
+American Academy of Pediatrics. [Sprains & Strains](https://www.healthychildren.org/English/health-issues/conditions/orthopedic/Pages/Sprains-Strains.aspx): criança que acabou de começar a andar e manca o tempo todo deve ser avaliada pelo pediatra. CDC. [About Cerebral Palsy](https://www.cdc.gov/cerebral-palsy/about/index.html), 2026: uma das formas de paralisia cerebral afeta só um lado do corpo.
+
+---
+
+## Quando o bebê começa a falar
+
+URL: https://soneca.app.br/guias/quando-o-bebe-comeca-a-falar
+Revisado em: dez. 2026
+
+As primeiras palavras costumam aparecer por volta de 1 ano, quando o bebê chama os pais por um nome especial, como "mamã" ou "papá".
+
+Muito antes disso, ele já se comunica: faz sons, balbucia, aponta e entende mais do que fala.
+
+### Da primeira "conversa" às primeiras frases
+
+| Idade | O que costuma aparecer |
+| 2 meses | Faz sons além do choro |
+| 4 meses | "Conversa" de volta quando você fala com ele |
+| 6 meses | Faz sons alternando com você; ri alto |
+| 9 meses | Faz sons como "mamama" e "bababa" |
+| 12 meses | Chama os pais por um nome especial; dá tchau |
+| 15 meses | Tenta dizer uma ou duas palavras além de "mamã" e "papá" |
+| 18 meses | Tenta dizer três ou mais palavras |
+| 2 anos | Junta duas palavras, como "mais água" |
+
+Fonte: listas do CDC revisadas em 2022, que mostram o que pelo menos 3 em cada 4 crianças já fazem naquela idade.
+
+### Como ajudar
+
+- Converse com o bebê desde o nascimento, olhando para ele.
+- Responda aos sons dele, como numa conversa.
+- Dê nome às coisas do dia: "água", "banho", "sapato".
+- Leia e cante, mesmo antes de ele entender.
+- Evite telas antes dos 2 anos, como orienta a Sociedade Brasileira de Pediatria.
+
+### A audição vem antes da fala
+
+O teste da orelhinha, feito na maternidade, é obrigatório no Brasil. Se o bebê não fez, ou precisou repetir, fale com o pediatra.
+
+Ver também: [marcos do desenvolvimento mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento).
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se:
+
+- ele não reage a sons altos;
+- ele parou de falar palavras ou sons que já fazia;
+- você ficou com dúvida sobre a fala ou a audição dele.
+
+### Perguntas frequentes
+
+#### "Mamama" já é a primeira palavra?
+
+Ainda não. Vira palavra quando ele usa o som para chamar alguém, com sentido.
+
+#### Com quantos meses o bebê fala "mamãe"?
+
+Por volta de 1 ano, chamando a mãe por um nome especial. Alguns falam antes, outros depois.
+
+#### Desenho na tela ajuda a falar?
+
+Não. Bebês aprendem a falar conversando com pessoas.
+
+Fontes:
+
+CDC. [Checklists por idade](https://www.cdc.gov/act-early/resources/milestones-checklist-by-age.html) e [Milestones by 18 Months](https://www.cdc.gov/act-early/milestones/18-months.html), revisão de 2022.
+
+Sociedade Brasileira de Pediatria. [Manual de Orientação #MenosTelas #MaisSaúde](https://www.sbp.com.br/fileadmin/user_upload/_22246c-ManOrient_-__MenosTelas__MaisSaude.pdf) e [nota da SBP sobre as recomendações](https://www.sbp.com.br/sbp-atualiza-recomendacoes-sobre-saude-de-criancas-e-adolescentes-na-era-digital/): evitar telas antes dos 2 anos.
+
+Brasil. [Lei nº 12.303, de 2 de agosto de 2010](https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2010/lei/l12303.htm): exame de emissões otoacústicas evocadas (teste da orelhinha) obrigatório, gratuito, em todos os hospitais e maternidades, nas crianças nascidas neles.
