@@ -5,12 +5,25 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 
 | Versão | Em vigor | Revisão do advogado | Aceite de novo? |
 |---|---|---|---|
-| 1.5 | desde 09/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.6 | desde 09/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.5 | só em 09/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.4 | 02/12/2026 a 08/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.3 | 13/10/2026 a 01/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.2 | 10/10/2026 a 12/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.1 | só em 10/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.0 | 06/10/2026 a 09/10/2026 | 07/10/2026, sem mudanças | Primeira versão |
+
+## 1.6 (09/12/2026): todos os membros convidam (item 05)
+
+Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.5 ficou em `termos/1.5.html` e
+`privacidade/1.5.html`.
+
+- **Termos, seção 4:** "Todo membro pode convidar. Só quem cria a família remove membros, apaga bebê e apaga a
+  família"; no item "Convite", "Guardamos quem convidou e mostramos o nome a quem recebe."
+- **Política, seção 5:** a mesma regra, e "Guardamos quem convidou, e o nome aparece para quem recebe."
+- **Política, seção 3 (tabela):** "e quem convidou cada pessoa" na linha de família, membros e convites.
+- **Banco:** `supabase/040_todos_convidam.sql` (coluna `invites.invited_by`).
+- **Aceite:** tela "mudaram" no app. Frases aprovadas pelo Patrick em 09/12.
 
 ## 1.5 (09/12/2026): fotos da aba Meu bebê
 
