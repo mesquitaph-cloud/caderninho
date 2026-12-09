@@ -4015,20 +4015,18 @@ function gWin() {
 }
 function growthSvg() {
   const b = st.baby, rows = gRows(), [a, z] = gWin();
-  if (G.kind === 'head') return rows.length >= 2 ? weightChart(rows, 'head') : '';   // sem as curvas da OMS do perímetro (faltam as tabelas)
   if (gCurves()) return growthChart({ rows, kind: G.kind, sex: b.sex, birth: b.birth_date, a, b: z, id: 'gch' });
   return rows.length >= 2 ? weightChart(rows, G.kind) : '';
 }
 function growthHtml(mb) {
   if (!mb && G.kind === 'head') G.kind = 'weight';
-  const b = st.baby, curves = gCurves() && G.kind !== 'head', [a, z] = gWin(), w = G.kind === 'weight';
+  const b = st.baby, curves = gCurves(), [a, z] = gWin(), w = G.kind === 'weight';
   let h = `<div class="seg2" role="tablist">${(mb ? [['weight', 'Peso'], ['length', 'Comprimento'], ['head', 'Cabeça']] : [['weight', 'Peso'], ['length', 'Comprimento']]).map(([k, n]) => `<button role="tab" aria-selected="${G.kind === k}" class="${G.kind === k ? 'on' : ''}" data-act="gKind" data-val="${k}">${n}</button>`).join('')}</div>`;
   if (curves) h += `<div class="gpre">${G_PRESETS.filter(([, m]) => w || m <= MAX_MONTHS).map(([n, m]) => `<button class="${a === 0 && z === m ? 'on' : ''}" data-act="gWin" data-val="${m}">${n}</button>`).join('')}</div>`;
   const svg = growthSvg();
   if (svg) h += `<div class="svgbox${curves ? ' gzoom' : ''}" id="gBox">${svg}</div>`;
   if (curves) h += `<p class="dim">${mb ? 'Faixa da OMS' : w ? 'Curva peso OMS' : 'Curva crescimento OMS'}</p>`;
-  else if (G.kind === 'head') h += '';
-  else h += `<p class="dim">${!gRows().length ? (w ? 'Nenhum peso anotado. ' : 'Nenhum comprimento anotado. ') : ''}Para ver as curvas da OMS, anote ${!b.birth_date && !b.sex ? 'o nascimento e se é menina ou menino' : !b.birth_date ? 'o nascimento' : 'se é menina ou menino'} em <button class="lnk inl" data-act="editBaby" data-val="${esc(b.id)}">Dados do bebê</button>.</p>`;
+  else h += `<p class="dim">${!gRows().length ? (w ? 'Nenhum peso anotado. ' : G.kind === 'head' ? 'Nenhum perímetro da cabeça anotado. ' : 'Nenhum comprimento anotado. ') : ''}Para ver as curvas da OMS, anote ${!b.birth_date && !b.sex ? 'o nascimento e se é menina ou menino' : !b.birth_date ? 'o nascimento' : 'se é menina ou menino'} em <button class="lnk inl" data-act="editBaby" data-val="${esc(b.id)}">Dados do bebê</button>.</p>`;
   return h;
 }
 // Zoom no gráfico: rodinha do mouse, pinça com dois dedos e arrastar para os lados.

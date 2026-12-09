@@ -140,10 +140,10 @@ export function growthWindow(rows, birth) {
   const last = rows.length ? monthsOld(birth, rows.at(-1).measured_on) : 0;
   return [0, Math.min(MAX_MONTHS, Math.max(6, Math.ceil(last + 1.5)))];
 }
-// Peso ou comprimento sobre as curvas da OMS, de a a b meses. rows: as medidas daquele tipo.
+// Peso, comprimento ou perímetro da cabeça (kind 'head') sobre as curvas da OMS, de a a b meses. rows: as medidas daquele tipo.
 // cls: o começo das classes (o relatório usa as suas cores). O eixo de baixo é a idade.
 export function growthChart({ rows, kind, sex, birth, a, b, W = 340, H = 214, id = 'g', cls = 'g' }) {
-  const len = kind === 'length', t = WHO[kind][sex], unit = len ? 'cm' : 'kg';
+  const len = kind !== 'weight', t = WHO[kind][sex], unit = len ? 'cm' : 'kg';
   const val = r => len ? +r.cm : r.grams / 1000, text = v => v.toLocaleString('pt-BR', { maximumFractionDigits: len ? 1 : 2 }) + ' ' + unit;
   const L = 30, R = 30, T = 18, B = 24, PW = W - L - R, PH = H - T - B, N = 60;
   const pts = rows.map(r => [monthsOld(birth, r.measured_on), val(r), r]).filter(([m]) => m >= 0 && m <= MAX_MONTHS);
@@ -156,7 +156,7 @@ export function growthChart({ rows, kind, sex, birth, a, b, W = 340, H = 214, id
   const x = m => +(L + (m - a) / (b - a) * PW).toFixed(1), y = v => +(T + (hi - v) / (hi - lo) * PH).toFixed(1);
   const line = z => ms.map(m => x(m) + ',' + y(zval(lmsAt(t, m), z))).join(' ');
   const c = n => cls + '-' + n;
-  let s = `<svg class="${c('chart')}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${len ? 'Comprimento' : 'Peso'} para idade sobre as curvas da OMS para ${sex === 'F' ? 'meninas' : 'meninos'}, de ${Math.round(a)} a ${Math.round(b)} meses`)}">`;
+  let s = `<svg class="${c('chart')}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${kind === 'head' ? 'Perímetro da cabeça' : len ? 'Comprimento' : 'Peso'} para idade sobre as curvas da OMS para ${sex === 'F' ? 'meninas' : 'meninos'}, de ${Math.round(a)} a ${Math.round(b)} meses`)}">`;
   s += `<defs><clipPath id="${id}-clip"><rect x="${L}" y="${T}" width="${PW}" height="${PH}"/></clipPath></defs><text class="${c('ax')}" x="0" y="${T - 7}">${unit}</text>`;
   for (let v = lo; v <= hi + 1e-9; v += step) s += `<line class="${c('gl')}" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="${c('ax')}" x="${L - 5}" y="${y(v) + 3.5}" text-anchor="end">${v.toLocaleString('pt-BR')}</text>`;
   s += `<g clip-path="url(#${id}-clip)"><polygon class="${c('band')}" points="${line(PCT[3][0])} ${ms.slice().reverse().map(m => x(m) + ',' + y(zval(lmsAt(t, m), PCT[1][0]))).join(' ')}"/>`;
