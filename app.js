@@ -29,10 +29,6 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY, PHONE ? { global: { fetch: p
 const $ = id => document.getElementById(id);
 const SCREENS = ['scrLoading','scrWelcome','scrLogin','scrName','scrPaste','scrTerms','scrBabyOk','scrInvite','scrOnb','scrMain'];
 const KEEP_DAYS = 60;
-// Gráficos de Mamadas desligados no botão i: guardados neste aparelho (item 59, Patrick, 06/12), sem banco.
-const HIDE_KEY = 'cad-trend-hide';
-function hideGet() { try { return JSON.parse(localStorage.getItem(HIDE_KEY)) || {}; } catch { return {}; } }
-function hideSet(h) { try { localStorage.setItem(HIDE_KEY, JSON.stringify(h)); } catch {} }
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
 // todos veem a tela de aceite de novo na próxima abertura.
 const TERMS_VERSION = '1.4', TERMS_SINCE = '02/12/2026';
@@ -54,7 +50,7 @@ const st = {
   questionsOk: true,           // falso se não deu para carregar (por exemplo, antes do 010)
   settings: { hidden: [] },    // botões que a família desligou (vale para todos da família)
   tab: 'home',                 // aba aberta na barra de baixo: 'trends' (Tendências), 'home' (Diário), 'family' ou 'profile'
-  trend: { tab: 'sono', mode: 'd', off: 0, sel: null, info: null, hide: hideGet() }, // Tendências: guia, dia a dia ou semana a semana, janelas para trás, barra tocada e botão i aberto
+  trend: { tab: 'sono', mode: 'd', off: 0, sel: null, info: null }, // Tendências: guia, dia a dia ou semana a semana, janelas para trás, barra tocada e botão i aberto
   view: 'day',                 // 'day' (linha do tempo), 'week' (painel da semana) ou 'month' (resumo do mês)
   viewDay: startOfDay(Date.now()),
   weekEnd: startOfDay(Date.now()),   // último dos 7 dias do painel
@@ -5201,7 +5197,6 @@ function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySel
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
-  if ((x = g('[data-tsw]'))) { const k = x.dataset.tsw; (t.hide ||= {})[k] = !t.hide[k]; hideSet(t.hide); return redrawTrends(`[data-tsw="${k}"]`); }
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-act]'))) {   // guia Peso: Peso ou Comprimento, anotar e editar
     const a = x.dataset.act, v = x.dataset.val;
