@@ -27,31 +27,31 @@ export const frasesOf = (p, b) => { const e = b.sex === 'F' ? 'Ela' : b.sex === 
 export const daysOld = (birth, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(birth + 'T00:00')) / 864e5));
 export const phaseOf = days => PHASES.find(p => days >= p.de && days < p.ate) || PHASES[0];
 
-// Cabeçalho: a inicial, o nome e a idade ("3 meses e 12 dias"), com o botão i.
+// Cabeçalho: a inicial, o nome e a idade ("3 meses e 12 dias").
 export function headerHtml(b) {
   const idade = ageText(b.birth_date);
   return `<div class="mbh"><div class="mbav" aria-hidden="true"><span>${esc(b.name.charAt(0).toUpperCase())}</span></div>
-    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}</div>
-    <button class="hwi mbi" data-act="mbInfo" aria-label="Informações">i</button></div>`;
+    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}</div></div>`;
 }
 
-// "Esta fase": as frases da faixa de hoje e até 3 sugestões, cada uma com "Guardar".
+// "[nome] hoje" com a faixa de idade ao lado: as frases da fase e até 3 sugestões, cada uma com "Registrar".
 export function phaseCardHtml(p, sugs, b) {
-  return `<section class="card mbph"><div class="mbphh"><h3>Esta fase</h3><span class="mbtag">${esc(p.label)}</span></div>
+  return `<section class="card mbph"><div class="mbphh"><h3>${esc(b.name)} hoje</h3><span class="mbtag">${esc(p.label)}</span></div>
     <p class="mbfr">${frasesOf(p, b).map(esc).join(' ')}</p>
-    ${sugs.length ? `<div class="mbsg">${sugs.map(t => `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Guardar</span></button></div>`).join('')}</div>` : ''}
+    ${sugs.length ? `<div class="mbsg">${sugs.map(t => `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Registrar</span></button></div>`).join('')}</div>` : ''}
     <button class="lnk mball" data-act="mbPhases">Ver todas as fases</button></section>`;
 }
 
 // Crescimento: as medidas numa tabela como a da Caderneta de Saúde da Criança (datas em cima, uma linha para cada
-// medida, da mais antiga para a mais nova, a rolagem começa na mais nova) e "Anotar medida". Tocar na tabela abre as curvas.
-export function growthCardHtml(ms) {
+// medida, da mais antiga para a mais nova, a rolagem começa na mais nova) e "Anotar medida". O gráfico (guias Peso, Comprimento e
+// Cabeça, com a faixa da OMS) já vem aberto em cima; tocar na tabela abre a lista para editar as medidas.
+export function growthCardHtml(ms, chart = '') {
   const num = (v, d) => v == null ? '–' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d });
   const dd = ymd => ymd.slice(8, 10) + '/' + ymd.slice(5, 7), yy = ymd => ymd.slice(2, 4);
   const rows = [['Peso (kg)', m => num(m.grams == null ? null : m.grams / 1000, 3)], ['Comprimento (cm)', m => num(m.cm, 1)], ['Cabeça (cm)', m => num(m.head_cm, 1)]];
   const table = `<div class="mbt" data-act="mbCurves" role="button" tabindex="0" aria-label="Ver as curvas"><table><thead><tr><th scope="col"></th>${ms.map(m => `<th scope="col">${dd(m.measured_on)}<small>${yy(m.measured_on)}</small></th>`).join('')}</tr></thead>
     <tbody>${rows.map(([n, f]) => `<tr><th scope="row">${n}</th>${ms.map(m => `<td>${f(m)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  return `<section class="card mbg"><h3>Crescimento</h3>${ms.length ? table : '<p class="mbnone">Nenhuma medida ainda.</p>'}
+  return `<section class="card mbg"><h3>Crescimento</h3>${chart}${ms.length ? table : '<p class="mbnone">Nenhuma medida ainda.</p>'}
     <button class="ghost" data-act="newWeight">Anotar medida</button></section>`;
 }
 
@@ -85,9 +85,10 @@ export function phasesSheetHtml(cur, saved, b) {
   return PHASES.map(p => `<section class="mbfs${p.id === cur.id ? ' now' : ''}"><div class="mbphh"><h4>${esc(p.label)}</h4>${p.id === cur.id ? '<span class="mbtag">Esta fase</span>' : ''}</div>
     <p>${frasesOf(p, b).map(esc).join(' ')}</p>
     <div class="mbsg">${p.sug.map(t => saved.has(t)
-      ? `<div class="mbs"><span>${esc(t)}</span><span class="mbdone" aria-label="guardado">✓</span></div>`
-      : `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Guardar</span></button></div>`).join('')}</div></section>`).join('');
+      ? `<div class="mbs"><span>${esc(t)}</span><span class="mbdone" aria-label="registrado">✓</span></div>`
+      : `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Registrar</span></button></div>`).join('')}</div></section>`).join('');
 }
 
-// O i (texto 26, aprovado em 09/12): o que a aba guarda, e a fonte das sugestões.
-export const infoText = b => `Momentos e medidas de ${b.name}, numa linha do tempo. Sugestões do CDC e da Caderneta da Criança.`;
+// Marcos do desenvolvimento: a faixa da OMS de cada marco motor (percentil 1 ao 99) e a linha de hoje; o marco que a
+// família registrou aparece marcado, no dia registrado. Sem avaliar: só a faixa e o ponto.
+export const marcosCardHtml = chart => `<section class="card mbmk"><h3>Marcos do desenvolvimento</h3>${chart}</section>`;

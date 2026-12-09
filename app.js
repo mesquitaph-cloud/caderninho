@@ -10,7 +10,7 @@ import { periodStats, reportText, monthHtml, shareHtml, division, divisionHtml }
 import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
-import { PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, infoText } from './meubebe.js';
+import { PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, marcosCardHtml } from './meubebe.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
@@ -4999,20 +4999,21 @@ async function paneAction(a, v, btn) {
 }
 
 /* ---------- Meu bebê (item 89; prévia, nome provisório) ---------- */
-// Um álbum que a família preenche: nome e idade; Crescimento; "Esta fase"; o botão de guardar um momento; e a linha
+// Um álbum que a família preenche: nome e idade; Crescimento; "Esta fase"; o botão de registrar um momento; e a linha
 // do tempo. Os momentos ficam em `milestones` (kind e key, SQL 038). A foto vem na etapa seguinte (item 89, PR das fotos).
 const mbMoments = () => st.milestones.slice().sort((a, b) => a.happened_on < b.happened_on ? 1 : a.happened_on > b.happened_on ? -1 : a.created_at < b.created_at ? 1 : -1);
 function drawMbPane() {
   const b = st.baby, el = $('paneMb');
-  if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para guardar os momentos.</div>'; return; }
+  if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para registrar os momentos.</div>'; return; }
   const today = localDate(Date.now());
   if (!b.birth_date) { el.innerHTML = headerHtml(b) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
   const ph = phaseOf(daysOld(b.birth_date)), saved = new Set(st.milestones.map(m => m.title));
-  el.innerHTML = headerHtml(b) + growthCardHtml(st.measures) + phaseCardHtml(ph, ph.sug.filter(t => !saved.has(t)).slice(0, 3), b)
-    + '<button class="save sgo" data-act="mbNew"><span class="sgi">Guardar um momento</span></button>'
+  el.innerHTML = headerHtml(b) + growthCardHtml(st.measures, growthHtml(true)) + phaseCardHtml(ph, ph.sug.filter(t => !saved.has(t)).slice(0, 3), b)
+    + marcosCardHtml(motorChart(b.birth_date, st.milestones))
+    + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
     + timelineHtml(b, mbMoments(), st.measures, today);
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
-  layoutTimeline();
+  layoutTimeline(); bindZoom();
 }
 // A linha do tempo: cada cartão fica na altura da sua data (3,2 px por dia, de cima para baixo), alternando
 // esquerda e direita, e desce só o que precisa para não encostar no cartão de cima do mesmo lado. Cada marcador de
@@ -5049,7 +5050,7 @@ function layoutTimeline() {
 window.addEventListener('resize', () => { if (st.tab === 'mb') layoutTimeline(); });
 document.fonts?.ready.then(() => { if (st.tab === 'mb') layoutTimeline(); });
 
-// "Guardar" no cartão da fase: guarda hoje, com o título da sugestão.
+// "Registrar" no cartão da fase: registra hoje, com o título da sugestão.
 async function mbQuick(btn, title) {
   const b = st.baby, conf = confirmSave(btn, CHECK); btn.disabled = true;
   const { data, error } = await sb.from('milestones').insert({ family_id: st.family.id, baby_id: b.id, happened_on: localDate(Date.now()), title, note: null, kind: 'primeira_vez', key: title }).select().single();
@@ -5129,12 +5130,10 @@ $('paneMb').addEventListener('click', e => {
   if (a === 'mbNew') return mbForm();
   if (a === 'mbEdit') return mbForm(st.milestones.find(m => m.id === v));
   if (a === 'mbQuick') return mbQuick(b, v);
+  if (a === 'gKind') { G.kind = v; G.win = null; return drawMbPane(); }
+  if (a === 'gWin') { G.win = [0, +v]; return drawMbPane(); }
   if (a === 'mbPhases') return mbPhasesSheet();
   if (a === 'mbCurves') return mbCurvesSheet();
-  if (a === 'mbInfo') {
-    S = { mode: 'mbinfo' };
-    return openPanel(`<div class="grab"></div><h3>Meu bebê</h3><div class="winfo"><p>${esc(infoText(st.baby))}</p></div><button class="save" data-act="close">Entendi</button>`);
-  }
   if (a === 'newWeight') return logForm('weight', null, 'mb');
 });
 
