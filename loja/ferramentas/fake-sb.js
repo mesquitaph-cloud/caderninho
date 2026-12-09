@@ -51,7 +51,7 @@ const T = {
               { id: 'q2', family_id: F, baby_id: B, body: 'O sono da tarde está curto, é normal?', asked_on: null, answer: null, created_at: '2026-10-03T00:00:00Z' }],
   family_settings: [{ family_id: F, hidden_kinds: [] }],
   // Aceites já dados, para abrir direto na tela inicial (a versão é a TERMS_VERSION do app.js).
-  consents: [{ kind: 'terms', version: '1.5', family_id: null, created_at: '2026-10-13T12:00:00Z' }, { kind: 'baby', version: '1.5', family_id: F, created_at: '2026-10-13T12:00:00Z' }],
+  consents: [{ kind: 'terms', version: '1.6', family_id: null, created_at: '2026-10-13T12:00:00Z' }, { kind: 'baby', version: '1.6', family_id: F, created_at: '2026-10-13T12:00:00Z' }],
   invites: [], feedback: [],
 };
 

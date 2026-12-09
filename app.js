@@ -32,7 +32,7 @@ const SCREENS = ['scrLoading','scrWelcome','scrLogin','scrName','scrPaste','scrT
 const KEEP_DAYS = 60;
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
 // todos veem a tela de aceite de novo na próxima abertura.
-const TERMS_VERSION = '1.5', TERMS_SINCE = '09/12/2026';
+const TERMS_VERSION = '1.6', TERMS_SINCE = '09/12/2026';
 const PRIVACY_EMAIL = 'drpatrickharrisdemesquita@gmail.com';
 
 const st = {
@@ -4570,7 +4570,7 @@ function famTeam(b) {
   });
   let h = famTree(people, st.babies, b?.id);
   if (FP.kin) h += kinEditor() + '<button class="save" data-act="kinOpen">Pronto</button>';
-  if (creator) h += FP.invite
+  h += FP.invite
     ? `<div class="invite">${esc(FP.invite)}</div><div class="row2"><button class="ghost" data-act="copyInv">Copiar link</button>${navigator.share ? '<button class="ghost" data-act="shareInv">Compartilhar</button>' : ''}</div><div class="lbl">O link serve para uma pessoa e vale 7 dias.</div>`
     : '<button class="ghost" data-act="invite">Convidar alguém</button>';
   h += `<div class="fc frow fbabies"><span>Bebês: ${st.babies.map(x => `<button data-act="openBaby" data-val="${esc(x.id)}"${st.babies.length > 1 && x.id === st.baby?.id ? ' class="on"' : ''}>${esc(x.name)}</button>`).join(', ')}</span><button class="fadd" data-act="addBaby">+ Adicionar bebê</button></div>`;

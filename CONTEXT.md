@@ -11,7 +11,7 @@ O grupo de pessoas que cuida de um ou mais bebês e compartilha os mesmos regist
 _Evite_: perfil, conta, grupo, casa
 
 **Criador**:
-O membro que criou a família. É o único que convida, remove membros e apaga a família; se o
+O membro que criou a família. É o único que remove membros e apaga a família (qualquer membro convida); se o
 criador sai, a família deixa de existir.
 _Evite_: dono, administrador, admin
 
