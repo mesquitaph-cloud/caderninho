@@ -268,8 +268,14 @@ function feedItems(win, rows) {
     return o;
   });
 }
-// O i das mamadas tem só o interruptor de ligar e desligar o gráfico, sem texto (Patrick, 06/12).
-const swBox = (k, on) => `<div class="trib trsw"><button class="swb" role="switch" aria-checked="${on}" data-tsw="${k}" aria-label="Mostrar este gráfico"><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
+// O i de 3 cartões das mamadas (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
+// interruptor. Os outros cartões de mamadas não têm i.
+const MAM_I = {
+  'm-ml': 'ml de mamadeira anotados por dia.',
+  'm-mle': 'Média de ml por mamadeira anotada.',
+  'm-int': 'Do começo de uma mamada ao começo da próxima.',
+};
+const miBox = (k, title) => `<div class="trib"><div><b>${title}</b><p>${MAM_I[k]}</p></div></div>`;
 const unit = (n, one, many) => (n === 1 ? one : many);
 
 function mamCards({ t, win, evs, now, rule, milk }) {
@@ -279,12 +285,12 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   const br = has('nBr'), bo = has('nBo'), both = br && bo, split = has('mlMat') && has('mlFor');
   const its = feedItems(win, rows);
   if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
-  const cur = its[t.sel], sel = t.sel, hid = (t.hide ||= {});
+  const cur = its[t.sel], sel = t.sel;
   const lab = week ? rangeTitle(cur.d, cur.e) : dLong(cur.d), per = lab + (week ? ' · média por dia' : '');
   const num = v => week ? dec(v) : String(Math.round(v));
   const none = () => false;
   const chart = (series, key, max, step, fmt, name, h = 96, list = its) => bars({ its: list, series, max, step, fmt, sel, week, h, name, few: none });
-  const card = (k, title, body) => `<section class="card trk"><h3>${title}${infoBtn(k, t.info === k)}</h3>${t.info === k ? swBox(k, !hid[k]) : ''}${hid[k] ? '' : body}</section>`;
+  const card = (k, title, body) => { const i = k in MAM_I; return `<section class="card trk"><h3>${title}${i ? infoBtn(k, t.info === k) : ''}</h3>${i && t.info === k ? miBox(k, title) : ''}${body}</section>`; };
   const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
   const top = k => Math.max(...its.map(k));
   let h = '';
