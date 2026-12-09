@@ -20,6 +20,14 @@
 - [Pico de crescimento do bebê: por que ele mama toda hora](https://soneca.app.br/guias/pico-de-crescimento): o que se sabe e o que a ciência ainda não tem certeza sobre mamadas seguidas e sono.
 - [Calculadora de mamadeira: quantos ml o bebê toma por dia e por mamada](https://soneca.app.br/ferramentas/ml-por-mamadeira): informe a idade, o peso e as mamadeiras por dia e veja os ml por dia e por mamada.
 - [Quantas fraldas o bebê usa por dia](https://soneca.app.br/guias/fraldas-por-dia): trocas por idade, fraldas molhadas, cocô no peito e na fórmula e quando falar com o pediatra.
+- [Marcos do desenvolvimento do bebê mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento): marcos dos 2 aos 18 meses: sorriso, pescoço firme, rolar, sentar, ficar em pé e andar.
+- [Quando o bebê firma o pescoço](https://soneca.app.br/guias/quando-o-bebe-firma-o-pescoco): com quantos meses o bebê firma o pescoço e como o tempo de bruços ajuda.
+- [Quando o bebê sorri](https://soneca.app.br/guias/quando-o-bebe-sorri): quando vem o primeiro sorriso de verdade e quando o bebê começa a rir alto.
+- [Quando o bebê rola](https://soneca.app.br/guias/quando-o-bebe-rola): com quantos meses o bebê rola e o que fazer quando ele vira de bruços dormindo.
+- [Quando o bebê senta sozinho](https://soneca.app.br/guias/quando-o-bebe-senta): metade senta sem apoio por volta dos 6 meses, e quase todos entre 4 e 9 meses.
+- [Quando o bebê engatinha](https://soneca.app.br/guias/quando-o-bebe-engatinha): quase todos engatinham entre 5 e 13 meses, e alguns nunca engatinham.
+- [Quando o bebê começa a andar](https://soneca.app.br/guias/quando-o-bebe-comeca-a-andar): metade dá os primeiros passos sozinho por volta de 1 ano, e a faixa vai de 8 a 18 meses.
+- [Quando o bebê começa a falar](https://soneca.app.br/guias/quando-o-bebe-comeca-a-falar): dos primeiros sons às primeiras palavras, mês a mês, até os 2 anos.
 
 ## O app
 
@@ -33,3 +41,4 @@
 
 - [Política de Privacidade](https://soneca.app.br/privacidade)
 - [Termos de Uso](https://soneca.app.br/termos)
+- [Apagar conta](https://soneca.app.br/apagar-conta): como apagar a conta do Soneca pelo app ou por e-mail, em até 15 dias, e o que é apagado.
