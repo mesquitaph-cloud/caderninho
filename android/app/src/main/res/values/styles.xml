@@ -13,6 +13,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Item 140: tela de ponta a ponta. Barras transparentes e o fundo (que aparece atrás delas) na cor do
+             app, creme de dia e cinza-azulado de noite. O recuo do conteúdo vem do plugin SystemBars do Capacitor. -->
+        <item name="android:windowBackground">@color/soneca_abertura_fundo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
 
