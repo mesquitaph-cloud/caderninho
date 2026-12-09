@@ -5,11 +5,30 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 
 | Versão | Em vigor | Revisão do advogado | Aceite de novo? |
 |---|---|---|---|
-| 1.4 | desde 02/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.5 | desde 09/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.4 | 02/12/2026 a 08/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.3 | 13/10/2026 a 01/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.2 | 10/10/2026 a 12/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.1 | só em 10/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.0 | 06/10/2026 a 09/10/2026 | 07/10/2026, sem mudanças | Primeira versão |
+
+## 1.5 (09/12/2026): fotos da aba Meu bebê
+
+Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.4 ficou em `termos/1.4.html` e
+`privacidade/1.4.html`.
+
+- **Política, seção 3 (dados):** linha nova para fotos do bebê e dos momentos, com consentimento específico de
+  um dos pais ou responsável (art. 14, § 1º); "perímetro cefálico" entra na linha de saúde.
+- **Política, seções 4, 5 e 8:** fotos são sempre opcionais; ficam num espaço privado, sem o local onde foram
+  tiradas, e só os membros da família as veem; não são usadas para análise, anúncio nem inteligência artificial,
+  nem compartilhadas.
+- **Política, seção 10:** apagar um momento ou uma foto, e apagar a conta (apaga as fotos das famílias que só a
+  pessoa tem). Fotos somem na hora e não ficam em cópia de segurança: o Supabase diz que arquivo apagado pela API
+  é removido para sempre e que as cópias do banco não incluem os arquivos do Storage (docs "Delete Objects" e
+  "Database Backups"). A frase "Não guardamos cópias de segurança" segue verdadeira no plano Free; no Pro o banco
+  passa a ter cópias de 7 dias (as fotos continuam fora delas), e a seção 10 muda nessa hora.
+- **Termos, seção 5:** "enviar foto de criança pela qual você não é responsável" entra nas proibições.
+- **Aceite:** tela "mudaram" no app, por dado novo de menor. Frases aprovadas pelo Patrick em 09/12.
 
 ## 1.4 (02/12/2026): tela de bloqueio, dias de abertura e Resend
 
