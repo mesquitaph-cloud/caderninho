@@ -5166,8 +5166,8 @@ function drawMbForm() {
     ${!S.edit && sugs.length ? `<div><div class="lbl">Desta fase</div><div class="sugs mbchips">${sugs.map(t => `<button class="small${S.title === t ? ' on' : ''}" data-act="mbSug" data-val="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}
     <div><label class="lbl" for="mbTitle">Escrever o meu</label><div class="g2"><input class="field rf span2" id="mbTitle" maxlength="60" placeholder="Ex.: primeira viagem" value="${esc(S.title)}" autocomplete="off"></div></div>
     <div><label class="lbl" for="mbDate">Data</label><div class="g2"><input class="field rf span2" id="mbDate" type="date" value="${esc(S.date)}" max="${today}" min="${esc(b.birth_date)}"></div></div>
-    <div><div class="lbl">Fotos</div><div class="mbfotos">${mbThumbs()}${mbCount() < PHOTO_MAX ? `<button class="mbadd" data-act="mbAddF">${MB_ICON.cam}<span>Adicionar foto</span></button>` : ''}</div></div>
-    <div><label class="lbl" for="mbNote">Nota (opcional)</label><div class="g2"><input class="field rf span2" id="mbNote" maxlength="300" value="${esc(S.note)}" autocomplete="off"></div></div></div>
+    <div><div class="mbfotos">${mbThumbs()}${mbCount() < PHOTO_MAX ? `<button class="mbadd" data-act="mbAddF">${MB_ICON.cam}<span>Adicionar foto</span></button>` : ''}</div></div>
+    <div><label class="lbl" for="mbNote">Nota</label><div class="g2"><input class="field rf span2" id="mbNote" maxlength="300" value="${esc(S.note)}" autocomplete="off"></div></div></div>
     <div class="sfoot">${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}<button class="save sgo" data-act="mbSave"><span class="sgi">Salvar</span></button></div>`);
 }
 async function mbSave(btn) {

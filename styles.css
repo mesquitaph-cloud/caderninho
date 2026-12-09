@@ -1806,3 +1806,4 @@ svg .m-lull{fill:var(--ninar)}
 .mbbar{display:block;width:100%;height:14px}
 .mbbar .today{vector-effect:non-scaling-stroke}
 .mbeixo{display:flex;justify-content:space-between;padding:0 16px 0 104px;color:var(--muted);font-size:12px}
+.mbfotos{justify-content:center}
