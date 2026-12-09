@@ -63,4 +63,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- A mamada em andamento na tela de bloqueio (Android 13 em diante pede a permissão) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Tirar a foto de um momento do bebê pela câmera (a galeria não pede permissão) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

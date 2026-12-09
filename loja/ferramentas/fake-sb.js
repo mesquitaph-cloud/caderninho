@@ -51,7 +51,7 @@ const T = {
               { id: 'q2', family_id: F, baby_id: B, body: 'O sono da tarde está curto, é normal?', asked_on: null, answer: null, created_at: '2026-10-03T00:00:00Z' }],
   family_settings: [{ family_id: F, hidden_kinds: [] }],
   // Aceites já dados, para abrir direto na tela inicial (a versão é a TERMS_VERSION do app.js).
-  consents: [{ kind: 'terms', version: '1.5', family_id: null, created_at: '2026-10-13T12:00:00Z' }, { kind: 'baby', version: '1.5', family_id: F, created_at: '2026-10-13T12:00:00Z' }],
+  consents: [{ kind: 'terms', version: '1.6', family_id: null, created_at: '2026-10-13T12:00:00Z' }, { kind: 'baby', version: '1.6', family_id: F, created_at: '2026-10-13T12:00:00Z' }],
   invites: [], feedback: [],
 };
 
@@ -91,6 +91,13 @@ export function createClient() {
     auth: { getSession: async () => ({ data: { session: { user: { id: U.me, email: 'carol@exemplo.com', user_metadata: {} } } } }), signOut: async () => ({}) },
     from: t => new Q(t),
     rpc: async () => ({ data: null, error: null }),
+    // Armazenamento de mentira: guarda o tamanho e devolve um desenho como "link temporário".
+    storage: { from: () => ({
+      upload: async (path, blob) => { (window.__stor ||= {})[path] = blob.size; return { data: { path }, error: null }; },
+      remove: async paths => { paths.forEach(p => delete (window.__stor ||= {})[p]); return { data: paths, error: null }; },
+      list: async dir => { const seen = new Map(); for (const p of Object.keys(window.__stor || {})) if (p.startsWith(dir + '/')) { const n = p.slice(dir.length + 1).split('/'); seen.set(n[0], n.length > 1 ? null : 1); } return { data: [...seen].map(([name, id]) => ({ name, id })), error: null }; },
+      createSignedUrls: async paths => ({ data: paths.map((path, i) => ({ path, signedUrl: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="hsl(' + (i * 70 % 360) + ',35%,45%)"/></svg>') })), error: null }),
+    }) },
     channel: () => ch, removeChannel() {},
   };
 }

@@ -1,7 +1,7 @@
 // Capturas reais da aba Meu bebê (prévia v02, item 89): servidor de teste, Supabase falso, 390×844 e 360×800, tema escuro.
-// PNGs em SAIDA (padrão: ./saida-v02). Precisa do Playwright (PLAYWRIGHT_DIR ou o cache do npx) e do Chrome.
+// PNGs em SAIDA (padrão: ./saida-v03). Precisa do Playwright (PLAYWRIGHT_DIR ou o cache do npx) e do Chrome.
 import { spawn } from 'node:child_process'; import { createRequire } from 'node:module'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = process.env.SAIDA || path.join(REPO, 'saida-v02');
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), OUT = process.env.SAIDA || path.join(REPO, 'saida-v03');
 function acha() {
   if (process.env.PLAYWRIGHT_DIR) return process.env.PLAYWRIGHT_DIR;
   for (const raiz of [path.join(os.homedir(), 'AppData/Local/npm-cache/_npx'), path.join(os.homedir(), '.npm/_npx')]) {
@@ -34,7 +34,7 @@ async function pedacos(page, prefixo) {
   return sc;
 }
 for (const [w, h] of [[390, 844], [360, 800]]) {
-  for (const cen of ['meu-bebe-v02', 'meu-bebe-v02-7m']) {
+  for (const cen of ['meu-bebe-v02', 'meu-bebe-v03-3m', 'meu-bebe-v02-7m']) {
     const { ctx, page } = await abre(cen, w, h);
     const ok = await page.evaluate(() => !!document.querySelector('#paneMb') && !document.querySelector('#paneMb').hidden);
     console.log(cen, w, 'aba aberta:', ok);
@@ -47,7 +47,7 @@ for (const [w, h] of [[390, 844], [360, 800]]) {
         await page.evaluate(() => window.scrollTo(0, 0)); await page.click(`[data-act="gKind"][data-val="${k}"]`); await shot(page, `v02-390-guia-${nome}`);
       }
       await page.evaluate(() => document.querySelector('.mbph')?.scrollIntoView({ block: 'center' }));
-      await page.click('.mbph [data-act="mbQuick"]'); await page.waitForTimeout(250); await shot(page, 'v02-390-registrando');
+      await page.click('.mbrow [data-act="mbQuick"]'); await page.waitForTimeout(250); await shot(page, 'v02-390-registrando');
     }
     await ctx.close();
   }
