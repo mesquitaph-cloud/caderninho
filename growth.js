@@ -103,7 +103,7 @@ const kgNum = g => (g / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2
 // Sem as curvas (falta o nascimento ou menina/menino): um ponto por medida, ligados por uma linha, no
 // tempo. O último leva o valor. A lista embaixo do gráfico traz todos os números.
 export function weightChart(rows, kind = 'weight') {
-  const len = kind === 'length', val = r => len ? Math.round(r.cm * 10) : r.grams, txt = r => len ? cmText(r.cm) : kg(r.grams);
+  const hd = kind === 'head', len = kind === 'length' || hd, val = r => len ? Math.round(r.cm * 10) : r.grams, txt = r => len ? cmText(r.cm) : kg(r.grams);
   const ws = rows.map(r => ({ ...r, grams: val(r) })), axis = g => len ? (g / 10).toLocaleString('pt-BR') : kgNum(g);
   const W = 340, H = 176, L = 34, R = 18, T = 22, B = 24, PW = W - L - R, PH = H - T - B;
   const pts = ws.map(w => ({ t: new Date(w.measured_on + 'T12:00').getTime(), w }));
@@ -114,7 +114,7 @@ export function weightChart(rows, kind = 'weight') {
   const x = t => +(L + (t - t0) / (t1 - t0) * PW).toFixed(1), y = g => +(T + (hi - g) / (hi - lo) * PH).toFixed(1);
   const first = ws[0], last = ws.at(-1);
   const fr = rows[0], lr = rows.at(-1);
-  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${len ? 'Comprimento' : 'Peso'} de ${fullDate(first.measured_on)} a ${fullDate(last.measured_on)}: de ${txt(fr)} a ${txt(lr)}`)}">`;
+  let s = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${hd ? 'Cabeça' : len ? 'Comprimento' : 'Peso'} de ${fullDate(first.measured_on)} a ${fullDate(last.measured_on)}: de ${txt(fr)} a ${txt(lr)}`)}">`;
   s += `<text class="ax" x="0" y="${T - 10}">${len ? 'cm' : 'kg'}</text>`;
   for (let g = lo; g <= hi; g += step) s += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y(g)}" y2="${y(g)}"/><text class="ax" x="${L - 6}" y="${y(g) + 3.5}" text-anchor="end">${axis(g)}</text>`;
   s += `<text class="ax" x="${L}" y="${H - 6}">${esc(shortDate(first.measured_on))}</text>`;
