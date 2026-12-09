@@ -558,8 +558,11 @@ textarea.field{resize:vertical;min-height:110px;line-height:1.4}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;border-radius:14px;font-size:12px;font-weight:500;color:var(--muted);min-width:0}
 .tabbar .ic{width:min(52px,100%);height:30px;border-radius:999px;display:grid;place-items:center}
 .tabbar .ic svg{width:22px;height:22px}
+/* O Diário, no meio, com um destaque levíssimo mesmo fora dele. */
+.tabbar [data-tab="home"]{color:var(--ink)}
+.tabbar [data-tab="home"] .ic{background:var(--surface2)}
 .tabbar [aria-current="page"]{color:var(--ink)}
-.tabbar [aria-current="page"] .ic{background:var(--feed);color:var(--feed-ink)}
+.tabbar [aria-current="page"] .ic,.tabbar [data-tab="home"][aria-current="page"] .ic{background:var(--feed);color:var(--feed-ink)}
 @media (prefers-reduced-motion:no-preference){.tabbar .ic{transition:background .15s}}
 /* O aviso de salvo fica acima da barra */
 /* Título das abas */
