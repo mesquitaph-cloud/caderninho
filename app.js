@@ -32,7 +32,7 @@ const SCREENS = ['scrLoading','scrWelcome','scrLogin','scrName','scrPaste','scrT
 const KEEP_DAYS = 60;
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
 // todos veem a tela de aceite de novo na próxima abertura.
-const TERMS_VERSION = '1.4', TERMS_SINCE = '02/12/2026';
+const TERMS_VERSION = '1.5', TERMS_SINCE = '09/12/2026';
 const PRIVACY_EMAIL = 'drpatrickharrisdemesquita@gmail.com';
 
 const st = {
