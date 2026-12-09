@@ -34,8 +34,11 @@
 - [Página inicial](https://soneca.app.br/): o que o Soneca faz.
 - [App Store (iPhone)](https://apps.apple.com/br/app/id6821448149)
 - [Google Play (Android)](https://play.google.com/store/apps/details?id=br.app.soneca)
-
 - [Quem faz o Soneca](https://soneca.app.br/quem-faz): quem é o médico por trás do app e como o conteúdo é feito.
+
+## Conteúdo completo
+
+- [Texto completo dos guias](https://soneca.app.br/llms-full.txt): o texto integral dos guias acima, em um só arquivo.
 
 ## Legal
 

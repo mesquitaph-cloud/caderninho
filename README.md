@@ -1170,6 +1170,7 @@ largar o endereço antigo. Na App Store, a política é `https://soneca.app.br/p
 **Busca do Google (09/11):** `soneca.app.br` verificado no Search Console (por domínio, registro TXT no
 Registro.br). O site tem `robots.txt` e `sitemap.xml`; **cada guia novo entra no `sitemap.xml` no mesmo
 PR que o publica**, com a data em `<lastmod>`. A página inicial declara `canonical`.
+**Arquivos para IA:** `llms.txt` (índice) e `llms-full.txt` (texto completo dos guias). **A cada guia novo**, ponha o guia no `llms.txt` e rode `node scripts/llms-full.mjs` para refazer o `llms-full.txt` (mesmo PR).
 
 ## App do Android (15/10; teste fechado na Play Store desde 17/10)
 
