@@ -4,7 +4,7 @@
 //   De novo: 30 dias do calendário depois. Duas vezes no total, com Enviar ou "Agora não".
 //   O que fica guardado (neste celular, uma chave por pessoa: cad-opiniao105-<usuário>): quantas vezes e quando.
 // Textos aprovados pelo Patrick em 09/12, palavra por palavra: não mudar sem nova aprovação.
-import { startOfDay, addDays } from './util.js';
+import { startOfDay, addDays, CAPI } from './util.js';
 
 export const OPINIAO_DIAS = 7;      // dias diferentes com registro
 export const OPINIAO_VOLTA = 30;    // dias do calendário até a segunda vez
@@ -16,6 +16,7 @@ export const OPINIAO_TEXTO = {
   falta: 'Queria entender como deixar o Soneca ainda melhor para você. Se tiver um tempinho, agradeceria muito se puder me falar do que sente falta aqui.',
   enviar: 'Enviar',
   depois: 'Agora não',
+  obrigado: 'Obrigado',   // no botão, depois de enviar (Patrick, 09/12)
 };
 export const OPINIAO_JANELA = [['quase_sempre', 'Quase sempre'], ['as_vezes', 'Às vezes'], ['raramente', 'Raramente']];
 export const opiniaoKey = userId => 'cad-opiniao105-' + userId;
@@ -35,7 +36,8 @@ export const opiniaoVista = (guardado, agora) => ({ n: guardado.n + 1, em: agora
 // comJanela: quem já viu a janela de sono. Sem ela, só a pergunta do que sente falta.
 export function opiniaoHtml(comJanela) {
   const T = OPINIAO_TEXTO;
-  return `<div class="cbox op105" role="dialog" aria-modal="true" aria-labelledby="opT" tabindex="-1"><p id="opT">${comJanela ? T.abre2 : T.abre1}</p>`
+  return `<div class="cbox op105" role="dialog" aria-modal="true" aria-labelledby="opT" tabindex="-1">`
+    + `<div class="optop">${CAPI}<p id="opT">${comJanela ? T.abre2 : T.abre1}</p></div>`
     + (comJanela ? `<div class="opq"><p id="opJ">${T.janela}</p><div class="oppick" role="group" aria-labelledby="opJ">`
       + OPINIAO_JANELA.map(([v, n]) => `<button class="opt" data-op="${v}" aria-pressed="false">${n}</button>`).join('') + '</div></div>' : '')
     + `<div class="opq"><label for="opText">${T.falta}</label><textarea class="field" id="opText" maxlength="${OPINIAO_MAX}"></textarea></div>`

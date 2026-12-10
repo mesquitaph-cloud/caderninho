@@ -15,4 +15,5 @@ ok(!opiniaoMostrar({ tempos: dias(90), guardado: opiniaoVista(v1, T0 + 40 * D), 
 ok(opiniaoLer(null).n === 0 && opiniaoLer('lixo').n === 0 && opiniaoLer('{"n":1,"em":5}').em === 5, 'leitura do que foi guardado');
 const com = opiniaoHtml(true), sem = opiniaoHtml(false);
 for (const x of [T.abre2, T.janela, 'Quase sempre', 'Às vezes', 'Raramente', T.falta, '>Enviar<', '>Agora não<']) ok(com.includes(x), 'com a janela: ' + x);
+ok(com.indexOf('class="capi') > 0 && com.indexOf('class="capi') < com.indexOf(T.abre2) && T.obrigado === 'Obrigado', 'capivara acima da saudação; Obrigado no botão');
 ok(sem.includes(T.abre1) && sem.includes('Tenho uma pergunta rápida para você.') && !sem.includes(T.janela) && !sem.includes('Raramente'), 'sem a janela: só uma pergunta');

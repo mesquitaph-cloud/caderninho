@@ -1546,6 +1546,9 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 /* Popup do criador (item 105): texto, três escolhas da janela de sono, campo opcional e Enviar */
 .cbox.op105{padding:24px 16px 8px;gap:24px;max-height:calc(100dvh - 48px);overflow-y:auto}
 .op105:focus{outline:none}
+.optop{display:flex;flex-direction:column;align-items:center;gap:8px}
+.optop .capi{width:96px;height:auto;flex:none;stroke-width:1.9px;overflow:visible}
+.optop p{align-self:stretch}
 .op105 .save:disabled:not(:has(.sgok)){opacity:.6}
 .cbox.op105 p,.op105 label{margin:0;color:var(--ink);font-size:15px;line-height:1.45}
 .opq,.opbtns{display:flex;flex-direction:column;gap:8px}

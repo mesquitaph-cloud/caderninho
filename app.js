@@ -12,7 +12,7 @@ import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, marcosRows } from './meubebe.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
-import { OPINIAO_MAX, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
+import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
          novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
@@ -1752,11 +1752,13 @@ $('ask').addEventListener('click', async e => {
     return opPode();
   }
   const message = $('opText').value.trim().slice(0, OPINIAO_MAX) || null;
-  opBusy = true; const conf = startConfirm(btn);
+  // O botão diz "Obrigado" no lugar do check, e fica um instante a mais para dar tempo de ler.
+  opBusy = true; busy(btn, true); const conf = confirmSave(btn, `<span>${OPINIAO_TEXTO.obrigado}</span>`);
   const { error } = await sb.from('feedback').insert({ family_id: st.family.id, kind: 'popup', window_answer: opJanela, message, device: deviceText() });
   if (error) { opBusy = false; stopConfirm(btn, conf); opPode(); return toast('Não foi possível enviar. Confira a conexão e tente de novo.'); }
-  await conf?.done;
-  opBusy = false; if (btn.isConnected) closeAsk();
+  if (!conf) btn.querySelector('.sgi').textContent = OPINIAO_TEXTO.obrigado;   // sem animação (movimento reduzido)
+  await conf?.done; await new Promise(r => setTimeout(r, 700));
+  opBusy = false; if (btn.isConnected && $('ask').contains(btn)) closeAsk();
 });
 
 /* ---------- Cartão da rotina da noite (item 82, prévia aprovada em 22/11) ---------- */
