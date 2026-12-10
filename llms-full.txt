@@ -1839,3 +1839,39 @@ CDC. [Checklists por idade](https://www.cdc.gov/act-early/resources/milestones-c
 Sociedade Brasileira de Pediatria. [Manual de Orientação #MenosTelas #MaisSaúde](https://www.sbp.com.br/fileadmin/user_upload/_22246c-ManOrient_-__MenosTelas__MaisSaude.pdf) e [nota da SBP sobre as recomendações](https://www.sbp.com.br/sbp-atualiza-recomendacoes-sobre-saude-de-criancas-e-adolescentes-na-era-digital/): evitar telas antes dos 2 anos.
 
 Brasil. [Lei nº 12.303, de 2 de agosto de 2010](https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2010/lei/l12303.htm): exame de emissões otoacústicas evocadas (teste da orelhinha) obrigatório, gratuito, em todos os hospitais e maternidades, nas crianças nascidas neles.
+
+---
+
+## App para anotar mamadas, sono e fraldas
+
+URL: https://soneca.app.br/app-para-anotar-mamadas-sono-e-fraldas
+
+O Soneca é um app para anotar mamadas, sono e fraldas do bebê num toque, e quem você convidar da família vê tudo na hora.
+
+### O que dá para anotar no Soneca?
+
+| Registro | O que entra |
+| Mamada | No peito, com o lado e o tempo, ou na mamadeira, em ml |
+| Sono | A hora que dormiu e a hora que acordou |
+| Fralda | Xixi, cocô ou os dois |
+| Ordenha | Quantos ml e de qual peito |
+| Remédio | Horários e doses dadas |
+| Sintomas | Febre, cólica, tosse e outros |
+| Cuidados | Banho, tummy time, banho de sol e outros |
+| Crescimento e marcos | Peso, comprimento e as primeiras vezes |
+
+### A família consegue anotar junto?
+
+Sim. Pais, avós ou babá entram cada um no próprio celular e veem a mesma linha do tempo.
+
+### Dá para saber quando foi a última mamada?
+
+Sim. A tela inicial mostra há quanto tempo foram a última mamada, o sono e a fralda.
+
+### Dá para levar os registros ao pediatra?
+
+Sim. O Soneca monta um PDF com o que foi anotado, e você pode guardar as dúvidas para a consulta.
+
+### Tem para iPhone e Android?
+
+Tem, nos dois.

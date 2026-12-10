@@ -8,6 +8,8 @@ const secao = llms.split(/^## /m).find((s) => s.startsWith('Guias')) || '';
 const links = [...secao.matchAll(/^- \[([^\]]+)\]\((https:\/\/soneca\.app\.br\/[^)]+)\)/gm)]
   .map((m) => ({ titulo: m[1], url: m[2] }))
   .filter((l) => l.url !== SITE + '/guias'); // a lista geral não tem texto próprio
+// A página do app, que fica na seção "O app" do llms.txt, também entra.
+links.push({ titulo: 'App para anotar mamadas, sono e fraldas', url: SITE + '/app-para-anotar-mamadas-sono-e-fraldas' });
 
 const ent = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ', '&middot;': '·' };
 const decode = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
