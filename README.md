@@ -674,6 +674,14 @@ mesmos, porque o texto cita os itens pelo número.
   tela: número grande e uma marca em cada dia; o cartão só aparece se houve algum). Dia a dia e semana a semana
   (média por dia; no Alerta marrom, a contagem da semana); hoje não entra; sem barra clara; sem i. Cor nova
   `--c-both` (xixi e cocô). Código em `tendencias.js` (`diaperRows`, `diaperCards`).
+  **Guia Tarefas (Patrick, 09/12; prévia aprovada em 09/12, quadro "Jornada - Tendências", seções "Tarefas v02"
+  a "v04"; ramo `claude/tendencias-tarefas-59`, sem mudança no banco):** um cartão por tarefa programada (a guia só
+  aparece se houver; "quando precisar" não conta) e um quadrado por dia: cheio = feita; mais claro = feita em
+  parte; contorno = não marcada ("Hoje não" também); ponto = antes de a tarefa existir. Dia a dia: 14 dias numa
+  fileira; semana a semana: 12 semanas, uma por fileira, de segunda a domingo. Hoje não entra; sem dias seguidos
+  nem porcentagem; remédios fora. O i tem uma frase, sem interruptor. Pomada na troca de fralda: feita se houve
+  alguma no dia. Código em `tendencias.js` (`taskDay`, `taskCardsHtml`); testes em `testes/tarefas.mjs`; cenário
+  `tendencias-tarefas` em `testes/cenarios.js`.
 
 - **60 · Janela de sono** (Patrick, 13/11; 1ª etapa, só a faixa da idade, no `main` pelo #94 em 13/11; 2ª
   etapa, a janela do próprio bebê, aprovada em 16/11 na prévia 13 e programada no ramo
