@@ -16,6 +16,8 @@
   /* Curvas da OMS no gráfico de crescimento */
   --curve:#CDB79E;--curve-mid:#A88B6E;--band:#F6EBDC;
   --scrim:rgba(74,53,34,.38);
+  /* Ajustar foto (item 153): o que fica fora da moldura */
+  --crop-dim:rgba(255,248,238,.78);
   /* Relatório para pediatra: a folha é sempre clara, mesmo com o app no escuro (vira PDF). Sóbria: as cores do Soneca; a capivara só no alto, com o nome, em traço marrom */
   --paper:#FFFFFF;--paper-ink:#4A3522;--paper-muted:#826449;--paper-line:#EFE2D2;--paper-soft:#FBF5EC;
   --rp-sleep:#5E97CF;--rp-feed:#2E7350;--rp-diaper:#B8860B;--rp-poo:#5E3A1E;--rp-pump:#2E7350;--rp-sym:#A8423C;--rp-weight:#B8693A;--rp-curve:#CBBBA8;--rp-curve-mid:#9C846C;--rp-band:#F7F0E6;
@@ -31,7 +33,7 @@
   --apple-bg:#FFFFFF;--apple-ink:#000000;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
   --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-wakes:#A79BE0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
-  --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);}}
+  --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);--crop-dim:rgba(17,27,33,.78);}}
 :root[data-theme="dark"]{
   color-scheme:dark;--bg:#111B21;--surface:#1F2C34;--surface2:#2A3942;--ink:#E9EDEF;--muted:#9AA8B1;--line:#2F3E47;
   --feed:#245C41;--feed-ink:#A6DDC4;--sleep:#4E477C;--sleep-ink:#D2CBF7;--sleep-soft:#252640;--diaper:#68521E;--diaper-ink:#F2D49A;
@@ -40,7 +42,7 @@
   --apple-bg:#FFFFFF;--apple-ink:#000000;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
   --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-wakes:#A79BE0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
-  --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);}
+  --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);--crop-dim:rgba(17,27,33,.78);}
 /* Ninar (item 121): azul claro de dia, lilás à noite */
 :root{--ninar:#A3DDE6;--ninar-ink:#10525E;--c-ninar:#0F5C66;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ninar:#6B4272;--ninar-ink:#F0CFF3;--c-ninar:#FFCBF0;}}
@@ -1748,7 +1750,7 @@ svg .m-lull{fill:var(--ninar)}
 /* Meu bebê (item 89, prévia): cabeçalho, Esta fase, Crescimento e a linha do tempo. Só variáveis do topo; pesos 400 e 500. */
 #paneMb{gap:24px}
 .mbh{display:flex;align-items:center;gap:16px}
-.mbav{position:relative;width:76px;height:76px;border-radius:50%;background:var(--surface2);color:var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:500;font-size:30px;flex:none}
+.mbav{position:relative;padding:0;width:76px;height:76px;border-radius:50%;background:var(--surface2);color:var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:500;font-size:30px;flex:none}
 .mbav img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .mbav i{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 1.5px var(--line);display:grid;place-items:center;color:var(--muted)}
 .mbav i svg{width:15px;height:15px}
@@ -1847,3 +1849,15 @@ svg .m-lull{fill:var(--ninar)}
 .tkg i.off,.tkl i.off{background:radial-gradient(circle,color-mix(in srgb,var(--muted) 55%,var(--surface)) 0 2px,transparent 2.5px)}
 .trl.tkl i{width:12px;height:12px}
 .trl.tkl span{display:inline-flex;align-items:center;gap:6px}
+
+/* Ajustar foto (item 153): tela inteira, grade de 2 colunas (margem 16, vão 8), escala 8/16/24 */
+.crop{position:fixed;inset:0;z-index:14;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.crop h3{margin:0;padding:16px 32px;font-weight:500;border-bottom:1px solid var(--line)}
+.cstage{flex:1;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.cimg{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.cframe{position:relative;z-index:1;pointer-events:none;box-shadow:0 0 0 1.5px var(--surface),0 0 0 100vmax var(--crop-dim)}
+.cframe.round{border-radius:50%}.cframe.rect{border-radius:16px}
+.cfoot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:16px;background:var(--surface);border-top:1px solid var(--line)}
+.cfoot button{min-height:56px;border-radius:16px;font-size:18px}
+.mbfotos .mbx{display:flex;flex-direction:column;align-items:center;gap:8px}
+.mbfotos .mbx button.mbadj{position:static;width:auto;height:auto;border-radius:0;background:none;box-shadow:none;color:var(--link);font-size:13px;padding:0}

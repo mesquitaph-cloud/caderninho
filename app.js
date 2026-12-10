@@ -11,6 +11,7 @@ import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, marcosRows } from './meubebe.js';
+import { openCrop, closeCrop, cropOpen, loadPhoto } from './crop.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
@@ -928,44 +929,67 @@ const pickPhoto = () => new Promise(res => {
   i.onchange = () => { res(i.files[0] || null); i.remove(); }; i.oncancel = () => { res(null); i.remove(); };
   document.body.appendChild(i); i.click();
 });
-async function shrinkPhoto(file) {
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  const k = Math.min(1, PHOTO_PX / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
-  let blob;
-  for (let q = 0.85; q >= 0.4; q -= 0.1) { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (!blob || blob.size <= PHOTO_BYTES) break; }
-  if (!blob) throw new Error('foto');
-  return blob;
+// Ajustar (item 153): a cortada leva o enquadramento no nome (<id>_x_y_w.jpg) e a inteira reduzida fica ao lado
+// (<id>-o.jpg), para reajustar depois sem perder o que ficou de fora. Sem mudança no banco.
+const photoName = rect => `${crypto.randomUUID()}_${rect.join('_')}.jpg`;
+const origPath = p => p.replace(/(_\d+){3}\.jpg$|\.jpg$/, '-o.jpg');
+async function sendPhoto(dir, foto) {
+  const path = `${dir}/${photoName(foto.rect)}`;
+  const up = await photoStore().upload(path, foto.blob, { contentType: 'image/jpeg' });
+  if (up.error) return null;
+  await photoStore().upload(origPath(path), foto.orig, { contentType: 'image/jpeg' }); // se falhar, o Ajustar usa a cortada
+  return path;
 }
-// Escolhe e reduz; null se a pessoa desistiu; avisa se o arquivo não abriu.
-async function takePhoto() {
-  const f = await pickPhoto(); if (!f) return null;
-  try { return await shrinkPhoto(f); } catch { toast('Não foi possível abrir essa foto.'); return null; }
+const dropPhotos = paths => photoStore().remove(paths.flatMap(p => [p, origPath(p)]));
+// Abre a tela de ajuste com um arquivo recém-escolhido ou uma foto já salva.
+async function adjust(file, shape, rect, save) {
+  let src;
+  try { src = await loadPhoto(file); } catch { return toast('Não foi possível abrir essa foto.'); }
+  openCrop(src, { shape, rect, save, confirm: btn => confirmSave(btn, CHECK) });
 }
-const photoName = () => crypto.randomUUID() + '.jpg';
-async function uploadMomentPhoto(m, blob) {
+async function takePhoto(shape, save) { const f = await pickPhoto(); if (f) await adjust(f, shape, null, save); }
+async function readjust(path, shape, save) {
+  let r = await photoStore().download(origPath(path)).catch(() => ({})), rect = path.match(/_(\d+)_(\d+)_(\d+)\.jpg$/)?.slice(1).map(Number);
+  if (!r?.data) { r = await photoStore().download(path).catch(() => ({})); rect = null; }
+  if (!r?.data) return toast('Não foi possível abrir essa foto.');
+  await adjust(r.data, shape, rect, save);
+}
+const sendFailed = () => { toast('Não foi possível enviar a foto. Confira a conexão e tente de novo.'); return false; };
+async function uploadMomentPhoto(m, foto) {
   const used = new Set(photosOf(m.id).map(p => p.position)), position = [0, 1, 2].find(n => !used.has(n));
   if (position === undefined) return false;
-  const path = `${m.family_id}/${m.id}/${photoName()}`;
-  const up = await photoStore().upload(path, blob, { contentType: 'image/jpeg' });
-  if (up.error) return false;
+  const path = await sendPhoto(`${m.family_id}/${m.id}`, foto);
+  if (!path) return false;
   const { data, error } = await sb.from('milestone_photos').insert({ family_id: m.family_id, milestone_id: m.id, path, position }).select().single();
-  if (error) { await photoStore().remove([path]); return false; }
+  if (error) { await dropPhotos([path]); return false; }
   st.photos.push(data); await signPaths([path]); return true;
+}
+// O caminho de uma foto salva não muda no banco: envia a nova, troca a linha na mesma posição e só então apaga os
+// arquivos antigos. Se a troca falhar, a linha antiga volta.
+async function replaceMomentPhoto(m, p, foto) {
+  const path = await sendPhoto(`${m.family_id}/${m.id}`, foto);
+  if (!path) return false;
+  const insert = x => sb.from('milestone_photos').insert({ family_id: m.family_id, milestone_id: m.id, path: x, position: p.position }).select().single();
+  if ((await sb.from('milestone_photos').delete().eq('id', p.id)).error) { await dropPhotos([path]); return false; }
+  const { data, error } = await insert(path);
+  if (error) {
+    const old = await insert(p.path);
+    st.photos = st.photos.filter(x => x.id !== p.id); if (old.data) st.photos.push(old.data);
+    await dropPhotos([path]); return false;
+  }
+  st.photos = [...st.photos.filter(x => x.id !== p.id), data]; await signPaths([path]); await dropPhotos([p.path]); return true;
 }
 async function removeMomentPhoto(p) {
   const { error } = await sb.from('milestone_photos').delete().eq('id', p.id);
   if (error) return false;
-  await photoStore().remove([p.path]); st.photos = st.photos.filter(x => x.id !== p.id); return true;
+  await dropPhotos([p.path]); st.photos = st.photos.filter(x => x.id !== p.id); return true;
 }
-async function setBabyPhoto(blob) {
-  const b = st.baby, old = b.photo_path, path = `${b.family_id}/bebe/${photoName()}`;
-  const up = await photoStore().upload(path, blob, { contentType: 'image/jpeg' });
-  if (up.error) return false;
+async function setBabyPhoto(foto) {
+  const b = st.baby, old = b.photo_path, path = await sendPhoto(`${b.family_id}/bebe`, foto);
+  if (!path) return false;
   const { error } = await sb.from('babies').update({ photo_path: path }).eq('id', b.id);
-  if (error) { await photoStore().remove([path]); return false; }
-  b.photo_path = path; if (old) { await photoStore().remove([old]); PHOTO_URL.delete(old); }
+  if (error) { await dropPhotos([path]); return false; }
+  b.photo_path = path; if (old) { await dropPhotos([old]); PHOTO_URL.delete(old); }
   await signPaths([path]); return true;
 }
 async function loadGrowth() {
@@ -5197,8 +5221,8 @@ function mbForm(edit) {
 // As fotos do formulário: as que o momento já tem (menos as tiradas aqui) e as novas, ainda não enviadas.
 const mbOld = () => S.edit ? photosOf(S.edit.id).filter(p => !S.gone.has(p.id)) : [];
 const mbCount = () => mbOld().length + S.new.length;
-const mbThumbs = () => mbOld().map(p => `<span class="mbx"><img src="${esc(PHOTO_URL.get(p.path) || '')}" alt=""><button data-act="mbRmOld" data-val="${esc(p.id)}" aria-label="Tirar foto">×</button></span>`).join('')
-  + S.new.map((x, i) => `<span class="mbx"><img src="${esc(x.url)}" alt=""><button data-act="mbRmNew" data-val="${i}" aria-label="Tirar foto">×</button></span>`).join('');
+const mbThumbs = () => mbOld().map(p => `<span class="mbx"><img src="${esc(PHOTO_URL.get(p.path) || '')}" alt=""><button data-act="mbRmOld" data-val="${esc(p.id)}" aria-label="Tirar foto">×</button><button class="lnk mbadj" data-act="mbAdjOld" data-val="${esc(p.id)}">Ajustar</button></span>`).join('')
+  + S.new.map((x, i) => `<span class="mbx"><img src="${esc(x.url)}" alt=""><button data-act="mbRmNew" data-val="${i}" aria-label="Tirar foto">×</button><button class="lnk mbadj" data-act="mbAdjNew" data-val="${i}">Ajustar</button></span>`).join('');
 function drawMbForm() {
   const b = st.baby, today = localDate(Date.now()), ph = phaseOf(daysOld(b.birth_date));
   const saved = new Set(st.milestones.filter(m => m.id !== S.edit?.id).map(m => m.title)), sugs = ph.sug.filter(t => !saved.has(t));
@@ -5228,7 +5252,7 @@ async function mbSave(btn) {
   st.milestones = sortMilestones([...st.milestones.filter(x => x.id !== data.id), data]);
   let falhou = false;
   for (const p of photosOf(data.id).filter(p => S.gone.has(p.id))) falhou = !(await removeMomentPhoto(p)) || falhou;
-  for (const x of S.new) falhou = !(await uploadMomentPhoto(data, x.blob)) || falhou;
+  for (const x of S.new) falhou = !(await uploadMomentPhoto(data, x.foto)) || falhou;
   S.new.forEach(x => URL.revokeObjectURL(x.url));
   const semFoto = !S.edit && !S.new.length;
   closeSheet(); toast(falhou ? 'Salvo, mas uma foto não foi enviada.' : 'Salvo');
@@ -5238,14 +5262,24 @@ async function mbSave(btn) {
 const mbAskPhoto = m => askConfirm('Que momento! Quer registrar uma foto?', '', 'Adicionar foto', async () => { await mbAddPhoto(m.id); }, 'save mbyes', 'Agora não');
 async function mbAddPhoto(id) {
   const m = st.milestones.find(x => x.id === id); if (!m) return;
-  const blob = await takePhoto(); if (!blob) return;
-  if (!(await uploadMomentPhoto(m, blob))) return toast('Não foi possível enviar a foto. Confira a conexão e tente de novo.');
-  drawMbPane();
+  await takePhoto('rect', async foto => { if (!(await uploadMomentPhoto(m, foto))) return sendFailed(); drawMbPane(); return true; });
 }
-async function mbBabyPhoto() {
-  const blob = await takePhoto(); if (!blob) return;
-  if (!(await setBabyPhoto(blob))) return toast('Não foi possível enviar a foto. Confira a conexão e tente de novo.');
-  render();
+const saveFace = async foto => { if (!(await setBabyPhoto(foto))) return sendFailed(); render(); return true; };
+const mbBabyPhoto = () => takePhoto('round', saveFace);
+const mbBabyAdjust = () => readjust(st.baby.photo_path, 'round', saveFace);
+// No formulário do momento: a foto nova espera o Salvar do momento; a já salva é trocada na hora, no mesmo lugar.
+const newItem = foto => ({ foto, url: URL.createObjectURL(foto.blob) });
+function mbAdjustNew(i) {
+  const x = S.new[i];
+  return adjust(x.foto.orig, 'rect', x.foto.rect, async foto => { URL.revokeObjectURL(x.url); S.new[i] = newItem(foto); drawMbForm(); return true; });
+}
+function mbAdjustOld(id) {
+  const p = st.photos.find(x => x.id === id), m = st.milestones.find(x => x.id === p?.milestone_id); if (!m) return;
+  return readjust(p.path, 'rect', async foto => {
+    if (!(await replaceMomentPhoto(m, p, foto))) return sendFailed();
+    if (S?.mode === 'mbnew') drawMbForm();
+    drawMbPane(); return true;
+  });
 }
 function mbDel() {
   const e = S.edit;
@@ -5253,7 +5287,7 @@ function mbDel() {
     const paths = photosOf(e.id).map(p => p.path);
     const { error } = await sb.from('milestones').delete().eq('id', e.id);
     if (error) return toast('Não foi possível apagar. Confira a conexão.');
-    if (paths.length) await photoStore().remove(paths).catch(() => {});
+    if (paths.length) await dropPhotos(paths).catch(() => {});
     st.photos = st.photos.filter(p => p.milestone_id !== e.id); st.milestones = st.milestones.filter(x => x.id !== e.id); closeSheet(); toast('Apagado');
   }, 'go-del', 'Cancelar');
 }
@@ -5272,9 +5306,11 @@ function mbCurvesSheet() {
 }
 async function mbAction(a, v, btn) {
   if (a === 'mbAddF') {
-    const blob = await takePhoto(); if (!blob || mbCount() >= PHOTO_MAX) return;
-    S.new.push({ blob, url: URL.createObjectURL(blob) }); return drawMbForm();
+    return takePhoto('rect', async foto => { if (mbCount() < PHOTO_MAX) S.new.push(newItem(foto)); drawMbForm(); return true; });
   }
+  if (a === 'mbAdjOld') return mbAdjustOld(v);
+  if (a === 'mbAdjNew') return mbAdjustNew(+v);
+  if (a === 'mbBabyAdjust') return mbBabyAdjust();
   if (a === 'mbRmOld') { S.gone.add(v); return drawMbForm(); }
   if (a === 'mbRmNew') { URL.revokeObjectURL(S.new[+v].url); S.new.splice(+v, 1); return drawMbForm(); }
   if (a === 'mbSug') { S.title = S.title === v ? '' : v; S.err = ''; return drawMbForm(); }
@@ -5299,6 +5335,7 @@ $('paneMb').addEventListener('click', e => {
   if (a === 'mbCurves') return mbCurvesSheet();
   if (a === 'mbPhoto') return mbAddPhoto(v);
   if (a === 'mbBabyPhoto') return mbBabyPhoto();
+  if (a === 'mbBabyAdjust') return mbBabyAdjust();
   if (a === 'newWeight') return logForm('weight', null, 'mb');
 });
 
@@ -5612,7 +5649,8 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 // Botão "voltar" do Android: fecha o relatório ou a janela aberta, depois volta para a aba Hoje; só então
 // deixa o app (sem fechar, como os outros apps do Android).
 if (ANDROID) window.Capacitor.registerPlugin('App').addListener('backButton', () => {
-  if (!$('ask').hidden) closeAsk();
+  if (cropOpen()) closeCrop();
+  else if (!$('ask').hidden) closeAsk();
   else if (!$('rpView').hidden) closeReportView();
   else if (S) closeSheet();
   else if (!$('scrMain').hidden && st.tab !== 'home') goTab('home');
@@ -5664,7 +5702,7 @@ async function pullHide() {
   document.body.classList.remove('pulling', 'pull-back'); $('ptr').classList.remove('spin'); $('ptr').hidden = true;
 }
 addEventListener('touchstart', e => {
-  if (pulling || e.touches.length !== 1 || !canPull() || e.target.closest('#dock,#pop,#tabbar,.sheet')) return (pull = null);
+  if (pulling || e.touches.length !== 1 || !canPull() || e.target.closest('#dock,#pop,#tabbar,.sheet,#crop')) return (pull = null);
   pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 };
 }, { passive: true });
 addEventListener('touchmove', e => {

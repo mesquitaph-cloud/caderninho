@@ -194,6 +194,14 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
   respondidas vão para "Orientações do pediatra".
 - Falta: os marcos ficaram sem entrada no app (item 89); os avisos que dizem "Família > Sono" precisam de texto novo.
 
+## Ajustar foto (09/12, item 153)
+
+- Depois de escolher a foto, tela própria: um dedo arrasta, dois aproximam; moldura redonda (bebê) ou 4:3
+  (momentos). Em foto salva, "Ajustar" reabre. Igual no iPhone e no Android, sem plugin. Código em `crop.js`.
+- No bucket `momentos` ficam a cortada (`<id>_x_y_largura.jpg`, o enquadramento no nome) e a inteira reduzida
+  (`<id>-o.jpg`). Apagar uma apaga as duas. Sem mudança no banco.
+- Falta testar os gestos num iPhone e num Android de verdade.
+
 ## Próximos passos (atualizado em 06/11)
 
 Tudo o que falta, juntado das seções abaixo (os detalhes continuam lá). O app foi enviado para a revisão

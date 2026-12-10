@@ -38,7 +38,7 @@ export { ICO as MB_ICON };
 export function headerHtml(b, photo) {
   const idade = ageText(b.birth_date);
   return `<div class="mbh"><button class="mbav${photo ? ' ph' : ''}" data-act="mbBabyPhoto" aria-label="${photo ? 'Trocar a foto' : 'Adicionar foto'}">${photo ? `<img src="${esc(photo)}" alt="">` : `<span>${esc(b.name.charAt(0).toUpperCase())}</span>`}<i>${ICO.cam}</i></button>
-    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}${photo ? '' : '<button class="lnk mbaf" data-act="mbBabyPhoto">Adicionar foto</button>'}</div></div>`;
+    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}<button class="lnk mbaf" data-act="${photo ? 'mbBabyAdjust">Ajustar' : 'mbBabyPhoto">Adicionar foto'}</button></div></div>`;
 }
 
 // Marcos sem faixa no app: a idade (em meses) é a do checklist do CDC em que 75% ou mais já fazem
