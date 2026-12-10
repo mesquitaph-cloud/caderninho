@@ -16,9 +16,9 @@ sono, maior sono seguido e o Hipnotizador de Bebê, contados de domingo a sábad
 ganha; sem ninguém com 3 sonos, não aparece. "Compartilhar" gera a imagem de stories, sempre nas cores de dia,
 com "Esconder nome do bebê". Código em `semana.js`; teste em `testes/semana.mjs`; para ver, `&semana=1`.
 
-- **No app do Android o botão não aparece**: o WebView não compartilha arquivos. Precisa do plugin de
-  compartilhar do Capacitor (nova compilação).
-- Falta testar o envio num iPhone de verdade.
+- No app (iPhone e Android), usa os plugins `@capacitor/share` e `@capacitor/filesystem`: precisa de nova
+  compilação. O iPhone ganhou o `PrivacyInfo.xcprivacy` que o plugin de arquivos pede.
+- Falta compilar e testar o envio num iPhone e num Android de verdade.
 
 ## Popup do criador (09/12, item 105, no código, falta rodar o SQL e publicar)
 
