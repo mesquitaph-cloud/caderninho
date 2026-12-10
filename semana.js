@@ -1,0 +1,105 @@
+// "Semana do bebê" (item 156): PRÉVIA, ainda não aprovada. Popup semanal com os números do sono e o
+// prêmio Hipnotizador de Bebê (o mesmo título e a mesma conta do division, no report.js), e a imagem
+// de stories para compartilhar. Duas capivaras para escolher: 'a' hipnotizada, 'b' dormindo.
+import { MIN, HOUR, DAY, esc, dur, rangeTitle, startOfDay, addDays, CAPI } from './util.js';
+import { periodStats, division } from './report.js';
+import { deName } from './noite.js';
+
+const ZZ = '<g class="zz"><path vector-effect="non-scaling-stroke" d="M93 4H99L93 10H99"/><path vector-effect="non-scaling-stroke" d="M103 -14H112L103 -5H112"/></g>';
+// Espiral no lugar do olho fechado: pouco mais de duas voltas, no mesmo traço da capivara.
+const SPIRAL = (() => {
+  const pts = [];
+  for (let i = 0; i <= 90; i++) {
+    const t = i / 90, a = t * 4.6 * Math.PI, r = .6 + t * 7.4;
+    pts.push((89 + r * Math.cos(a)).toFixed(2) + ' ' + (28 + r * Math.sin(a)).toFixed(2));
+  }
+  return 'M' + pts.join('L');
+})();
+const base = CAPI.replace('viewBox="0 0 120 70"', 'viewBox="0 -16 120 86"');
+const ART = {
+  a: base.replace('d="M85.5 26.5Q90 30.5 94.5 27"', 'd="' + SPIRAL + '"'),
+  b: base.replace('</svg>', ZZ + '</svg>'),
+};
+
+// A semana é a última completa, de segunda a domingo.
+export function weekData({ evs, sleep, now, weights, milestones, baby, name }) {
+  const today = startOfDay(now), z = addDays(today, -((new Date(today).getDay() + 6) % 7)), a = addDays(z, -7);
+  const s = periodStats({ a, z, evs, sleep, now, weights, milestones });
+  const t = division({ a, z, evs, now, name })?.titles.find(x => x.k === 'sleep');
+  return {
+    baby, dates: rangeTitle(a, addDays(z, -1)),
+    slept: Math.round(s.slept / HOUR) + ' h',
+    longest: s.longest ? dur(s.longest[1] - s.longest[0]) : '',
+    who: t ? t.winners.join(' e ') : '',
+    count: t ? t.n + ' ' + t.unit[t.n === 1 ? 0 : 1] : '',
+    title: t?.title || '',
+  };
+}
+const heading = (d, hide) => 'Semana ' + (hide ? 'do bebê' : deName(d.baby));
+
+export function weekPopHtml(d, v) {
+  return `<div class="cbox sem" role="dialog" aria-modal="true" aria-labelledby="semT">
+    <button class="x" data-ask="no" aria-label="Fechar">×</button>
+    <div class="semhd"><h3 id="semT">${esc(heading(d))}</h3><p>${esc(d.dates)}</p></div>
+    <div class="semnum"><div><b>${esc(d.slept)}</b><span>de sono</span></div><div><b>${esc(d.longest)}</b><span>maior sono seguido</span></div></div>
+    <div class="semaw">${ART[v]}<p class="semt">${esc(d.title)}</p><p class="semw">${esc(d.who)}</p><p class="semc">${esc(d.count)}</p></div>
+    <button class="save">Compartilhar</button>
+    <label class="semhide"><input type="checkbox" id="semHide"> Esconder nome do bebê</label>
+  </div>`;
+}
+
+// A imagem de stories (1080 x 1920), com as cores do tema em uso.
+export async function weekImage(d, v, hide) {
+  await Promise.all([400, 500].map(w => document.fonts.load(w + ' 48px "DM Sans"')));
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  const icon = new Image(); icon.src = 'icons/icon-192.png'; await icon.decode();
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+  const g = c.getContext('2d'); g.textAlign = 'center';
+  const box = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  const text = (s, x, y, size, fill, weight = 400, max = 920) => {
+    for (; size > 24; size -= 2) { g.font = weight + ' ' + size + 'px "DM Sans"'; if (g.measureText(s).width <= max) break; }
+    g.fillStyle = fill; g.fillText(s, x, y);
+  };
+  g.fillStyle = col('--bg'); g.fillRect(0, 0, 1080, 1920);
+  // Logo: o ícone do app e o nome.
+  g.save(); g.beginPath(); g.roundRect(364, 150, 112, 112, 26); g.clip(); g.drawImage(icon, 364, 150, 112, 112); g.restore();
+  g.textAlign = 'left'; text('Soneca', 504, 232, 72, col('--ink'), 500); g.textAlign = 'center';
+  text(heading(d, hide), 540, 396, 84, col('--ink'), 500);
+  text(d.dates, 540, 462, 42, col('--muted'));
+  box(80, 530, 920, 880, 56, col('--sleep'));
+  // A capivara: os mesmos traços do desenho da tela.
+  const svg = new DOMParser().parseFromString(ART[v].replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), 'image/svg+xml');
+  const natal = document.documentElement.classList.contains('natal'), k = 5.6;
+  g.save(); g.translate(540 - 60 * k, 590 + 16 * k); g.scale(k, k); g.lineCap = g.lineJoin = 'round';
+  for (const p of svg.querySelectorAll('path')) {
+    const cl = p.getAttribute('class') || '', hat = p.closest('.gorro');
+    if (natal ? cl === 'ear' : hat) continue;
+    const path = new Path2D(p.getAttribute('d'));
+    if (hat) { const gc = cl === 'gc'; g.fillStyle = col(gc ? '--gorro' : '--gorro-pelo'); g.fill(path); g.strokeStyle = col(gc ? '--gorro-ink' : '--gorro-pelo-ink'); }
+    else g.strokeStyle = col('--sleep-ink');
+    g.lineWidth = (hat ? 2.6 : p.closest('.zz') ? 2.4 : 2.9) * (hat ? .8 : 1);
+    g.save();
+    if (natal && p.closest('.zz')) g.translate(13, -5);
+    g.stroke(path); g.restore();
+  }
+  g.restore();
+  const ink = col('--sleep-ink');
+  text(d.title, 540, 1118, 56, ink, 500);
+  text(d.who, 540, 1270, 140, ink, 500, 840);
+  text(d.count, 540, 1344, 46, ink);
+  [[80, d.slept, 'de sono'], [552, d.longest, 'maior sono seguido']].forEach(([x, big, small]) => {
+    box(x, 1446, 448, 220, 40, col('--surface'));
+    text(big, x + 224, 1560, 76, col('--ink'), 500, 400);
+    text(small, x + 224, 1622, 36, col('--muted'), 400, 400);
+  });
+  text('soneca.app.br', 540, 1786, 52, col('--ink'), 500);
+  return c;
+}
+
+// Compartilhar: o menu do celular (Instagram, WhatsApp…) com a imagem.
+export async function weekShare(d, v, hide) {
+  const c = await weekImage(d, v, hide);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const files = [new File([blob], 'soneca-semana.png', { type: 'image/png' })];
+  if (navigator.canShare?.({ files })) await navigator.share({ files }).catch(() => {});
+}

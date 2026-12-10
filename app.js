@@ -24,6 +24,7 @@ import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
+import { weekData, weekPopHtml, weekShare, weekImage } from './semana.js';
 import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pediatra.js';
 
 // No app, cada gravação diz qual celular a fez: o push do sono (item 126) não volta para ele.
@@ -2517,6 +2518,14 @@ function askConfirm(title, text, yes, onYes, cls = 'go-del', no = 'Cancelar') {
     <div class="row2"><button class="ghost" data-ask="no">${esc(no)}</button><button class="${cls}" data-ask="yes">${esc(yes)}</button></div></div>`;
   $('ask').hidden = false; $('ask').querySelector('[data-ask="no"]').focus();
 }
+// Item 156, só na prévia: abre o popup da semana pelo console (v: 'a' hipnotizada, 'b' dormindo).
+window.previaSemana = v => {
+  const evs = sortedEntries(), { out, open } = sleepIntervals(evs);
+  const d = weekData({ evs, sleep: { out, open }, now: Date.now(), weights: st.weights, milestones: st.milestones, baby: st.baby, name: firstName });
+  askYes = null; $('ask').innerHTML = weekPopHtml(d, v); $('ask').hidden = false;
+  $('ask').querySelector('.save').onclick = () => weekShare(d, v, $('semHide').checked);
+  window.previaImagem = async hide => (await weekImage(d, v, hide)).toDataURL('image/png');
+};
 function closeAsk() { $('ask').hidden = true; $('ask').innerHTML = ''; askYes = null; askUsada = true; }
 let askUsada = false;   // já houve uma janela nesta abertura: a do criador (item 105) espera a próxima
 $('ask').addEventListener('click', async e => {
