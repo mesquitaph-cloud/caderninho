@@ -10,7 +10,7 @@ import { periodStats, reportText, monthHtml, shareHtml, division, divisionHtml }
 import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
-import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, marcosRows } from './meubebe.js';
+import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phasesHtml, growthCardHtml, timelineHtml, monthMark } from './meubebe.js';
 import { openCrop, closeCrop, cropOpen, loadPhoto } from './crop.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
@@ -1088,7 +1088,7 @@ function render() {
 // Trocar de aba: começa do alto. Tocar na aba aberta volta para o alto dela. "anchor" leva até uma seção.
 function goTab(t, anchor) {
   if (t === st.tab && !anchor) return window.scrollTo({ top: 0, behavior: smooth() });
-  if (t !== st.tab) { if (st.tab === 'family') FP.invite = null; st.tab = t; window.scrollTo(0, 0); }
+  if (t !== st.tab) { if (st.tab === 'family') FP.invite = null; mbCar = null; st.tab = t; window.scrollTo(0, 0); }
   render();
   if (anchor) spotlight(anchor);
 }
@@ -5160,13 +5160,31 @@ function drawMbPane() {
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para registrar os momentos.</div>'; return; }
   const today = localDate(Date.now());
   if (!b.birth_date) { el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
-  const ph = phaseOf(daysOld(b.birth_date)), saved = new Set(st.milestones.map(m => m.title));
-  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + growthCardHtml(growthHtml(true, true)) + phaseCardHtml(ph, marcosRows(b, st.milestones), b)
+  const ph = phaseOf(daysOld(b.birth_date));
+  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
     + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
     + timelineHtml(b, mbMoments(), st.measures, today, Object.fromEntries(st.milestones.map(m => [m.id, photosOf(m.id).map(p => PHOTO_URL.get(p.path)).filter(Boolean)])));
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
-  layoutTimeline(); bindZoom();
+  bindCarousel(ph); layoutTimeline(); bindZoom();
 }
+// Carrossel das fases (item 154): abre na de hoje e, ao redesenhar a aba, volta para a que estava à vista.
+// A altura acompanha o cartão à vista, para não sobrar vazio embaixo dos curtos.
+let mbCar = null; // { bebê, índice }
+function bindCarousel(ph) {
+  const car = $('mbCar'); if (!car) return;
+  const cards = [...car.children], x0 = () => cards[0].offsetLeft;
+  const at = () => cards.reduce((m, c, i) => Math.abs(c.offsetLeft - x0() - car.scrollLeft) < Math.abs(cards[m].offsetLeft - x0() - car.scrollLeft) ? i : m, 0);
+  const fit = i => { car.style.height = cards[i].offsetHeight + 'px'; };
+  const i0 = mbCar?.baby === st.baby.id ? mbCar.i : PHASES.findIndex(p => p.id === ph.id);
+  car.scrollLeft = cards[i0].offsetLeft - x0(); fit(i0);
+  car.addEventListener('scroll', () => {
+    if (!car.offsetWidth) return;
+    const i = at(); mbCar = { baby: st.baby.id, i }; fit(i);
+  }, { passive: true });
+  document.fonts?.ready.then(() => { if (car.isConnected) { fit(at()); layoutTimeline(); } });
+  car.addEventListener('transitionend', e => { if (e.target === car) layoutTimeline(); });
+}
+
 // A linha do tempo: cada cartão fica na altura da sua data (3,2 px por dia, de cima para baixo), alternando
 // esquerda e direita, e desce só o que precisa para não encostar no cartão de cima do mesmo lado. Cada marcador de
 // mês é uma faixa na linha, entre os cartões de antes e de depois dele. Os pontos das medidas seguem as datas dos
@@ -5209,7 +5227,7 @@ async function mbQuick(btn, title) {
   if (error) { conf?.cancel(); btn.disabled = false; return toast('Não foi possível salvar. Confira a conexão.'); }
   await conf?.done;
   st.milestones = sortMilestones([...st.milestones, data]);
-  if (S?.mode === 'mbphases') closeSheet(); else render();
+  render();
 }
 function mbForm(edit) {
   const today = localDate(Date.now());
@@ -5289,11 +5307,6 @@ function mbDel() {
     st.photos = st.photos.filter(p => p.milestone_id !== e.id); st.milestones = st.milestones.filter(x => x.id !== e.id); closeSheet(); toast('Apagado');
   }, 'go-del', 'Cancelar');
 }
-function mbPhasesSheet() {
-  S = { mode: 'mbphases', sfix: true };
-  openPanel(head('Ver todas as fases') + `<div class="sbody mbfases">${phasesSheetHtml(phaseOf(daysOld(st.baby.birth_date)), new Set(st.milestones.map(m => m.title)), st.baby)}</div>`);
-  $('sheet').querySelector('.sbody').scrollTop = 0;
-}
 function mbCurvesSheet() {
   S = { mode: 'mbcurves', sfix: true };
   const b = st.baby, rows = st.measures.slice().reverse();
@@ -5329,7 +5342,6 @@ $('paneMb').addEventListener('click', e => {
   if (a === 'mbQuick') return mbQuick(b, v);
   if (a === 'gKind') { G.kind = v; G.win = null; return drawMbPane(); }
   if (a === 'gWin') { G.win = [0, +v]; return drawMbPane(); }
-  if (a === 'mbPhases') return mbPhasesSheet();
   if (a === 'mbCurves') return mbCurvesSheet();
   if (a === 'mbPhoto') return mbAddPhoto(v);
   if (a === 'mbBabyPhoto') return mbBabyPhoto();
@@ -5393,7 +5405,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (S.mode === 'cal') return calAction(a, v);
   if (S.mode === 'meds' || S.mode === 'med' || S.mode === 'medform' || S.mode === 'dose' || S.mode === 'loose') return medAction(a, v, b);
   if (S.mode === 'tasks' || S.mode === 'nightr' || S.mode === 'taskpick' || S.mode === 'task' || S.mode === 'taskform') return taskAction(a, v, b);
-  if (S.mode === 'mbnew' || S.mode === 'mbphases' || S.mode === 'mbcurves') return mbAction(a, v, b);
+  if (S.mode === 'mbnew' || S.mode === 'mbcurves') return mbAction(a, v, b);
   if (S.mode === 'milestones') return milestonesAction(a, v);
   if (S.mode === 'duv') { if (a === 'duvAdd') return duvAdd(); if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'duv'); return; }
   if (S.mode === 'orient') { if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'orient'); return; }
