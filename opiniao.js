@@ -19,6 +19,9 @@ export const OPINIAO_TEXTO = {
   obrigado: 'Obrigado',   // no botão, depois de enviar (Patrick, 09/12)
 };
 export const OPINIAO_JANELA = [['quase_sempre', 'Quase sempre'], ['as_vezes', 'Às vezes'], ['raramente', 'Raramente']];
+// Em negrito (Patrick, 09/12). Peso 500, o mais forte da identidade.
+const DESTAQUES = ['criador do Soneca', 'janela de sono', 'do que sente falta'];
+const destacar = t => DESTAQUES.reduce((s, d) => s.replace(d, `<b>${d}</b>`), t);
 export const opiniaoKey = userId => 'cad-opiniao105-' + userId;
 
 // Lê o que ficou guardado: { n: quantas vezes apareceu, em: quando apareceu por último (ms) }.
@@ -37,9 +40,9 @@ export const opiniaoVista = (guardado, agora) => ({ n: guardado.n + 1, em: agora
 export function opiniaoHtml(comJanela) {
   const T = OPINIAO_TEXTO;
   return `<div class="cbox op105" role="dialog" aria-modal="true" aria-labelledby="opT" tabindex="-1">`
-    + `<div class="optop">${CAPI}<p id="opT">${comJanela ? T.abre2 : T.abre1}</p></div>`
-    + (comJanela ? `<div class="opq"><p id="opJ">${T.janela}</p><div class="oppick" role="group" aria-labelledby="opJ">`
+    + `<div class="optop">${CAPI}<p id="opT">${destacar(comJanela ? T.abre2 : T.abre1)}</p></div>`
+    + (comJanela ? `<div class="opq"><p id="opJ">${destacar(T.janela)}</p><div class="oppick" role="group" aria-labelledby="opJ">`
       + OPINIAO_JANELA.map(([v, n]) => `<button class="opt" data-op="${v}" aria-pressed="false">${n}</button>`).join('') + '</div></div>' : '')
-    + `<div class="opq"><label for="opText">${T.falta}</label><textarea class="field" id="opText" maxlength="${OPINIAO_MAX}"></textarea></div>`
+    + `<div class="opq"><label for="opText">${destacar(T.falta)}</label><textarea class="field" id="opText" maxlength="${OPINIAO_MAX}"></textarea></div>`
     + `<div class="opbtns"><button class="save sgo" data-op="send" disabled><span class="sgi">${T.enviar}</span></button><button class="link" data-op="no">${T.depois}</button></div></div>`;
 }

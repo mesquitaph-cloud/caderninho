@@ -13,7 +13,9 @@ ok(!opiniaoMostrar({ tempos: dias(40), guardado: v1, agora: T0 + 39 * D }), '29 
 ok(opiniaoMostrar({ tempos: dias(40), guardado: v1, agora: T0 + 40 * D }), '30 dias depois: volta');
 ok(!opiniaoMostrar({ tempos: dias(90), guardado: opiniaoVista(v1, T0 + 40 * D), agora: T0 + 400 * D }), 'depois da segunda vez: nunca mais');
 ok(opiniaoLer(null).n === 0 && opiniaoLer('lixo').n === 0 && opiniaoLer('{"n":1,"em":5}').em === 5, 'leitura do que foi guardado');
-const com = opiniaoHtml(true), sem = opiniaoHtml(false);
+const bruto = opiniaoHtml(true), brutoSem = opiniaoHtml(false);
+for (const d of ['criador do Soneca', 'janela de sono', 'do que sente falta']) ok(bruto.includes(`<b>${d}</b>`), 'em negrito: ' + d);
+const com = bruto.replace(/<\/?b>/g, ''), sem = brutoSem.replace(/<\/?b>/g, '');
 for (const x of [T.abre2, T.janela, 'Quase sempre', 'Às vezes', 'Raramente', T.falta, '>Enviar<', '>Agora não<']) ok(com.includes(x), 'com a janela: ' + x);
 ok(com.indexOf('class="capi') > 0 && com.indexOf('class="capi') < com.indexOf(T.abre2) && T.obrigado === 'Obrigado', 'capivara acima da saudação; Obrigado no botão');
 ok(sem.includes(T.abre1) && sem.includes('Tenho uma pergunta rápida para você.') && !sem.includes(T.janela) && !sem.includes('Raramente'), 'sem a janela: só uma pergunta');
