@@ -36,3 +36,5 @@ loja/
 /sono-bloqueio.js
 /tarefas.js
 /tendencias.js
+# Automação do GitHub: não é do site.
+.github/
