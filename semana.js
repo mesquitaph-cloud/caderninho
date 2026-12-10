@@ -25,7 +25,7 @@ const ART = {
 export function weekData({ evs, sleep, now, weights, milestones, baby, name }) {
   const today = startOfDay(now), z = addDays(today, -((new Date(today).getDay() + 6) % 7)), a = addDays(z, -7);
   const s = periodStats({ a, z, evs, sleep, now, weights, milestones });
-  const t = division({ a, z, evs, now, name })?.titles.find(x => x.k === 'sleep');
+  const t = division({ a, z, evs, now, name, solo: true })?.titles.find(x => x.k === 'sleep');
   return {
     baby, dates: rangeTitle(a, addDays(z, -1)),
     slept: Math.round(s.slept / HOUR) + ' h',
@@ -77,7 +77,8 @@ export async function weekImage(d, v, hide) {
     const path = new Path2D(p.getAttribute('d'));
     if (hat) { const gc = cl === 'gc'; g.fillStyle = col(gc ? '--gorro' : '--gorro-pelo'); g.fill(path); g.strokeStyle = col(gc ? '--gorro-ink' : '--gorro-pelo-ink'); }
     else g.strokeStyle = col('--sleep-ink');
-    g.lineWidth = (hat ? 2.6 : p.closest('.zz') ? 2.4 : 2.9) * (hat ? .8 : 1);
+    // A mesma espessura do popup (2,2 px; gorro 1,4 px num desenho de 168 px), na proporção da imagem.
+    g.lineWidth = (hat ? 1.4 : 2.2) * (120 / 168);
     g.save();
     if (natal && p.closest('.zz')) g.translate(13, -5);
     g.stroke(path); g.restore();
