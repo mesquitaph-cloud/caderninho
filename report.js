@@ -139,9 +139,10 @@ const names = l => l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' e ' + l
 const doer = e => e.done_by || e.author_id;
 
 // name(id): o primeiro nome de quem fez.
-export function division({ a, z, evs, now, name }) {
+// solo: na Semana do bebê (item 156), quem cuida sozinho também ganha.
+export function division({ a, z, evs, now, name, solo = false }) {
   const end = Math.min(z, now), day = evs.filter(e => e.t >= a && e.t < end);
-  if (new Set(day.map(doer).filter(Boolean)).size < 2) return null;
+  if (!solo && new Set(day.map(doer).filter(Boolean)).size < 2) return null;
   const breast = day.filter(e => e.kind === 'feed' && e.src === 'breast');
   const titles = [];
   for (const t of TITLES) {

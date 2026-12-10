@@ -9,6 +9,17 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Semana do bebê (10/12, item 156, no código, falta publicar)
+
+Popup no Diário a partir de domingo às 11h, para a família toda, uma vez por semana em cada celular: horas de
+sono, maior sono seguido e o Hipnotizador de Bebê, contados de domingo a sábado. Quem cuida sozinho também
+ganha; sem ninguém com 3 sonos, não aparece. "Compartilhar" gera a imagem de stories, sempre nas cores de dia,
+com "Esconder nome do bebê". Código em `semana.js`; teste em `testes/semana.mjs`; para ver, `&semana=1`.
+
+- **No app do Android o botão não aparece**: o WebView não compartilha arquivos. Precisa do plugin de
+  compartilhar do Capacitor (nova compilação).
+- Falta testar o envio num iPhone de verdade.
+
 ## Popup do criador (09/12, item 105, no código, falta rodar o SQL e publicar)
 
 Mensagem do Patrick às famílias: se a janela de sono está acertando (só para quem já a viu) e do que sentem falta.

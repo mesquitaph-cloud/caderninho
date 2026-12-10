@@ -24,6 +24,7 @@ import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
+import { seenKey as semanaKey, weekData, weekPopHtml, weekFile, canShareImage } from './semana.js';
 import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pediatra.js';
 
 // No app, cada gravação diz qual celular a fez: o push do sono (item 126) não volta para ele.
@@ -1584,7 +1585,7 @@ function renderBv() {
     : k === 'entrou' ? card(`<div class="bvtop">${CAPI}<h3>Você entrou na ${esc(famName(st.family.name))}</h3></div>`
       + '<p>O que alguém anota aparece para todos.</p>' + go('Entendi'))
     : k ? '' : (noite82Card() || (mamadeiraPede(st.baby) ? '' : avisoCard()));
-  if (!k) { mamadeiraPopup(); opiniaoPopup(); }
+  if (!k) { mamadeiraPopup(); semanaPopup(); opiniaoPopup(); }
   if (bvPaint('bvTop', top) && k === 'ola') bvSide = null;
   bvPaint('bvEnd', k === 'convite' ? card(x + '<h3>Primeiro registro anotado</h3><p>O Soneca fica melhor com quem cuida junto: quem você convidar vê e anota na mesma linha do tempo.</p>' + go('Convidar alguém', 'Agora não'))
     : k === 'convite2' ? card(x + '<h3>Alguém mais cuida junto?</h3><p>Quem você convidar vê e anota na mesma linha do tempo. Se preferir depois, o convite fica na aba Família.</p>' + go('Convidar alguém', 'Agora não'))
@@ -1747,6 +1748,28 @@ $('ask').addEventListener('click', async e => {
   await conf?.done;
   bmBusy = false; Object.assign(b, data); if (btn.isConnected) closeAsk(); render();
 });
+
+/* ---------- Semana do bebê (item 156; textos aprovados pelo Patrick em 10/12) ---------- */
+// No Diário, sem outra janela aberta, uma vez por semana em cada celular. Regra e imagem em semana.js.
+let semPronto = false, semTimer = 0;
+function semanaPopup() {
+  const b = st.baby;
+  if (!b || st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now()) || !bmLivre() || !$('pop').hidden || mamadeiraPede(b)) return;
+  const evs = sortedEntries(), { out, open } = sleepIntervals(evs);
+  const d = weekData({ evs, sleep: { out, open }, now: Date.now(), baby: b, name: firstName });
+  if (!d || (lsGet(semanaKey(b.id)) || '') >= d.key) return;
+  // Espera a versão nova, as novidades e a troca de idade abrirem antes.
+  if (!semPronto) { semTimer ||= setTimeout(() => { semPronto = true; render(); }, NATIVE ? 4200 : 1700); return; }
+  lsSet(semanaKey(b.id), d.key);
+  const share = canShareImage();
+  askYes = null; $('ask').innerHTML = weekPopHtml(d, share); $('ask').hidden = false; $('ask').querySelector('.cbox').focus();
+  if (!share) return;
+  const hide = $('semHide'), btn = $('ask').querySelector('[data-sem="share"]');
+  let file = null;
+  const prepara = () => { file = null; const h = hide.checked; weekFile(d, h).then(f => { if (hide.checked === h) file = f; }).catch(() => {}); };
+  hide.onchange = prepara; prepara();
+  btn.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
+}
 
 /* ---------- Popup do criador (item 105; textos aprovados pelo Patrick em 09/12) ---------- */
 // No Diário, sem outra janela aberta e sem nenhuma outra antes nesta abertura. A pergunta da janela de sono
