@@ -745,6 +745,87 @@ Não. Se ele mama, cresce e fica esperto acordado, não seguir uma tabela de jan
 
 ---
 
+## Regressão do sono aos 4 meses: o que muda no bebê
+
+URL: https://soneca.app.br/guias/regressao-do-sono
+Revisado em: dez. 2026
+
+Regressão do sono é o nome popular para uma fase em que o bebê passa a acordar mais ou dormir diferente.
+
+O que a ciência descreve é uma mudança no jeito de dormir. Por volta dos 3 a 4 meses, as fases do sono ficam mais parecidas com as do adulto.
+
+Isso não tem data certa, e nem toda família percebe uma piora.
+
+### O que é a regressão do sono?
+
+É como muitas famílias chamam um período de sono mais difícil, depois de um tempo que parecia mais tranquilo. A “regressão dos 4 meses” é a mais falada.
+
+Tem gente que chama de progressão do sono, porque essa mudança também é um passo no desenvolvimento do bebê.
+
+### Por que a regressão dos 4 meses acontece?
+
+O recém-nascido já alterna entre sono agitado e sono quieto. Nos primeiros meses, o sono quieto vai se dividindo em estágios, como o do adulto.
+
+Segundo uma revisão da Academia Americana de Medicina do Sono, esses estágios costumam ser reconhecidos nos exames entre os 4 e os 4 meses e meio. Em alguns bebês, já aos 2 ou 3 meses. Em prematuros, a conta parte da data prevista do parto.
+
+É provável que essa mudança tenha a ver com o que as famílias notam. Essa ligação, porém, ainda não foi testada.
+
+Nessa idade, o bebê também está descobrindo várias habilidades novas. Às vezes elas são mais interessantes do que dormir.
+
+A casa também pode mudar. Muitas vezes é a época em que a mãe volta ao trabalho.
+
+### Todo bebê passa pela regressão do sono aos 4 meses?
+
+Não há como afirmar isso. Na média, o sono se junta em trechos maiores nessa idade.
+
+Em um estudo com 75 bebês, o maior ganho no tempo seguido de sono à noite, sem chamar os pais, aconteceu entre 1 e 4 meses. Uma média não mostra as noites difíceis de cada um. Seu bebê pode acordar mais por um tempo, e isso não é culpa de ninguém.
+
+### Quanto tempo a regressão do sono costuma durar?
+
+Não sabemos. Não encontramos estudo que tenha medido a duração. Os prazos que circulam na internet, como “duas a seis semanas”, não vêm acompanhados de pesquisa que a gente tenha encontrado.
+
+A mudança no jeito de dormir fica. Já as noites difíceis são outra coisa. Muita hora nessa calma, que essa fase passa!
+
+### O que ajuda nessa fase?
+
+São ideias, não regras.
+
+- **Repetir os mesmos passos antes de dormir.** Em um estudo com 405 mães de crianças de 7 a 36 meses, quem seguiu uma rotina viu o filho dormir mais rápido e acordar menos. Bebês de 4 meses não foram estudados.
+- **Deixar o quarto escuro e calmo** na hora de dormir.
+- **Olhar os sinais de sono**, como bocejar e desviar o olhar.
+- **Dormir de barriga para cima**, em berço firme e plano, sem objetos soltos. Com o cansaço, isso continua valendo.
+- **Parar o charutinho** assim que o bebê der sinais de querer rolar.
+- **Revezar o cuidado**, quando der, para quem cuida descansar.
+
+Nessa idade, não é preciso ensinar o bebê a dormir sozinho. Colo e mamada continuam valendo.
+
+### Quando falar com o pediatra?
+
+O sono mudar, sozinho, raramente é motivo de preocupação. Fale com o pediatra se o bebê:
+
+- mama pouco, molha menos fraldas ou não está ganhando peso;
+- tem febre (antes dos 3 meses, qualquer febre pede avaliação no mesmo dia);
+- chora por horas e nada acalma;
+- ronca alto, para de respirar por alguns segundos ou faz esforço para respirar dormindo.
+
+Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
+
+Fontes:
+
+Grigg-Damberger M, Gozal D, Marcus CL, et al. [The visual scoring of sleep and arousal in infants and children](https://pubmed.ncbi.nlm.nih.gov/17557427/). Journal of Clinical Sleep Medicine, 2007; 3(2): 201–240.
+
+Henderson JM, France KG, Owens JL, Blampied NM. [Sleeping through the night: the consolidation of self-regulated sleep across the first year of life](https://doi.org/10.1542/peds.2010-0976). Pediatrics, 2010; 126(5): e1081–e1087.
+
+Henderson JM, France KG, Blampied NM. [The consolidation of infants' nocturnal sleep across the first year of life](https://doi.org/10.1016/j.smrv.2010.08.003). Sleep Medicine Reviews, 2011; 15(4): 211–220.
+
+Mindell JA, Telofski LS, Wiegand B, Kurtz ES. [A nightly bedtime routine: impact on sleep in young children and maternal mood](https://doi.org/10.1093/sleep/32.5.599). Sleep, 2009; 32(5): 599–606.
+
+Moon RY, Carlin RF, Hand I. [Sleep-related infant deaths: updated 2022 recommendations for reducing infant deaths in the sleep environment](https://doi.org/10.1542/peds.2022-057990). Pediatrics, 2022; 150(1): e2022057990.
+
+Academia Americana de Pediatria. [Getting your baby to sleep](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/Getting-Your-Baby-to-Sleep.aspx), atualizado em 04/06/2024.
+
+---
+
 ## Saltos de desenvolvimento: eles mudam o sono do bebê?
 
 URL: https://soneca.app.br/guias/saltos-de-desenvolvimento
@@ -779,7 +860,7 @@ A tabela de saltos mede o humor e o grude do bebê. Esta mede o sono. As duas n�
 
 ### Salto de 3 e 4 meses: o que muda no sono?
 
-As mudanças continuam marcadas até os 4 meses. Não encontramos estudo que mostre um tropeço do sono em um mês específico. Os relatos de pais de que “o sono bagunçou aos 4 meses” são relatos, não medidas. É também a idade em que muita coisa muda na rotina (veja a seção abaixo).
+As mudanças continuam marcadas até os 4 meses. Não encontramos estudo que mostre um tropeço do sono em um mês específico. Os relatos de pais de que “o sono bagunçou aos 4 meses” são relatos, não medidas. É também a idade em que muita coisa muda na rotina (veja a seção abaixo). Veja também: [regressão do sono aos 4 meses](https://soneca.app.br/guias/regressao-do-sono).
 
 ### Salto de 6 meses e de 1 ano: o que muda no sono?
 
@@ -1077,7 +1158,7 @@ Então, o que você observa no seu bebê vale mais do que uma tabela de idades.
 
 ### Pico de crescimento é o mesmo que pico de desenvolvimento ou salto?
 
-Não. Pico de crescimento fala de fome, peso e comprimento. Salto de desenvolvimento fala de habilidades novas, como engatinhar ou reconhecer pessoas. Os dois termos se misturam na internet, e o sono pode mudar nos dois casos. Veja também: [saltos de desenvolvimento e sono](https://soneca.app.br/guias/saltos-de-desenvolvimento).
+Não. Pico de crescimento fala de fome, peso e comprimento. Salto de desenvolvimento fala de habilidades novas, como engatinhar ou reconhecer pessoas. Os dois termos se misturam na internet, e o sono pode mudar nos dois casos. Veja também: [saltos de desenvolvimento e sono](https://soneca.app.br/guias/saltos-de-desenvolvimento) e [regressão do sono aos 4 meses](https://soneca.app.br/guias/regressao-do-sono).
 
 ### Mamar mais vezes significa que o leite está fraco?
 
