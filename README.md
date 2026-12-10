@@ -9,6 +9,12 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Popup do criador (09/12, item 105, no código, falta rodar o SQL e publicar)
+
+Mensagem do Patrick às famílias: se a janela de sono está acertando (só para quem já a viu) e do que sentem falta.
+Aparece ao completar 7 dias com registro e de novo 30 dias depois. Regra e textos em `opiniao.js`; teste em
+`testes/opiniao105.mjs`. **Antes de publicar, rodar `supabase/041_feedback_popup.sql`**: sem ele o Enviar dá erro.
+
 ## Aviso da janela de sono não toca com o bebê já dormindo em outro celular (07/12, item 142, no código, falta compilar e publicar)
 
 - **Defeito:** o aviso da janela de sono é uma notificação local marcada em cada celular. Se outro celular da

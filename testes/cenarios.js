@@ -672,3 +672,7 @@ if (CEN === 'despertar-111') {
   }
   window.testeRegistros = entries;
 }
+
+// O popup do criador (item 105) só aparece com ?opiniao=1; nos outros testes conta como já visto.
+if (new URLSearchParams(location.search).get('opiniao')) localStorage.removeItem('cad-opiniao105-' + ME);
+else localStorage.setItem('cad-opiniao105-' + ME, '{"n":2}');

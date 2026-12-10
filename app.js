@@ -12,6 +12,7 @@ import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, marcosRows } from './meubebe.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
+import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
          novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
@@ -1559,7 +1560,7 @@ function renderBv() {
     : k === 'entrou' ? card(`<div class="bvtop">${CAPI}<h3>Você entrou na ${esc(famName(st.family.name))}</h3></div>`
       + '<p>O que alguém anota aparece para todos.</p>' + go('Entendi'))
     : k ? '' : (noite82Card() || (mamadeiraPede(st.baby) ? '' : avisoCard()));
-  if (!k) mamadeiraPopup();
+  if (!k) { mamadeiraPopup(); opiniaoPopup(); }
   if (bvPaint('bvTop', top) && k === 'ola') bvSide = null;
   bvPaint('bvEnd', k === 'convite' ? card(x + '<h3>Primeiro registro anotado</h3><p>O Soneca fica melhor com quem cuida junto: quem você convidar vê e anota na mesma linha do tempo.</p>' + go('Convidar alguém', 'Agora não'))
     : k === 'convite2' ? card(x + '<h3>Alguém mais cuida junto?</h3><p>Quem você convidar vê e anota na mesma linha do tempo. Se preferir depois, o convite fica na aba Família.</p>' + go('Convidar alguém', 'Agora não'))
@@ -1721,6 +1722,43 @@ $('ask').addEventListener('click', async e => {
   if (error || !data) { bmBusy = false; stopConfirm(btn, conf); btn.classList.remove('on'); return toast('Não foi possível salvar. Confira a conexão e tente de novo.'); }
   await conf?.done;
   bmBusy = false; Object.assign(b, data); if (btn.isConnected) closeAsk(); render();
+});
+
+/* ---------- Popup do criador (item 105; textos aprovados pelo Patrick em 09/12) ---------- */
+// No Diário, sem outra janela aberta e sem nenhuma outra antes nesta abertura. A pergunta da janela de sono
+// só vai para quem já a viu. Regra e textos em opiniao.js.
+let opPronto = false, opTimer = 0, opJanela = null, opBusy = false;
+const viuJanela = () => st.babies.some(b => winSeen(b)) || (st.track !== false && !!winOf(st.baby, sleepIntervals(sortedEntries()).out, Date.now()).ref);
+function opiniaoPopup() {
+  if (askUsada || bmVisto.size || !st.user || !st.baby || mamadeiraPede(st.baby) || st.entriesFor !== st.baby.id || !bmLivre() || !$('pop').hidden) return;
+  const key = opiniaoKey(st.user.id), guardado = opiniaoLer(lsGet(key));
+  if (!opiniaoMostrar({ tempos: [...st.entries.values()].map(e => e.t), guardado, agora: Date.now() })) return;
+  // Espera a versão nova, as novidades e a troca de idade abrirem antes.
+  if (!opPronto) { opTimer ||= setTimeout(() => { opPronto = true; render(); }, NATIVE ? 4500 : 2000); return; }
+  lsSet(key, JSON.stringify(opiniaoVista(guardado, Date.now())));
+  opJanela = null; opBusy = false;
+  $('ask').innerHTML = opiniaoHtml(viuJanela());
+  $('ask').hidden = false; $('ask').querySelector('.cbox').focus();   // sem foco no campo: o teclado não sobe sozinho
+}
+const opPode = () => { const b = $('ask').querySelector('[data-op="send"]'); if (b) b.disabled = opBusy || !(opJanela || $('opText').value.trim()); };
+$('ask').addEventListener('input', e => { if (e.target.id === 'opText') opPode(); });
+$('ask').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-op]'); if (!btn || opBusy) return;
+  const v = btn.dataset.op;
+  if (v === 'no') return closeAsk();
+  if (v !== 'send') {
+    opJanela = opJanela === v ? null : v;
+    for (const o of $('ask').querySelectorAll('.oppick .opt')) { const on = o.dataset.op === opJanela; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); }
+    return opPode();
+  }
+  const message = $('opText').value.trim().slice(0, OPINIAO_MAX) || null;
+  // O botão diz "Obrigado" no lugar do check, e fica um instante a mais para dar tempo de ler.
+  opBusy = true; busy(btn, true); const conf = confirmSave(btn, `<span>${OPINIAO_TEXTO.obrigado}</span>`);
+  const { error } = await sb.from('feedback').insert({ family_id: st.family.id, kind: 'popup', window_answer: opJanela, message, device: deviceText() });
+  if (error) { opBusy = false; stopConfirm(btn, conf); opPode(); return toast('Não foi possível enviar. Confira a conexão e tente de novo.'); }
+  if (!conf) btn.querySelector('.sgi').textContent = OPINIAO_TEXTO.obrigado;   // sem animação (movimento reduzido)
+  await conf?.done; await new Promise(r => setTimeout(r, 700));
+  opBusy = false; if (btn.isConnected && $('ask').contains(btn)) closeAsk();
 });
 
 /* ---------- Cartão da rotina da noite (item 82, prévia aprovada em 22/11) ---------- */
@@ -2455,10 +2493,12 @@ function askConfirm(title, text, yes, onYes, cls = 'go-del', no = 'Cancelar') {
     <div class="row2"><button class="ghost" data-ask="no">${esc(no)}</button><button class="${cls}" data-ask="yes">${esc(yes)}</button></div></div>`;
   $('ask').hidden = false; $('ask').querySelector('[data-ask="no"]').focus();
 }
-function closeAsk() { $('ask').hidden = true; $('ask').innerHTML = ''; askYes = null; }
+function closeAsk() { $('ask').hidden = true; $('ask').innerHTML = ''; askYes = null; askUsada = true; }
+let askUsada = false;   // já houve uma janela nesta abertura: a do criador (item 105) espera a próxima
 $('ask').addEventListener('click', async e => {
   const b = e.target.closest('[data-ask]');
-  if (!b) { if (e.target === $('ask')) closeAsk(); return; }
+  // Com texto escrito para o criador (item 105), o toque fora não fecha: não perde o que a pessoa digitou.
+  if (!b) { if (e.target === $('ask') && !$('ask').querySelector('#opText')?.value) closeAsk(); return; }
   if (b.dataset.ask === 'no' || !askYes) return closeAsk();
   const f = askYes; busy(b, true); await f(b); closeAsk();
 });
