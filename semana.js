@@ -48,10 +48,17 @@ export function weekPopHtml(d, v) {
   </div>`;
 }
 
-// A imagem de stories (1080 x 1920), com as cores do tema em uso.
+// A imagem de stories (1080 x 1920), sempre no tema claro.
 export async function weekImage(d, v, hide) {
   await Promise.all([400, 500].map(w => document.fonts.load(w + ' 48px "DM Sans"')));
-  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  // Sempre com as cores de dia (decisão de 10/12): lê as variáveis com o tema claro e devolve o do celular.
+  const root = document.documentElement, theme = root.getAttribute('data-theme');
+  root.setAttribute('data-theme', 'light');
+  const css = getComputedStyle(root);
+  const cores = Object.fromEntries(['bg', 'ink', 'muted', 'surface', 'sleep', 'sleep-ink', 'gorro', 'gorro-ink', 'gorro-pelo', 'gorro-pelo-ink']
+    .map(n => ['--' + n, css.getPropertyValue('--' + n).trim()]));
+  if (theme === null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', theme);
+  const col = n => cores[n];
   const icon = new Image(); icon.src = 'icons/icon-192.png'; await icon.decode();
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
   const g = c.getContext('2d'); g.textAlign = 'center';
