@@ -37,7 +37,7 @@ export function weekData({ evs, sleep, now, weights = [], milestones = [], baby,
 }
 const heading = (d, hide) => 'Semana ' + (hide ? 'do bebê' : deName(d.baby));
 
-// share: o celular sabe mandar uma imagem (no app do Android ainda não).
+// share: dá para mandar a imagem (no app, sempre; no navegador, só onde ele compartilha arquivos).
 export function weekPopHtml(d, share) {
   return `<div class="cbox sem" role="dialog" aria-modal="true" aria-labelledby="semT" tabindex="-1">
     <button class="x" data-ask="no" aria-label="Fechar">×</button>
