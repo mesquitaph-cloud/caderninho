@@ -1769,10 +1769,10 @@ svg .m-lull{fill:var(--ninar)}
 .mbfotos .mbx{position:relative;flex:none}.mbfotos .mbx button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 1.5px var(--line);color:var(--muted);font-size:16px;line-height:1;display:grid;place-items:center}
 .mbn{min-width:0}.mbn h2{margin:0;font-family:var(--display);font-weight:500;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
 .mba{color:var(--muted);font-weight:500;font-size:15px}
-/* Carrossel das fases (item 154): de borda a borda, com um pedaço do cartão vizinho à vista (item 97). */
-.mbcar{display:flex;align-items:stretch;gap:8px;margin:0 -24px;padding:0 24px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;overscroll-behavior-x:contain;flex:none}
+/* Carrossel das fases (item 154): de borda a borda, o cartão no meio e um pedaço dos vizinhos dos dois lados (item 97). */
+.mbcar{display:flex;align-items:stretch;gap:8px;margin:0 -24px;padding:0 44px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 44px;scrollbar-width:none;overscroll-behavior-x:contain;flex:none}
 .mbcar::-webkit-scrollbar{display:none}
-.mbcar>.mbph{flex:0 0 calc(100% - 48px);min-width:0;scroll-snap-align:start}
+.mbcar>.mbph{flex:0 0 100%;min-width:0;scroll-snap-align:center}
 .mbph{gap:12px;padding:16px}
 .mbphh{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mbphh h3,.mbphh h4,.mbg h3,.mbtlh{margin:0;font-family:var(--display);font-weight:500;font-size:18px}
