@@ -345,25 +345,28 @@ export function taskDay(r, evs, d) {
   const slots = r.schedule === 'diaper' ? [{ e: evs.some(e => e.kind === r.kind && !e.loose && e.t >= d && e.t < addDays(d, 1)) }] : daySlots(r, evs, d);
   return slots.length ? { done: slots.filter(x => x.e).length, of: slots.length } : null;
 }
+// A segunda-feira da primeira das 12 semanas; a última é a semana de `end`.
+const tarStart = end => addDays(end, -((new Date(end).getDay() + 6) % 7) - 7 * (WEEKS - 1));
 function taskCardsHtml({ t, evs, routines, end }) {
-  const week = t.mode === 'w', n = week ? 7 * WEEKS : DAY_SPAN, hid = (t.hide ||= {});
-  const days = Array.from({ length: n }, (_, i) => addDays(end, i - n + 1));
-  // Nas 12 semanas, cada coluna são 7 dias seguidos (a última termina ontem); o mês vai em cima quando muda.
-  const months = week ? '<div class="tkm" aria-hidden="true">' + Array.from({ length: WEEKS }, (_, w) => {
-    const m = new Date(days[7 * w]).getMonth();
-    return `<span>${!w || new Date(days[7 * w - 7]).getMonth() !== m ? MESES[m] : ''}</span>`;
-  }).join('') + '</div>' : '';
+  const week = t.mode === 'w', hid = (t.hide ||= {});
+  // 12 semanas: uma fileira por semana, de segunda a domingo. O que ainda não chegou (depois de ontem) fica em branco.
+  const start = week ? tarStart(end) : addDays(end, 1 - DAY_SPAN);
+  const days = Array.from({ length: week ? 7 * WEEKS : DAY_SPAN }, (_, i) => addDays(start, i));
+  const head = week ? '<span></span>' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(x => `<span aria-hidden="true">${x}</span>`).join('') : '';
   const cell = r => d => {
+    if (d > end) return '<span></span>';
     const x = taskDay(r, evs, d), p = x ? x.done / x.of : 0;
     const cls = !x ? 'off' : p === 1 ? 'full' : p ? 'part' : 'none';
     const say = dLong(d) + ': ' + (!x ? 'sem a tarefa' : !x.done ? 'não marcada' : x.of === 1 ? 'feita' : x.done + ' de ' + x.of);
     return `<i class="${cls}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}></i>`;
   };
   const sw = (k, on) => `<div class="trib trsw"><button class="swb" role="switch" aria-checked="${on}" data-tsw="${k}" aria-label="Mostrar este gráfico"><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
+  const grid = r => !week ? days.map(cell(r)).join('')
+    : head + days.map((d, i) => (i % 7 ? '' : `<span class="wk">${new Date(d).getDate()} ${MESES[new Date(d).getMonth()]}</span>`) + cell(r)(d)).join('');
   return taskCards(routines).map(r => {
     const k = 'tar-' + r.id, name = esc(r.kind === 'care' ? r.name : r.label);
     return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? sw(k, !hid[k]) : ''}`
-      + (hid[k] ? '' : `${months}<div class="tkg ${week ? 'w' : 'd'}">${days.map(cell(r)).join('')}</div>`) + '</section>';
+      + (hid[k] ? '' : `<div class="tkg ${week ? 'w' : 'd'}">${grid(r)}</div>`) + '</section>';
   }).join('')
     + '<div class="trl tkl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span></div>';
 }
@@ -390,8 +393,8 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
     return h + `</div><section class="card tre">${CAPI_ZZ}<h3>Os gráficos aparecem aqui</h3><p>Depois de alguns dias com sono, mamadas e fraldas anotados, dá para ver como a rotina vai mudando, dia a dia e semana a semana.</p></section>`;
   const win = trendWindow(t.mode, t.off, now, first);
   // Tarefas: sem a coluna de hoje, o período da tela termina ontem.
-  const end = Math.min(win.z, addDays(today, -1));
-  if (t.tab === 'tar') { win.z = end; win.a = addDays(end, 1 - (week ? 7 * WEEKS : DAY_SPAN)); }
+  const end = week ? addDays(today, -1 - 7 * WEEKS * t.off) : Math.min(win.z, addDays(today, -1));
+  if (t.tab === 'tar') { win.z = end; win.a = week ? tarStart(end) : addDays(end, 1 - DAY_SPAN); }
   h += `<div class="trr"><button class="arr" data-tnav="-1" aria-label="${week ? 'Semanas anteriores' : 'Dias anteriores'}"${win.canBack ? '' : ' disabled'}>‹</button>`
     + `<span>${rangeTitle(win.a, win.z)}</span><button class="arr" data-tnav="1" aria-label="${week ? 'Semanas seguintes' : 'Dias seguintes'}"${win.canFwd ? '' : ' disabled'}>›</button></div></div></div>`;
   if (loading) return h + `<div class="empty">${loading}</div>`;
