@@ -658,3 +658,7 @@ if (CEN === 'meu-bebe-v03-3m') {
   T.weights = [[0, 3250, 49, 34.5], [33, 4450, 54, 38], [62, 5400, 57.5, 39.8], [90, 6150, 60, 41.2]].map(([dd, g, cm, h], i) => ({ id: 'w' + i, family_id: F, baby_id: B, measured_on: ymd(nasc + dd * DAY), grams: g, cm, head_cm: h, note: null }));
   T.milestones = [['Primeiro sorriso', 40], ['Primeiro banho', 85]].map(([title, d]) => ({ id: 'mb' + d, family_id: F, baby_id: B, happened_on: ymd(NOW - d * DAY), title, note: null, kind: 'primeira_vez', key: title, created_at: new Date(NOW - d * DAY).toISOString() }));
 }
+
+// O popup do criador (item 105) só aparece com ?opiniao=1; nos outros testes conta como já visto.
+if (new URLSearchParams(location.search).get('opiniao')) localStorage.removeItem('cad-opiniao105-' + ME);
+else localStorage.setItem('cad-opiniao105-' + ME, '{"n":2}');
