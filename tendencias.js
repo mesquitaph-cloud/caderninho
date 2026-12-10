@@ -349,7 +349,7 @@ function taskCardsHtml({ t, evs, routines, end }) {
   const week = t.mode === 'w', n = week ? 7 * WEEKS : DAY_SPAN, hid = (t.hide ||= {});
   const days = Array.from({ length: n }, (_, i) => addDays(end, i - n + 1));
   // Nas 12 semanas, cada coluna são 7 dias seguidos (a última termina ontem); o mês vai em cima quando muda.
-  const months = week ? '<div class="tgm" aria-hidden="true">' + Array.from({ length: WEEKS }, (_, w) => {
+  const months = week ? '<div class="tkm" aria-hidden="true">' + Array.from({ length: WEEKS }, (_, w) => {
     const m = new Date(days[7 * w]).getMonth();
     return `<span>${!w || new Date(days[7 * w - 7]).getMonth() !== m ? MESES[m] : ''}</span>`;
   }).join('') + '</div>' : '';
@@ -357,15 +357,15 @@ function taskCardsHtml({ t, evs, routines, end }) {
     const x = taskDay(r, evs, d), p = x ? x.done / x.of : 0;
     const cls = !x ? 'off' : p === 1 ? 'full' : p ? 'part' : 'none';
     const say = dLong(d) + ': ' + (!x ? 'sem a tarefa' : !x.done ? 'não marcada' : x.of === 1 ? 'feita' : x.done + ' de ' + x.of);
-    return `<i class="${cls}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}>${week ? '' : new Date(d).getDate()}</i>`;
+    return `<i class="${cls}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}></i>`;
   };
   const sw = (k, on) => `<div class="trib trsw"><button class="swb" role="switch" aria-checked="${on}" data-tsw="${k}" aria-label="Mostrar este gráfico"><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
   return taskCards(routines).map(r => {
     const k = 'tar-' + r.id, name = esc(r.kind === 'care' ? r.name : r.label);
     return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? sw(k, !hid[k]) : ''}`
-      + (hid[k] ? '' : `${months}<div class="tg ${week ? 'w' : 'd'}">${days.map(cell(r)).join('')}</div>`) + '</section>';
+      + (hid[k] ? '' : `${months}<div class="tkg ${week ? 'w' : 'd'}">${days.map(cell(r)).join('')}</div>`) + '</section>';
   }).join('')
-    + '<div class="trl tgl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span></div>';
+    + '<div class="trl tkl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span></div>';
 }
 
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
