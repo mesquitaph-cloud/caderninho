@@ -11,16 +11,22 @@ export const PHASES = [
   { id: 'f2', label: 'Semanas 3 e 4', de: 14, ate: 28, frases: ['Está mais tempo acordado! Já olha seu rosto de pertinho e começa a fixar o olhar por alguns segundos.'],
     sug: ['Fixou o olhar', 'Olhou nos olhos', 'Conheceu os avós', 'Conheceu os primos'] },
   { id: 'f3', label: '1 a 2 meses', de: 28, ate: 91, frases: ['Chegou o sorriso de verdade, para você. {Ele} também começa a seguir com os olhos o que se mexe devagar.', 'Nessa hora é comum começarem as cólicas! Massagens e bolsa morna podem ajudar!'],
+    marcos: ['Primeiro sorriso', 'Seguiu o brinquedo com os olhos', 'Primeiros sons'],
     sug: ['Primeiro sorriso', 'Seguiu o brinquedo com os olhos', 'Primeiros sons'] },
   { id: 'f4', label: '3 a 4 meses', de: 91, ate: 152, frases: ['O pescoço está mais firme e as mãozinhas viraram descoberta. {Ele} acompanha objetos com o olhar e vê as cores melhor.'],
+    marcos: ['Firmou o pescoço', 'Primeira gargalhada', 'Descobriu as mãos'],
     sug: ['Firmou o pescoço', 'Primeira gargalhada', 'Descobriu as mãos', 'Dormiu a noite toda'] },
   { id: 'f5', label: '5 a 6 meses', de: 152, ate: 213, frases: ['Hora de virar de barriga para cima e para baixo! {Ele} alcança e pega o que vê, e enxerga melhor de longe.'],
+    marcos: ['Rolou'],
     sug: ['Rolou', 'Primeira papinha', 'Primeira piscina', 'Desrolou', 'Primeira viagem'] },
   { id: 'f6', label: '7 a 9 meses', de: 213, ate: 305, frases: ['Senta sem apoio e começa a explorar o chão. Passa os objetos de uma mão para a outra.'],
+    marcos: ['Sentou sem apoio', 'Engatinhou'],
     sug: ['Sentou sem apoio', 'Engatinhou', 'Primeiro dente', 'Primeira festa', 'Primeira vez no mar'] },
   { id: 'f7', label: '10 a 12 meses', de: 305, ate: 426, frases: ['Fica em pé com apoio e já faz pinça com o dedão e o indicador. Os primeiros balbucios com sentido estão chegando.'],
+    marcos: ['Ficou em pé com apoio', 'Andou com apoio', 'Ficou em pé sozinho'],
     sug: ['Ficou em pé', 'Primeiros passos', 'Primeira palavra', 'Primeiro corte de cabelo', 'Primeiro aniversário'] },
   { id: 'f8', label: '15 a 18 meses', de: 426, ate: 9999, frases: ['Anda e explora tudo, quer fazer sozinho e imita o que vê. A casa virou parque.'],
+    marcos: ['Andou sozinho'],
     sug: ['Andou sozinho', 'Primeira creche', 'Primeiro desenho'] },
 ];
 // {Ele} vira Ela, Ele ou o nome do bebê, pelo sexo cadastrado.
@@ -41,17 +47,12 @@ export function headerHtml(b, photo) {
     <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}<button class="lnk mbaf" data-act="${photo ? 'mbBabyAdjust">Ajustar' : 'mbBabyPhoto">Adicionar foto'}</button></div></div>`;
 }
 
-// Marcos sem faixa no app: a idade (em meses) é a do checklist do CDC em que 75% ou mais já fazem
-// (cdc.gov/act-early/milestones, lido em 09/12/2026; Zubler et al., Pediatrics 2022). Só decide quando a linha aparece;
-// nunca é mostrada. Nomes: os das sugestões de cada fase, já aprovados.
-export const CEDO = [['Primeiro sorriso', 2], ['Seguiu o brinquedo com os olhos', 2], ['Primeiros sons', 2],
-  ['Firmou o pescoço', 4], ['Primeira gargalhada', 4], ['Descobriu as mãos', 4], ['Rolou', 6]];
-// As linhas da idade de hoje (um mês para cada lado): primeiro os sem faixa, depois os da OMS com a faixa.
-export function marcosRows(b, milestones, now = Date.now()) {
+// Cada fase mostra só os seus marcos (item 154), na ordem da lista "marcos". Os motores levam a faixa da OMS (MOTOR);
+// nos outros, a fase vem do checklist do CDC (a idade em que 75% ou mais já fazem; cdc.gov/act-early/milestones,
+// lido em 09/12/2026; Zubler et al., Pediatrics 2022). A idade nunca é mostrada.
+export function marcosRows(b, milestones, p, now = Date.now()) {
   const m = daysOld(b.birth_date, now) / 30.4375, done = new Set(milestones.map(x => x.title));
-  const row = (t, lo, hi) => ({ t, lo, hi, done: done.has(t), m });
-  return [...CEDO.filter(([, c]) => Math.abs(c - m) <= 1.05).map(([t]) => row(t)),
-    ...MOTOR.filter(([, lo, hi]) => lo <= m + 1.05 && hi >= m - 1.05).map(([t, lo, hi]) => row(t, lo, hi))];
+  return (p.marcos || []).map(t => { const o = MOTOR.find(([n]) => n === t); return { t, lo: o?.[1], hi: o?.[2], done: done.has(t), m }; });
 }
 // A faixa de um marco num eixo de 0 a 18 meses, com o traço de hoje.
 const MX = v => +(Math.min(18, v) / 18 * 200).toFixed(1);
@@ -59,14 +60,16 @@ const faixa = r => `<svg class="mbbar" viewBox="0 0 200 14" preserveAspectRatio=
 const linha = r => `<div class="mbrow">${r.done ? '<span class="mbdone" aria-label="registrado">✓</span>'
   : `<button class="small" data-act="mbQuick" data-val="${esc(r.t)}"><span class="sgi">Registrar</span></button>`}<div><span>${esc(r.t)}</span>${r.lo ? faixa(r) : ''}</div></div>`;
 
-// "[nome] hoje" com a faixa de idade ao lado: as frases da fase e os marcos da idade, um por linha.
-export function phaseCardHtml(p, rows, b) {
+// Um cartão por fase, lado a lado (item 154). O da fase de hoje é "[nome] hoje" com a faixa de idade ao lado;
+// os outros têm a faixa de idade como título. Cada um traz as frases e só os marcos da sua fase, um por linha.
+function phaseCardHtml(p, rows, b, now) {
   const eixo = rows.some(r => r.lo) ? `<div class="mbeixo">${[0, 6, 12, 18].map(v => `<span>${v ? v + 'm' : '0'}</span>`).join('')}</div>` : '';
-  return `<section class="card mbph"><div class="mbphh"><h3>${esc(b.name)} hoje</h3><span class="mbtag">${esc(p.label)}</span></div>
+  return `<section class="card mbph" data-ph="${p.id}">${now ? `<div class="mbphh"><h3>${esc(b.name)} hoje</h3><span class="mbtag">${esc(p.label)}</span></div>` : `<div class="mbphh"><h3>${esc(p.label)}</h3></div>`}
     <p class="mbfr">${frasesOf(p, b).map(esc).join(' ')}</p>
-    ${rows.length ? `<h4 class="mbmkh">Marcos do desenvolvimento</h4><div class="mbsg">${rows.map(linha).join('')}${eixo}</div>` : ''}
-    <button class="lnk mball" data-act="mbPhases">Ver todas as fases</button></section>`;
+    ${rows.length ? `<h4 class="mbmkh">Marcos do desenvolvimento</h4><div class="mbsg">${rows.map(linha).join('')}${eixo}</div>` : ''}</section>`;
 }
+export const phasesHtml = (cur, milestones, b, now = Date.now()) =>
+  `<div class="mbcar" id="mbCar">${PHASES.map(p => phaseCardHtml(p, marcosRows(b, milestones, p, now), b, p.id === cur.id)).join('')}</div>`;
 
 // Crescimento: as medidas numa tabela como a da Caderneta de Saúde da Criança (datas em cima, uma linha para cada
 // medida, da mais antiga para a mais nova, a rolagem começa na mais nova) e "Anotar medida". O gráfico (guias Peso, Comprimento e
@@ -100,13 +103,3 @@ export function monthMark(n) {
   const a = Math.floor(n / 12), m = n % 12;
   return (a === 1 ? '1 ano' : a + ' anos') + (m ? ' e ' + (m === 1 ? '1 mês' : m + ' meses') : '');
 }
-
-// Todas as fases (passadas e futuras): a de hoje marcada.
-export function phasesSheetHtml(cur, saved, b) {
-  return PHASES.map(p => `<section class="mbfs${p.id === cur.id ? ' now' : ''}"><div class="mbphh"><h4>${esc(p.label)}</h4>${p.id === cur.id ? '<span class="mbtag">Esta fase</span>' : ''}</div>
-    <p>${frasesOf(p, b).map(esc).join(' ')}</p>
-    <div class="mbsg">${p.sug.map(t => saved.has(t)
-      ? `<div class="mbs"><span>${esc(t)}</span><span class="mbdone" aria-label="registrado">✓</span></div>`
-      : `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Registrar</span></button></div>`).join('')}</div></section>`).join('');
-}
-

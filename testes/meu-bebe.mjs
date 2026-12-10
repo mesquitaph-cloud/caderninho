@@ -1,6 +1,6 @@
 // Testes da aba Meu bebê (item 89): fases, textos aprovados em 09/12, tabela de medidas e linha do tempo.
 // Sem navegador nem banco: `node --no-warnings testes/meu-bebe.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { PHASES, phaseOf, daysOld, frasesOf, monthMark, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, phasesSheetHtml, marcosRows } from '../meubebe.js';
+import { PHASES, phaseOf, daysOld, frasesOf, monthMark, headerHtml, phasesHtml, growthCardHtml, timelineHtml, marcosRows } from '../meubebe.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
 
 const lab = d => phaseOf(d).label;
@@ -18,12 +18,18 @@ ok(PHASES.find(p => p.id === 'f3').frases.at(-1) === 'Nessa hora é comum começ
 ok(!PHASES.some(p => /atrasad|falta|normal|pediatra/i.test(p.frases.join(' '))), 'nada de atrasado, falta, normal nem pediatra');
 
 const b = { name: 'Helena', sex: 'F', birth_date: '2026-09-03' };
-const card = phaseCardHtml(phaseOf(97), marcosRows(b, [], Date.parse('2026-12-09T12:00')), b);
-for (const t of ['Helena hoje', '3 a 4 meses', 'Registrar', 'Ver todas as fases', 'Descobriu as mãos']) ok(card.includes(t), 'texto aprovado: ' + t);
-ok(!/falta|atras/i.test(card), 'o cartão não cobra nada');
+const all = phasesHtml(phaseOf(97), [{ title: 'Rolou' }], b, Date.parse('2026-12-09T12:00'));
+const cards = Object.fromEntries(all.split('<section').slice(1).map(c => [c.match(/data-ph="(f\d)"/)[1], c]));
+ok(Object.keys(cards).join() === PHASES.map(p => p.id).join(), 'um cartão por fase, na ordem');
+for (const t of ['Helena hoje', '3 a 4 meses', 'Registrar', 'Descobriu as mãos', 'Marcos do desenvolvimento']) ok(cards.f4.includes(t), 'cartão de hoje: ' + t);
+ok(!/Sentou|Rolou|Primeiro sorriso/.test(cards.f4), 'o cartão de 3 a 4 meses não traz marco de outra fase');
+ok(cards.f6.indexOf('Sentou sem apoio') > 0 && cards.f6.indexOf('Sentou sem apoio') < cards.f6.indexOf('Engatinhou') && cards.f6.includes('Faixa da OMS'), '7 a 9 meses: sentou sem apoio e engatinhou, com a faixa da OMS');
+ok(cards.f7.indexOf('Ficou em pé com apoio') < cards.f7.indexOf('Andou com apoio') && cards.f7.indexOf('Andou com apoio') < cards.f7.indexOf('Ficou em pé sozinho'), '10 a 12 meses: com apoio antes de sozinho');
+ok(PHASES.flatMap(p => p.marcos || []).length === new Set(PHASES.flatMap(p => p.marcos || [])).size, 'cada marco numa fase só');
+ok(cards.f5.includes('aria-label="registrado"'), 'o que já foi registrado não tem botão');
+ok(!all.includes('Ver todas as fases') && !/falta|atras/i.test(all), 'sem o link e sem cobrança');
 ok(headerHtml(b).includes('Helena') && headerHtml(b).includes('3 meses') && !headerHtml(b).includes('mbInfo'), 'cabeçalho: nome e idade, sem o i');
-ok(!/Esta fase|Guardar/.test(card), 'o cartão não tem mais "Esta fase" nem "Guardar"');
-ok(phaseCardHtml(phaseOf(97), marcosRows(b, []), b).includes('Marcos do desenvolvimento'), 'Marcos do desenvolvimento dentro do cartão da fase');
+ok(!/Esta fase|Guardar/.test(all), 'sem "Esta fase" nem "Guardar"');
 ok(growthCardHtml('<div id="gBox"></div>').includes('id="gBox"'), 'o gráfico entra no bloco Crescimento');
 
 const ms = [{ measured_on: '2026-10-06', grams: 4450, cm: 54, head_cm: 38 }, { measured_on: '2026-12-02', grams: 6150, cm: 60, head_cm: 41.2 }, { measured_on: '2026-11-04', grams: 5400, cm: null, head_cm: null }];
@@ -39,6 +45,3 @@ ok(tf.includes('class="tlp multi"') && (tf.match(/<img /g) || []).length === 2 &
 ok(headerHtml(b, 'https://x/b.jpg').includes('<img src="https://x/b.jpg"') && !headerHtml(b, 'https://x/b.jpg').includes('Adicionar foto</button>'), 'cabeçalho com a foto do bebê');
 ok(headerHtml(b).includes('Adicionar foto</button>') && headerHtml(b).includes('<span>H</span>'), 'sem foto: a inicial e "Adicionar foto"');
 ok(monthMark(1) === '1 mês' && monthMark(2) === '2 meses' && monthMark(12) === '1 ano' && monthMark(14) === '1 ano e 2 meses' && monthMark(24) === '2 anos', 'marcadores de mês');
-const all = phasesSheetHtml(phaseOf(97), new Set(['Rolou']), f);
-ok(all.includes('Esta fase') && all.split('mbfs').length - 1 === PHASES.length + 1 - 1 + 0 || all.includes('mbfs now'), 'todas as fases, com a de hoje marcada');
-ok(all.includes('aria-label="registrado"'), 'o que já foi registrado não tem botão');
