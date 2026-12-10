@@ -35,6 +35,7 @@
 ## O app
 
 - [Página inicial](https://soneca.app.br/): o que o Soneca faz.
+- [App para anotar mamadas, sono e fraldas](https://soneca.app.br/app-para-anotar-mamadas-sono-e-fraldas): o que dá para anotar no Soneca, como a família anota junto e onde baixar.
 - [App Store (iPhone)](https://apps.apple.com/br/app/id6821448149)
 - [Google Play (Android)](https://play.google.com/store/apps/details?id=br.app.soneca)
 - [Quem faz o Soneca](https://soneca.app.br/quem-faz): O Soneca é feito por Patrick Harris de Mesquita, médico de família formado pela Santa Casa de SP, com residência na USP e mestrado no Canadá. Os guias são escritos e revisados por ele, com fontes.
