@@ -5,7 +5,7 @@
 // idade em duração (nunca hora no relógio). Sem estado: o app.js passa a hora do "Acordou", o nascimento
 // e menina ou menino. Os textos foram aprovados palavra por palavra pelo Patrick em 13/11.
 import { MIN, HOUR, pad, startOfDay, addDays, esc } from './util.js';
-import { NIGHT_START, NIGHT_END } from './noite.js';
+import { NIGHT_START, NIGHT_END, napsOf } from './noite.js';
 
 // Tempo acordado entre um sono e outro, por idade, da Cleveland Clinic ("Wake Windows by Age",
 // https://health.clevelandclinic.org/wake-windows-by-age, 25/04/2024, conferido em 13/11/2026), em
@@ -108,6 +108,31 @@ export function mergeShort(sleeps) {
   }
   return out;
 }
+// O despertar no meio da soneca (item 111, aprovado em 09/12): duas sonecas de dia viram uma só quando
+// (a) o tempo acordado é menor que 25% da janela do bebê, entre 10 e 20 min (10 min sem 5 dias anotados),
+// (b) não houve mamada no intervalo, salvo se ele foi menor que 10 min, e (c) a soneca de antes durou menos
+// de 75% da soneca típica (mediana dos últimos 14 dias). Devolve os mesmos sonos [início, fim]; cada um
+// leva .asleep (o tempo dormindo, sem o acordado) e .wakes (cada despertar, em ms). A noite não muda.
+export const GAP_MIN = 10 * MIN, GAP_MAX = 20 * MIN, GAP_SHARE = .25, SHORT_NAP = .75;
+export function joinNaps(sleeps, feeds, rule, now) {
+  const today = startOfDay(now), short = mergeShort(sleeps);
+  const per = Array.from({ length: 14 }, (_, k) => dayWindows(short, rule, addDays(today, -k)));
+  const count = n => per.slice(0, n).filter(x => x.length).length;
+  const days = count(7) >= NEED_DAYS ? 7 : count(14) >= NEED_DAYS ? 14 : 0;
+  const gapMax = days ? Math.min(GAP_MAX, Math.max(GAP_MIN, pct(per.slice(0, days).flat(), .5) * GAP_SHARE)) : GAP_MIN;
+  const lens = Array.from({ length: 14 }, (_, k) => napsOf(sleeps, rule, addDays(today, -k))).flat().map(([x, y]) => y - x);
+  const typical = lens.length ? pct(lens, .5) : 0;
+  const isNap = s => napsOf([s], rule, startOfDay(s[0])).length > 0;
+  const out = [];
+  for (const s of sleeps) {
+    const [x, y] = s, p = out.at(-1), gap = p ? x - p[1] : 0;
+    if (p && gap > 0 && gap < gapMax && p.asleep < SHORT_NAP * typical && isNap(p) && isNap(s)
+      && startOfDay(p[0]) === startOfDay(x) && (gap < GAP_MIN || !feeds.some(t => t >= p[1] && t <= x))) {
+      p[1] = y; p.asleep += y - x; p.wakes.push(gap);
+    } else out.push(Object.assign([x, y], { asleep: y - x, wakes: [] }));
+  }
+  return out;
+}
 // As janelas que contam no dia d, em ms: do "Acordou" de dia (o fim do sono de antes, depois do fim da
 // noite) até o "Dormiu" de uma soneca de dia, de 15 min (WAKE_SHORT) a 6 h. A que termina no sono da noite
 // fica fora. sleeps já com os despertares curtos juntados (mergeShort).
@@ -150,10 +175,10 @@ export function ownWindow(ws) {
 // "direto até a noite" de 3 meses em diante (a mediana do bebê, ou o meio da faixa da idade; null abaixo
 // de 3 meses). Os sonos entram com os despertares curtos juntados (mergeShort).
 export const NEED_DAYS = 5, MID_MONTHS = 3;
-export function babyWin(sleeps, rule, birth, now, ageAt = now) {
+export function babyWin(sleeps, rule, birth, now, ageAt = now, feeds = []) {
   const age = wakeRef(birth, ageAt);
   if (!age) return { ref: null, own: false, days: 0, n: 0, valid: 0, nap: null, mid: null };
-  sleeps = mergeShort(sleeps);
+  sleeps = mergeShort(joinNaps(sleeps, feeds, rule, now));
   const today = startOfDay(now), per = [];
   for (let k = 0; k < 14; k++) per.push(dayWindows(sleeps, rule, addDays(today, -k)));
   const count = n => per.slice(0, n).filter(x => x.length).length;
@@ -175,25 +200,25 @@ export function babyWin(sleeps, rule, birth, now, ageAt = now) {
 // segunda revisão depois da anterior. Nada é guardado: sai dos registros, igual em todos os celulares da
 // família. Corrigir um registro antigo refaz a conta. Perto da noite segue pela hora (nearNight).
 // A conta feita na virada para o dia d: os sonos já terminados e a idade em d.
-const winAt = (sleeps, rule, birth, d) => babyWin(sleeps.filter(s => s[1] <= d), rule, birth, addDays(d, -1), d);
+const winAt = (sleeps, rule, birth, d, feeds) => babyWin(sleeps.filter(s => s[1] <= d), rule, birth, addDays(d, -1), d, feeds);
 // O dia da última revisão até hoje.
 export function reviewDay(birth, now) {
   const today = startOfDay(now);
   return addDays(today, -((new Date(today).getDay() - new Date(birth + 'T00:00').getDay() + 7) % 7));
 }
 // Como o babyWin, mas parado na semana. valid (o contador do item 73) continua sendo o de agora.
-export function weekWin(sleeps, rule, birth, now) {
-  const live = babyWin(sleeps, rule, birth, now);
+export function weekWin(sleeps, rule, birth, now, feeds = []) {
+  const live = babyWin(sleeps, rule, birth, now, now, feeds);
   if (!birth) return live;
   const today = startOfDay(now), last = reviewDay(birth, now), prev = addDays(last, -7);
   let w = null;
-  if (!winAt(sleeps, rule, birth, prev).own) {
+  if (!winAt(sleeps, rule, birth, prev, feeds).own) {
     for (let d = addDays(prev, 1); d <= today && !w; d = addDays(d, 1)) {
-      const x = winAt(sleeps, rule, birth, d);
+      const x = winAt(sleeps, rule, birth, d, feeds);
       if (x.own) w = x;
     }
   }
-  return { ...(w || winAt(sleeps, rule, birth, last)), valid: live.valid };
+  return { ...(w || winAt(sleeps, rule, birth, last, feeds)), valid: live.valid };
 }
 
 // Perto da noite (A = hora do "Acordou", N = começo da noite daquele dia, nap = soneca típica, mid = o

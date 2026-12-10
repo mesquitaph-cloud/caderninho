@@ -1230,6 +1230,8 @@ body.pull-back .ptr svg{transition:opacity .2s}
 .trd{background:var(--surface2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .trd .td,.trd .tx{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .trd b{font-family:var(--display);font-weight:500;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+/* A marca do despertar no meio da soneca (item 111) */
+.trd .trw{align-self:flex-start;margin-top:8px;font-style:normal;font-size:13px;background:var(--sleep);color:var(--sleep-ink);border-radius:999px;padding:4px 12px;font-variant-numeric:tabular-nums}
 .trpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trpair>div{display:flex;flex-direction:column;gap:2px}
 .trd .tf{font-size:12px;color:var(--muted)}
 svg.trc{width:100%;height:auto;display:block;overflow:visible}

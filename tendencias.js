@@ -22,6 +22,7 @@
 import { HOUR, MIN, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
 import { nights, nightName } from './noites.js';
 import { OLD_RULE, bounds, napsOf } from './noite.js';
+import { joinNaps } from './janela.js';
 
 export const DAY_SPAN = 14, WEEKS = 12;
 const FEW_DAY = 4, FEW_WEEK = 4, GAP = 3 * HOUR, EMPTY_DAYS = 3;
@@ -79,9 +80,10 @@ export function dayRows(days, evs, now, rule) {
   const { out, open } = sleepIntervals(evs), ivs = out.filter(([x, y]) => y - x <= LONG_SLEEP);
   const nmap = new Map(nights(days[0], addDays(days.at(-1), 1), evs, out, now, rule).map(n => [n.d, n]));
   const marks = evs.filter(e => e.kind === 'sleep' || e.kind === 'wake');
+  const joined = joinNaps(ivs, evs.filter(e => e.kind === 'feed').map(e => e.t), rule, now);   // o despertar no meio da soneca (item 111)
   return days.map(d => {
     const d1 = addDays(d, 1), { day0, w0, w1 } = bounds(rule, d);
-    const naps = napsOf(ivs, rule, d);
+    const naps = napsOf(joined, rule, d);
     const all = withOpen(ivs, open, now), day = clip(all, d), dayNap = clip(napsOf(all, rule, d), d);   // do dia de calendário, o que é soneca e o que é noite
     const n = nmap.get(d) || null, ns = n ? n.ns : [];
     const started = ivs.filter(([x]) => x >= day0 && x < bounds(rule, d1).day0);   // o dia e a noite que começa nele
@@ -99,7 +101,7 @@ export function dayRows(days, evs, now, rule) {
       d, any: evs.some(e => e.t >= d && e.t < d1),
       few: marks.filter(e => e.t >= d && e.t < d1).length < FEW_DAY,
       day, dayNap, dayNight: day - dayNap,
-      nap: sum(naps, ([x, y]) => y - x), naps: naps.length,
+      nap: sum(naps, n => n.asleep), naps: naps.length, wakeGaps: naps.flatMap(n => n.wakes),
       night: sum(ns, ([x, y]) => y - x), hasNight: ns.length > 0, whole,
       desp: n ? n.wakes.length : 0,
       wk: n ? n.wakes.map(w => w.at - d) : [],                 // cada despertar, na hora do acordou, desde 0h de d
@@ -220,8 +222,10 @@ function lightText(k, week) {
   return 'A barra mais clara é ' + (week ? 'uma semana com menos de 4 dias anotados' : 'um dia com poucos registros') + '. O número pode ser menor do que o que aconteceu, porque nem tudo foi anotado.';
 }
 const infoBtn = (k, open) => `<button class="tri" data-tinfo="${k}" aria-expanded="${open}" aria-label="O que este gráfico mostra">i</button>`;
+// A marca do despertar do dia tocado (item 111, texto aprovado em 09/12).
+const napMark = w => w.length ? `<em class="trw">${w.length} ${w.length === 1 ? 'despertar' : 'despertares'} · ${dur(w.reduce((s, x) => s + x, 0))}</em>` : '';
 const infoBox = (k, cls, week, night) => `<div class="trib" role="note"><svg viewBox="0 0 44 36" aria-hidden="true"><rect class="${cls}" x="6" y="6" width="12" height="28" rx="3"/><rect class="${cls} fewr" x="26" y="18" width="12" height="16" rx="3"/></svg>`
-  + `<div><p>${defs(k, night.de, night.c)}</p><p>${lightText(k, week)}</p></div></div>`;
+  + `<div><p>${defs(k, night.de, night.c)}</p>${k === 'naps' ? '<p>Se o bebê acorda e volta a dormir logo, registramos o despertar, mas contamos como uma grande soneca. A janela de sono começa quando ela termina.</p>' : ''}<p>${lightText(k, week)}</p></div></div>`;
 const read = (d, n, x = '', few = '') => `<div class="trd" aria-live="polite"><span class="td">${d}</span><b>${n}</b>${x ? `<span class="tx">${x}</span>` : ''}${few ? `<span class="tf">${few}</span>` : ''}</div>`;
 const fewDay = (it, week) => it.sFew ? 'Poucos registros' + (week ? ` (${it.ok} de ${it.n} ${it.n === 1 ? 'dia' : 'dias'})` : '') + ': o número pode não ser fiel.' : '';
 const fewNight = (it, week) => it.nFew ? (week ? `Poucas noites anotadas do começo ao fim (${it.okN} de ${it.n})` : 'Noite não anotada do começo ao fim') + ': o número pode não ser fiel.' : '';
@@ -381,6 +385,7 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, who, chips =
     + bars({ its: hrs('longest'), series: [['longest', 'tb-night']], max: maxL, step: 2, fmt: v => v + 'h', sel, week, name: 'Maior sono seguido', few: nF }));
   const nn = week ? dec(cur.naps) : String(cur.naps);
   h += card('naps', 'Sonecas', 'tb-nap', read(lab + per, nn + (nn === '1' ? ' soneca' : ' sonecas'), cur.napEach ? dur(cur.napEach) + ' cada, em média' : '', fewDay(cur, week))
+    .replace(/<[/]div>$/, (week ? '' : napMark(cur.wakeGaps || [])) + '</div>')
     + bars({ its, series: [['naps', 'tb-nap']], max: maxN, step: 2, fmt: String, sel, week, name: 'Sonecas por dia', few: sF }));
   return h;
 }
