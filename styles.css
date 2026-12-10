@@ -1820,5 +1820,4 @@ svg .m-lull{fill:var(--ninar)}
 .tkg i.none,.tkl i.none{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--muted) 40%,var(--surface))}
 .tkg i.off,.tkl i.off{background:radial-gradient(circle,color-mix(in srgb,var(--muted) 55%,var(--surface)) 0 2px,transparent 2.5px)}
 .trl.tkl i{width:12px;height:12px}
-.trib.trsw{align-items:center;justify-content:flex-end}.trsw .swb{padding:0;display:flex}
 .trl.tkl span{display:inline-flex;align-items:center;gap:6px}

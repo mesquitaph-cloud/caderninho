@@ -348,7 +348,7 @@ export function taskDay(r, evs, d) {
 // A segunda-feira da primeira das 12 semanas; a última é a semana de `end`.
 const tarStart = end => addDays(end, -((new Date(end).getDay() + 6) % 7) - 7 * (WEEKS - 1));
 function taskCardsHtml({ t, evs, routines, end }) {
-  const week = t.mode === 'w', hid = (t.hide ||= {});
+  const week = t.mode === 'w';
   // 12 semanas: uma fileira por semana, de segunda a domingo. O que ainda não chegou (depois de ontem) fica em branco.
   const start = week ? tarStart(end) : addDays(end, 1 - DAY_SPAN);
   const days = Array.from({ length: week ? 7 * WEEKS : DAY_SPAN }, (_, i) => addDays(start, i));
@@ -360,13 +360,14 @@ function taskCardsHtml({ t, evs, routines, end }) {
     const say = dLong(d) + ': ' + (!x ? 'sem a tarefa' : !x.done ? 'não marcada' : x.of === 1 ? 'feita' : x.done + ' de ' + x.of);
     return `<i class="${cls}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}></i>`;
   };
-  const sw = (k, on) => `<div class="trib trsw"><button class="swb" role="switch" aria-checked="${on}" data-tsw="${k}" aria-label="Mostrar este gráfico"><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
+  // O i: título e uma frase (texto aprovado por Patrick em 09/12), como nas Mamadas.
+  const why = (r, name) => `<div class="trib"><div><b>${name}</b><p>Cada quadrado é um dia. ${(r.schedule === 'count' ? r.per_day : (r.times || []).length) > 1
+    ? 'Quanto mais forte a cor, mais vezes a tarefa foi marcada.' : 'Pintado quando a tarefa foi marcada.'}</p></div></div>`;
   const grid = r => !week ? days.map(cell(r)).join('')
     : head + days.map((d, i) => (i % 7 ? '' : `<span class="wk">${new Date(d).getDate()} ${MESES[new Date(d).getMonth()]}</span>`) + cell(r)(d)).join('');
   return taskCards(routines).map(r => {
     const k = 'tar-' + r.id, name = esc(r.kind === 'care' ? r.name : r.label);
-    return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? sw(k, !hid[k]) : ''}`
-      + (hid[k] ? '' : `<div class="tkg ${week ? 'w' : 'd'}">${grid(r)}</div>`) + '</section>';
+    return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? why(r, name) : ''}<div class="tkg ${week ? 'w' : 'd'}">${grid(r)}</div></section>`;
   }).join('')
     + '<div class="trl tkl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span></div>';
 }
