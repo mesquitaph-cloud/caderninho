@@ -66,6 +66,8 @@ Nas primeiras semanas, se passou muito tempo desde a última mamada, vale acord�
 
 Até os 2 meses, a média é de 14 horas e meia, somando dia e noite. A variação é grande: de 9 a 20 horas. Para outras idades, veja [Quantas horas o bebê dorme por idade](https://soneca.app.br/guias/horas-de-sono).
 
+Dorme muito de dia e acorda à noite? Veja [Bebê trocou o dia pela noite](https://soneca.app.br/guias/bebe-trocou-o-dia-pela-noite).
+
 ### De quanto em quanto tempo o recém-nascido precisa mamar?
 
 No peito, costumam ser de 8 a 12 mamadas em 24 horas. Na mamadeira, pelo menos 8. A Academia Americana de Pediatria orienta que o bebê amamentado não passe de 2 a 3 horas sem mamar durante o dia, nem de 4 horas à noite, nas primeiras semanas.
@@ -129,16 +131,131 @@ Galland BC e colaboradores. [Normal sleep patterns in infants and children](http
 
 ---
 
+## Bebê trocou o dia pela noite: o que ajuda
+
+URL: https://soneca.app.br/guias/bebe-trocou-o-dia-pela-noite
+Revisado em: dez. 2026
+
+Bebê trocou o dia pela noite porque ainda está acertando o relógio biológico. O recém-nascido não diferencia dia e noite.
+
+O que ajuda é mostrar a diferença: dia com luz e movimento da casa, noite com pouca luz e calma. A mudança vem aos poucos.
+
+### Por que o recém-nascido troca o dia pela noite?
+
+O relógio biológico é um ritmo de cerca de 24 horas que organiza o sono, os hormônios e a temperatura. O nome técnico é ritmo circadiano.
+
+Ele começa a se formar na gravidez, com sinais que vêm da mãe. Depois do parto, ainda precisa amadurecer. No começo, o sono vem em muitos pedaços, de dia e de noite.
+
+A luz é o principal sinal que acerta esse relógio. Ter um RN trocando o dia pela noite não é erro de ninguém.
+
+### Até quando o bebê fica trocando o dia pela noite?
+
+Não há data certa. O ritmo de sono costuma aparecer com mais clareza depois dos 2 meses. Por volta dos 2 a 3 meses, o sono começa a se juntar mais à noite.
+
+Acordar de madrugada para mamar continua, mesmo com o relógio mais acertado.
+
+### O que ajuda a separar o dia da noite?
+
+#### De dia
+
+- Abra as cortinas e deixe a luz entrar.
+- Converse e brinque quando ele estiver acordado.
+- Não precisa fazer silêncio nas sonecas.
+
+#### De noite
+
+- Deixe a luz baixa.
+- Fale pouco e baixinho.
+- Mame, troque se precisar e volte para o berço.
+- Deixe a brincadeira para o dia.
+
+#### Uma rotina da noite
+
+Repetir os mesmos passos antes de dormir pode ajudar a marcar o começo da noite. Não precisa de horário fixo. No Soneca, você monta a sua rotina da noite, com passos como deixar o ambiente calmo, banho e massagem.
+
+Nas primeiras semanas, as mamadas não esperam o bebê acordar. Veja [quando acordar para mamar](https://soneca.app.br/guias/recem-nascido-dorme-muito).
+
+Em um estudo com 56 bebês de 6 a 12 semanas, os que dormiam melhor à noite pegavam mais luz no começo da tarde.
+
+### E o sono de quem cuida?
+
+Quando der, durma enquanto o bebê dorme. Se houver outra pessoa, dividam a noite.
+
+Se o sono apertar com o bebê no colo, coloque ele no berço ou passe para alguém acordado. Dormir com o bebê no sofá ou na poltrona é perigoso.
+
+### Quando falar com o pediatra?
+
+Fale com o pediatra no mesmo dia se o bebê:
+
+- está mamando menos ou não está ganhando peso;
+- está molhando menos fraldas;
+- está com a pele ou os olhos amarelados.
+
+Procure um pronto-socorro na hora (ou ligue 192) se ele:
+
+- está difícil de acordar ou não consegue mamar;
+- está molinho ou se mexendo menos;
+- tem 38 °C ou mais, ou menos de 36 °C, antes dos 3 meses;
+- respira com esforço, muito rápido ou com pausas;
+- está com os lábios ou a pele azulados, acinzentados ou muito pálidos.
+
+### Perguntas frequentes
+
+#### Preciso manter o bebê acordado de dia?
+
+Não. A ideia é deixar o dia claro e com os barulhos da casa, sem impedir o sono.
+
+#### A soneca de dia precisa ser no escuro?
+
+Nesta fase, não precisa. A luz do dia ajuda o bebê a diferenciar o dia da noite.
+
+Fontes:
+
+American Academy of Pediatrics. [Reversing Day-Night Reversal](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/Reversing-Day-Night-Reversal.aspx), 2009.
+
+American Academy of Pediatrics. [A Parent's Guide to Safe Sleep](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/a-parents-guide-to-safe-sleep.aspx), 2026.
+
+American Academy of Pediatrics. [How Often To Breastfeed](https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/How-Often-to-Breastfeed.aspx), 2015.
+
+NHS. [Helping your baby to sleep](https://www.nhs.uk/baby/caring-for-a-newborn/helping-your-baby-to-sleep/), 2025.
+
+NHS. [Jaundice in babies](https://www.nhs.uk/conditions/jaundice-newborn/), 2026.
+
+NHS. [When to get urgent medical help for babies and children under 5](https://www.nhs.uk/baby/health/is-your-baby-or-toddler-seriously-ill/), 2026.
+
+Sociedade Brasileira de Pediatria. [Higiene do sono, atualização 2021](https://www.sbp.com.br/fileadmin/user_upload/23196c-DC_Higiene_do_Sono_-_Atualizacao_2021.pdf).
+
+Rivkees SA. [Developing circadian rhythmicity in infants](https://doi.org/10.1542/peds.112.2.373). Pediatrics, 2003.
+
+Mirmiran M, Maas YG, Ariagno RL. [Development of fetal and neonatal sleep and circadian rhythms](https://doi.org/10.1053/smrv.2002.0243). Sleep Medicine Reviews, 2003.
+
+Harrison Y. [The relationship between daytime exposure to light and night-time sleep in 6-12-week-old infants](https://doi.org/10.1111/j.1365-2869.2004.00435.x). Journal of Sleep Research, 2004.
+
+---
+
 ## Sono do bebê mês a mês: de 1 mês a 1 ano
 
 URL: https://soneca.app.br/guias/sono-bebe-mes-a-mes
-Revisado em: dez. 2026
+Revisado em: 9 dez. 2026
 
 Entre 1 mês e 1 ano, o bebê dorme em média de 12h36 a 14h36 por dia, somando dia e noite. A média cai pouco ao longo do primeiro ano, e a variação entre bebês saudáveis é grande. Os estudos medem poucas idades, por isso, nos meses sem número próprio, esta página mostra a faixa medida mais próxima.
 
 Se o seu bebê mama bem, ganha peso e fica esperto quando está acordado, ele está dormindo o que precisa.
 
 Os números vêm de uma revisão de 34 estudos com bebês saudáveis de vários países, em que os pais anotaram o sono em diários ou responderam questionários. São médias, não metas: muitos bebês saudáveis dormem bem mais ou bem menos. Para o total de horas, veja também [Quantas horas o bebê dorme por idade](https://soneca.app.br/guias/horas-de-sono). Para o tempo acordado, veja [Janela de sono do bebê](https://soneca.app.br/guias/janela-de-sono).
+
+### Tabela: horas de sono e sonecas por mês
+
+| Idade | Média de sono por dia | Onde ficam 95% dos bebês | Sonecas por dia (média) |
+| 1 e 2 meses | 14h36 | 9h18 a 20h | cerca de 3 |
+| 3 meses | 13h36 | 9h24 a 17h48 | cerca de 3 |
+| 4 e 5 meses | entre 13h36 (3 meses) e 12h54 (6 meses) | sem medida própria | cerca de 3 |
+| 6 meses | 12h54 | 8h48 a 17h | 2 (2,2 dos 6 aos 11 meses) |
+| 7 e 8 meses | entre 12h54 (6 meses) e 12h36 (9 meses) | sem medida própria | 2 |
+| 9 meses | 12h36 | 9h24 a 15h48 | 2 |
+| 10 e 11 meses | entre 12h36 (9 meses) e 12h54 (12 meses) | sem medida própria | 2 |
+| 12 meses | 12h54 | 10h06 a 15h48 | 1 (1,2 entre 1 e 2 anos) |
+| 1 a 2 anos | 12h36 | 10h a 15h12 | 1 (1,2) |
 
 ### Sono do bebê de 1 mês
 
@@ -257,6 +374,24 @@ Mindell JA, Li AM, Sadeh A, Kwon R, Goh DYT. [Bedtime routines for young childre
 
 Douglas PS, Hill PS. [Behavioral sleep interventions in the first six months of life do not improve outcomes for mothers or infants: a systematic review](https://doi.org/10.1097/DBP.0b013e31829cafa6). Journal of Developmental & Behavioral Pediatrics, 2013; 34(7): 497–507.
 
+### Perguntas frequentes
+
+#### Qual é a posição mais segura para o bebê dormir?
+
+De barriga para cima, em berço ou moisés, numa superfície firme, plana e sem inclinação. Sem travesseiro, cobertor solto ou brinquedo. A Academia Americana de Pediatria diz que isso vale até 1 ano.
+
+#### Como colocar o bebê no berço sem ele acordar?
+
+Não há estudo que mostre um jeito que funcione melhor. Para muitas famílias, ajuda deitar o bebê quando ele já está sonolento, ainda um pouco desperto. Se ele acordar, pegar no colo de novo é uma escolha válida e não estraga nada.
+
+#### Tem problema o recém-nascido dormir no colo ou na mamada?
+
+Não. Ele adormece com facilidade no colo, na mamada ou no balanço. Quando cair no sono, deite-o de barriga para cima.
+
+#### Uma rotina antes de dormir ajuda?
+
+Numa pesquisa com mães de 10.085 crianças de 0 a 5 anos, as que tinham rotina consistente na hora de dormir adormeciam mais rápido, acordavam menos e dormiam mais. Por ser pesquisa de questionário, mostra associação e não prova que a rotina causa o sono melhor.
+
 ---
 
 ## Como ensinar o bebê a dormir sozinho no berço (e quando não precisa)
@@ -328,6 +463,24 @@ Gradisar M, Jackson K, Spurrier NJ e colegas. [Behavioral Interventions for Infa
 
 Price AMH, Wake M, Ukoumunne OC, Hiscock H. [Five-year follow-up of harms and benefits of behavioral infant sleep intervention: randomized trial](https://pubmed.ncbi.nlm.nih.gov/22966034/). Pediatrics, 2012; 130(4): 643–651.
 
+### Perguntas frequentes
+
+#### A partir de que idade dá para ensinar o bebê a dormir sozinho?
+
+Não existe uma idade exata. Os estudos citados fizeram o treino com bebês de 6 meses ou mais. Antes disso, uma revisão não encontrou que essas técnicas reduzissem o choro nem prevenissem problemas de sono mais tarde.
+
+#### Preciso ensinar meu bebê a dormir sozinho?
+
+Não. É uma opção para quando o jeito de dormir está pesando para a família. Se está funcionando para vocês, não há o que consertar.
+
+#### Quais são os métodos de treino de sono?
+
+Extinção gradual: voltar para acalmar depois de intervalos cada vez maiores. Adiar a hora de dormir: o bebê vai para a cama mais tarde e o horário é antecipado aos poucos. Ficar ao lado: você fica perto do berço e vai se afastando ao longo dos dias.
+
+#### O treino de sono faz mal ao bebê?
+
+Os estudos citados não encontraram dano, mas têm limites. Um deles tinha só 43 bebês, e nenhum diz nada sobre treinar antes dos 6 meses. Não encontrar diferença não prova que não exista nenhuma.
+
 ---
 
 ## Rotina de sono do bebê: o que muda dos 0 aos 12 meses
@@ -348,6 +501,8 @@ A rotina de um bebê não precisa ser igual à de outro.
 ### Rotina de sono do recém-nascido, de 0 a 3 meses
 
 Até os 2 meses, o bebê dorme em média 14 horas e meia por dia, somando dia e noite. Aos 3 meses, a média é de 13 horas e meia. O sono vem em pedaços espalhados pelas 24 horas, e dia e noite ainda se misturam. Nesta fase, o desenho do dia vem do bebê: ele acorda, mama, fica um tempo acordado e dorme de novo. A rotina de sono do bebê de 1 mês é essa também.
+
+Se o bebê trocou o dia pela noite, [veja o que ajuda](https://soneca.app.br/guias/bebe-trocou-o-dia-pela-noite).
 
 ### Rotina de sono de 4 a 11 meses
 
@@ -390,6 +545,24 @@ O tempo de sono, sozinho, raramente é motivo de preocupação. Fale com o pedia
 Procure atendimento no mesmo dia se ele estiver difícil de acordar, mole ou sem reação mesmo acordado.
 
 Se ele mama, cresce e fica esperto acordado, uma rotina diferente da de outro bebê não pede exame nem remédio.
+
+### Perguntas frequentes
+
+#### Quantas sonecas o bebê faz por dia?
+
+Até os 5 meses, em média 3 por dia. Dos 6 aos 11 meses, 2. Entre 1 e 2 anos, 1. São médias, não um horário a seguir.
+
+#### A rotina do meu bebê precisa ser igual à de outro?
+
+Não. Muitos bebês saudáveis fazem uma soneca a mais ou a menos que a média.
+
+#### Preciso seguir horários à risca nos primeiros meses?
+
+Não. Nos primeiros 6 meses, seguir horários à risca não mostrou benefício. Nessa fase, o desenho do dia vem do bebê.
+
+#### Uma rotina antes de dormir ajuda?
+
+Em um estudo com mães sorteadas para seguir uma rotina por 2 semanas, o grupo da rotina levou menos tempo para pegar no sono e acordou menos à noite. Não existe uma rotina certa, e uma noite sem ela não estraga nada.
 
 ---
 
@@ -646,6 +819,24 @@ Henderson JMT, France KG, Owens JL, Blampied NM. Sleeping through the night: the
 Macknin ML, Piedmonte M, Jacobs J, Skibinski C. [Symptoms associated with infant teething: a prospective study](https://pubmed.ncbi.nlm.nih.gov/10742315/). Pediatrics, 2000; 105(4): 747–752.
 
 Marcus CL et al. [Diagnosis and management of childhood obstructive sleep apnea syndrome](https://pubmed.ncbi.nlm.nih.gov/22926173/). Pediatrics, 2012; 130(3): 576–584.
+
+### Perguntas frequentes
+
+#### Por que o bebê com sono não dorme?
+
+Sono e vontade de dormir nem sempre andam juntos. Os motivos mais comuns são fome, fralda suja, calor ou frio, luz, barulho ou muita gente em volta, um dia diferente do habitual e uma doença começando, como um resfriado.
+
+#### Bebê agitado para dormir pode ser cansaço demais?
+
+É uma explicação que faz sentido para quem cuida, mas nenhum estudo mediu isso. O mais útil é olhar os sinais do próprio bebê (bocejar, desviar o olhar, ficar irritado) e tentar o sono quando eles aparecem.
+
+#### O bebê se mexe e faz barulho dormindo. Isso quer dizer que algo o incomoda?
+
+Não. Durante o sono, o bebê se mexe, faz barulhos, sorri, franze o rosto e às vezes chora sem acordar. Isso faz parte do sono dele.
+
+#### O que anotar quando o bebê não dorme à noite?
+
+A hora em que acordou e dormiu, a hora da última mamada, o que aconteceu no dia, como ele estava antes de tentar dormir e o que ajudou. Com uma ou duas semanas de anotações, fica mais fácil ver se existe um padrão.
 
 ---
 
