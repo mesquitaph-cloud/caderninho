@@ -95,10 +95,11 @@ export function createClient() {
     rpc: async () => ({ data: null, error: null }),
     // Armazenamento de mentira: guarda o tamanho e devolve um desenho como "link temporário".
     storage: { from: () => ({
-      upload: async (path, blob) => { (window.__stor ||= {})[path] = blob.size; return { data: { path }, error: null }; },
+      upload: async (path, blob) => { (window.__stor ||= {})[path] = blob.size; (window.__blobs ||= {})[path] = blob; return { data: { path }, error: null }; },
       remove: async paths => { paths.forEach(p => delete (window.__stor ||= {})[p]); return { data: paths, error: null }; },
       list: async dir => { const seen = new Map(); for (const p of Object.keys(window.__stor || {})) if (p.startsWith(dir + '/')) { const n = p.slice(dir.length + 1).split('/'); seen.set(n[0], n.length > 1 ? null : 1); } return { data: [...seen].map(([name, id]) => ({ name, id })), error: null }; },
-      createSignedUrls: async paths => ({ data: paths.map((path, i) => ({ path, signedUrl: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="hsl(' + (i * 70 % 360) + ',35%,45%)"/></svg>') })), error: null }),
+      download: async path => window.__blobs?.[path] ? { data: window.__blobs[path], error: null } : { data: null, error: { message: 'sem arquivo' } },
+      createSignedUrls: async paths => ({ data: paths.map((path, i) => ({ path, signedUrl: window.__blobs?.[path] ? URL.createObjectURL(window.__blobs[path]) : 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 3"><rect width="4" height="3" fill="hsl(' + (i * 70 % 360) + ',35%,45%)"/></svg>') })), error: null }),
     }) },
     channel: () => ch, removeChannel() {},
   };
