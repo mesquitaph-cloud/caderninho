@@ -4140,7 +4140,7 @@ function drawTrendsPane() {
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Tendências</h2></div><div class="soft">Cadastre o bebê da família para ver as tendências.</div>'; return; }
   const now = Date.now(), first = trendFirst(b);
   let loading = '';
-  if (t.tab === 'sono' || t.tab === 'mam') {
+  if (t.tab !== 'ord') {
     const { a } = trendWindow(t.mode, t.off, now, first);
     if (olderMissing(a)) { loadOlder(a); loading = olderFailed() ? 'Não foi possível carregar os registros.' : 'Carregando…'; }
   }
