@@ -269,7 +269,7 @@ if (CEN === 'sem-familia' || CEN === 'app-convite') {
   // A Ca: conta nova, nome e Termos aceitos, nenhuma família. O convite "teste-convite" vale.
   ME = 'u-ca';
   T.profiles.push({ id: ME, display_name: 'Ca' });
-  T.consents = [{ kind: 'terms', version: '1.6', family_id: null, created_at: '2026-10-17T12:00:00Z' }];
+  T.consents = [{ kind: 'terms', version: '1.7', family_id: null, created_at: '2026-10-17T12:00:00Z' }];
   const fam = T.families.splice(0), mem = T.family_members.splice(0);
   RPC.invite_info = ({ tok }) => tok === 'teste-convite'
     ? [{ creator_name: 'Carol', family_name: fam[0].name, is_valid: true }] : [];
@@ -291,7 +291,7 @@ if (CEN === 'bv-nova' || CEN === 'app-lembrete') {
   T.family_members = [{ family_id: 'f-2', user_id: ME, joined_at: new Date().toISOString() }];
   T.babies = [{ id: 'b-2', family_id: 'f-2', name: 'Pedro', birth_date: ymd(NOW - 20 * DAY), sex: 'M', created_at: new Date().toISOString() }];
   T.family_settings = [{ family_id: 'f-2', hidden_kinds: ['med', 'symptom', 'pump', 'care'] }];
-  T.consents = [{ kind: 'terms', version: '1.6', family_id: null, created_at: new Date().toISOString() }, { kind: 'baby', version: '1.6', family_id: 'f-2', created_at: new Date().toISOString() }];
+  T.consents = [{ kind: 'terms', version: '1.7', family_id: null, created_at: new Date().toISOString() }, { kind: 'baby', version: '1.7', family_id: 'f-2', created_at: new Date().toISOString() }];
 }
 if (CEN === 'bv-convidado') {
   ME = U.p;
@@ -509,12 +509,12 @@ if (CEN === 'app-versao') {
 // "onb-sem-familia": a conta que já tem nome e aceite dos Termos, mas nenhuma família (depois do bloco da conta nova).
 if (CEN === 'onb-sem-familia') {
   T.profiles.push({ id: ME, display_name: 'Nova' });
-  T.consents.push({ kind: 'terms', version: '1.6', family_id: null, created_at: '2026-10-13T12:00:00Z' });
+  T.consents.push({ kind: 'terms', version: '1.7', family_id: null, created_at: '2026-10-13T12:00:00Z' });
 }
 
 // "onb-conta-nova" (item 86): conta que acabou de nascer (login por "Já tenho conta"): aceite dos Termos, sem perfil e sem família.
 if (CEN === 'onb-conta-nova') {
-  T.consents.push({ kind: 'terms', version: '1.6', family_id: null, created_at: '2026-10-13T12:00:00Z' });
+  T.consents.push({ kind: 'terms', version: '1.7', family_id: null, created_at: '2026-10-13T12:00:00Z' });
 }
 
 // "aviso83" (item 83, 19/11): família sem remédio nem tarefa, com o bebê criado há ?horas= horas (padrão 4) —
