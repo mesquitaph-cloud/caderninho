@@ -35,7 +35,7 @@ const SCREENS = ['scrLoading','scrWelcome','scrLogin','scrName','scrPaste','scrT
 const KEEP_DAYS = 60;
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
 // todos veem a tela de aceite de novo na próxima abertura.
-const TERMS_VERSION = '1.6', TERMS_SINCE = '09/12/2026';
+const TERMS_VERSION = '1.7', TERMS_SINCE = '15/12/2026';
 const PRIVACY_EMAIL = 'drpatrickharrisdemesquita@gmail.com';
 
 const st = {
@@ -483,14 +483,18 @@ function showTerms() {
     ? `A Política de Privacidade e os Termos de Uso mudaram (versão ${TERMS_VERSION}, em vigor desde ${TERMS_SINCE}). Leia e confirme para continuar.`
     : 'O Soneca agora tem uma Política de Privacidade e Termos de Uso. Eles explicam o que guardamos, quem vê e como você apaga tudo. Leia e confirme para continuar.';
   document.querySelectorAll('#scrTerms .tv').forEach(el => el.textContent = 'versão ' + TERMS_VERSION);
-  $('okTerms').checked = false; err('errTerms'); show('scrTerms');
+  $('okTerms').checked = false; $('okStats').checked = createdFams().some(f => statsOn(f.id));
+  $('statsBox').hidden = !createdFams().length;
+  err('errTerms'); show('scrTerms');
 }
 $('acceptTerms').onclick = async () => {
   if (!$('okTerms').checked) return err('errTerms', 'Para continuar, marque que leu os dois.');
   busy($('acceptTerms'), true);
   const ok = await addConsent('terms');
+  const okStats = !ok || await setStats($('okStats').checked);
   busy($('acceptTerms'), false);
   if (!ok) return err('errTerms', 'Não foi possível registrar o aceite. Confira a conexão e tente de novo.');
+  if (!okStats) return err('errTerms', 'Não foi possível registrar a autorização. Confira a conexão e tente de novo.');
   show('scrLoading'); startApp();
 };
 function showBabyOk(fid) {
@@ -506,6 +510,26 @@ function showBabyOk(fid) {
     openFamily(fid);
   };
 }
+
+/* ---------- divulgação anônima (042) ---------- */
+// Autorização opcional de quem criou a família. Vale o último registro: 'stats' (autorizou) ou 'stats_off' (retirou).
+const statsOn = fid => st.consents.filter(c => c.family_id === fid && (c.kind === 'stats' || c.kind === 'stats_off')).pop()?.kind === 'stats';
+const createdFams = () => st.families.filter(f => f.creator_id === st.user.id);
+// A mesma caixinha em "Quase pronto" e no Perfil (o texto aprovado também está no #statsBox do index.html).
+const statsCard = (id, on) => `<div class="consent"><label class="chk"><input type="checkbox" id="${id}"${on ? ' checked' : ''}>${CHK_BOX}<span><b>Autorizo a divulgação anônima dos dados</b><br>O Soneca pode divulgar estatísticas sobre sono, fraldas e mamadeira que incluam o que já anotei e o que vier a anotar. Meu bebê e minha família não são identificados. Opcional.</span></label></div>`;
+// Grava só o que mudou, em cada família que a pessoa criou.
+async function setStats(on) {
+  let ok = true;
+  for (const f of createdFams()) if (statsOn(f.id) !== on) ok = await addConsent(on ? 'stats' : 'stats_off', { family_id: f.id }) && ok;
+  return ok;
+}
+$('paneProfile').addEventListener('change', async e => {
+  if (e.target.id !== 'pStats') return;
+  e.target.disabled = true;
+  const ok = await setStats(e.target.checked);
+  render();
+  if (!ok) toast('Não foi possível registrar. Confira a conexão e tente de novo.');
+});
 
 /* ---------- convite ---------- */
 // "Família Andrade" já traz a palavra: sem isso saía "na família Família Andrade".
@@ -670,6 +694,7 @@ function onbDraw() {
       + `<div><div class="lbl">Nome da família</div><input class="field" id="oFam" maxlength="60" placeholder="Família Mesquita" required value="${esc(O.fam)}" aria-label="Nome da família"></div>`
       + '<div class="consent"><b>Dados do bebê e de saúde</b><p class="txt">O Soneca guarda o que você anotar sobre o bebê: rotina, incluindo amamentação e ordenha, e, se quiser, sintomas, temperatura, remédios e peso. Esses dados são de uma criança e de saúde, e só os membros da sua família os veem. Não vendemos, não usamos para publicidade e você apaga tudo quando quiser.</p>'
       + `<label class="chk"><input type="checkbox" id="oOk">${CHK_BOX}<span>Sou pai, mãe ou responsável legal por este bebê e autorizo o Soneca a guardar esses dados, inclusive de amamentação, para o uso da minha família.</span></label></div>`
+      + statsCard('oStats')
       + '<p class="err" id="errOnb" hidden></p><button class="save" type="submit">Criar família</button></form>';
   }
   $('scrOnb').innerHTML = h;
@@ -737,7 +762,7 @@ $('scrOnb').addEventListener('submit', async e => {
 // banco; menina ou menino, o jeito de alimentar, o primeiro registro de sono e o aviso vão à parte (sem o
 // 024, só não salvam as respostas).
 async function onbCreate() {
-  const now = Date.now();
+  const now = Date.now(), wantStats = $('oStats').checked;
   if (!hasConsent('terms') && !await addConsent('terms')) return 'Não foi possível registrar o aceite. Confira a conexão e tente de novo.';
   const name = O.pname.trim(), cg = role, sd = KIN_SIDED.has(role) ? roleSide : null;
   if (!st.profile) {
@@ -765,6 +790,8 @@ async function onbCreate() {
   if (bid && O.feed) await sb.from('babies').update({ feeding: O.feed, bottle_milk: O.feed === 'breast' ? null : O.milk,
     eats_food: O.food === null ? null : O.food === '1' }).eq('id', bid);
   await addConsent('baby', { family_id: fid });
+  // Opcional: se não gravar, a família é criada do mesmo jeito.
+  if (wantStats && !await addConsent('stats', { family_id: fid })) toast('Não foi possível registrar a autorização.');
   // A resposta do sono vira o primeiro registro: "acordou às" (Acordada) ou "dormiu às" (Dormindo; sem horário,
   // 30 minutos atrás). Pular não registra nada.
   if (bid && O.sleep) {
@@ -4971,6 +4998,7 @@ function drawProfilePane() {
   h += '<div class="sec"><h4>Privacidade</h4>' +
     '<a class="li" href="/privacidade" target="_blank" rel="noopener"><span>Política de Privacidade</span><span class="go">Ler</span></a>' +
     '<a class="li" href="/termos" target="_blank" rel="noopener"><span>Termos de Uso</span><span class="go">Ler</span></a>' +
+    (createdFams().length ? statsCard('pStats', createdFams().some(f => statsOn(f.id))) : '') +
     `<a class="li" href="${mail('Cópia dos meus dados no Soneca')}"><span>Cópia dos seus dados</span><span class="go">Pedir</span></a>` +
     `<a class="li" href="${mail('Privacidade no Soneca')}"><span>Contatar administração</span><span class="go">Escrever</span></a>` +
     `<p class="dim">Pedidos sobre seus dados: ${esc(PRIVACY_EMAIL)}. Respondemos em até 15 dias.` +

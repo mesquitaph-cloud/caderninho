@@ -1885,3 +1885,6 @@ svg .m-lull{fill:var(--ninar)}
 .cbox.sem .semaw .semw{font-size:30px;font-weight:500;line-height:1.2}.semaw .semc{font-size:14px}
 .semhide{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;color:var(--muted)}
 .semhide input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+
+/* Termos: o aceite alinhado com a caixinha da divulgação, que fica num cartão. */
+#scrTerms>.chk{padding:0 15.5px}

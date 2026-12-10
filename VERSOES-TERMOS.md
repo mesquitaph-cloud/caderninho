@@ -5,13 +5,31 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 
 | Versão | Em vigor | Revisão do advogado | Aceite de novo? |
 |---|---|---|---|
-| 1.6 | desde 09/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.7 | desde 15/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.6 | 09/12/2026 a 14/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.5 | só em 09/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.4 | 02/12/2026 a 08/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.3 | 13/10/2026 a 01/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.2 | 10/10/2026 a 12/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.1 | só em 10/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.0 | 06/10/2026 a 09/10/2026 | 07/10/2026, sem mudanças | Primeira versão |
+
+## 1.7 (15/12/2026): divulgação anônima dos dados
+
+Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.6 ficou em `termos/1.6.html` e
+`privacidade/1.6.html`.
+
+- **Política, seção 3 (tabela):** linha nova para sono, fraldas e mamadeira, só com autorização (art. 11, I, e
+  art. 14, § 1º).
+- **Política, seções 4, 8, 10 e 12:** o que se calcula, o mínimo de 50 bebês, o que fica de fora, o que
+  acontece ao retirar, e a retirada desmarcando a caixinha em Perfil → Privacidade.
+- **Termos, seção 5:** parágrafo "Divulgação anônima dos dados".
+- **App:** caixinha separada e desmarcada em "Quase pronto", na tela "mudaram" e no Perfil, só para quem criou
+  a família. O app funciona igual sem ela.
+- **Banco:** `supabase/042_divulgacao_anonima.sql` (tipos `stats` e `stats_off` em `consents`).
+- **Prazo:** decisão do Patrick (10/12): vale em 15/12. Fica abaixo dos 30 dias de aviso prometidos na seção 9
+  dos Termos, e o advogado ainda não revisou.
+- **Nada é calculado nem publicado** por esta versão.
 
 ## 1.6 (09/12/2026): todos os membros convidam (item 05)
 
