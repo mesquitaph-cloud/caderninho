@@ -653,7 +653,13 @@ mesmos, porque o texto cita os itens pelo número.
   desligado fica guardado neste aparelho, em `localStorage` `cad-trend-hide`, sem banco).
   Cada mamada conta na hora em que começou; noite = a da família. Mamadeira sem tipo conta como o padrão do bebê.
   Cor nova `--c-feed2` (menta clara). Código em `tendencias.js` (`feedRows`, `mamCards`); cenários de teste
-  `mamadas-peito`, `mamadas-mamadeira` e `mamadas-dois` em `testes/cenarios.js`. Faltam: Fraldas, Ordenha e o resto.
+  `mamadas-peito`, `mamadas-mamadeira` e `mamadas-dois` em `testes/cenarios.js`. Faltam: Ordenha e o resto.
+  **Guia Fraldas (Patrick, 09/12; prévia aprovada em 09/12, quadro "Jornada - Tendências", seção "Fraldas v01";
+  ramo `claude/tendencias-fraldas-59`, sem mudança no banco):** três cartões: Fraldas (trocas por dia, empilhadas
+  em só cocô, xixi e cocô e só xixi), Cocô (fraldas com cocô por dia) e Alerta marrom (vazamentos nos dias da
+  tela: número grande e uma marca em cada dia; o cartão só aparece se houve algum). Dia a dia e semana a semana
+  (média por dia; no Alerta marrom, a contagem da semana); hoje não entra; sem barra clara; sem i. Cor nova
+  `--c-both` (xixi e cocô). Código em `tendencias.js` (`diaperRows`, `diaperCards`).
 
 - **60 · Janela de sono** (Patrick, 13/11; 1ª etapa, só a faixa da idade, no `main` pelo #94 em 13/11; 2ª
   etapa, a janela do próprio bebê, aprovada em 16/11 na prévia 13 e programada no ramo
