@@ -1878,6 +1878,7 @@ svg .m-lull{fill:var(--ninar)}
 .semnum b{font-weight:500;font-size:22px;font-variant-numeric:tabular-nums}.semnum span{font-size:13px;color:var(--muted)}
 .semaw{background:var(--sleep);color:var(--sleep-ink);border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center}
 .semaw .capi{width:168px;height:auto;stroke:currentColor;stroke-width:2.2px;overflow:visible}
+.cbox.sem>.semaw:last-child{margin-bottom:8px}
 .cbox.sem .semaw p{color:inherit}.cbox.sem .semaw .semt{margin-top:8px;font-weight:500}
 .cbox.sem .semaw .semw{font-size:30px;font-weight:500;line-height:1.2}.semaw .semc{font-size:14px}
 .semhide{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;color:var(--muted)}

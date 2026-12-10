@@ -7,6 +7,8 @@ const U = { me: 'u-carol', p: 'u-patrick', v: 'u-vovo' };
 const F = 'f-1', B = 'b-1';
 // O popup do criador (item 105) fica marcado como já visto, para não cobrir as fotos e os outros testes.
 try { localStorage.setItem('cad-opiniao105-' + U.me, '{"n":2}'); } catch {}
+// O mesmo para a Semana do bebê (item 156).
+try { localStorage.setItem('cad-semana156-' + B, '9999'); } catch {}
 let n = 0; const id = () => 'e' + (++n);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = a => a[Math.floor(rnd() * a.length)];
