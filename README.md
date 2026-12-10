@@ -202,6 +202,13 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
   (`<id>-o.jpg`). Apagar uma apaga as duas. Sem mudança no banco.
 - Falta testar os gestos num iPhone e num Android de verdade.
 
+## Meu bebê: um cartão por fase (09/12, item 154)
+
+- O cartão da fase virou um carrossel: um por fase, no meio da tela, com os vizinhos à vista. Abre na de hoje.
+- Cada cartão mostra só os marcos da sua fase (lista `marcos` em `PHASES`, `meubebe.js`); os motores levam a
+  faixa da OMS. "Ver todas as fases" saiu: o carrossel já mostra todas.
+- Falta testar o arrasto num iPhone e num Android de verdade.
+
 ## Próximos passos (atualizado em 06/11)
 
 Tudo o que falta, juntado das seções abaixo (os detalhes continuam lá). O app foi enviado para a revisão
