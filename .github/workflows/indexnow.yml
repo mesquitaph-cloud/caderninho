@@ -1,0 +1,40 @@
+# Depois que a Vercel publica o site em produção, avisa o IndexNow das páginas novas ou alteradas.
+name: IndexNow
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+  deployments: read
+
+jobs:
+  avisar:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.deployment.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # A comparação é com a última publicação que deu certo, para nada se perder
+      # quando a Vercel cancela ou pula uma publicação no meio.
+      - name: Achar a publicação anterior
+        id: anterior
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATUAL: ${{ github.event.deployment.id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/deployments?environment=Production&per_page=30" \
+            --jq ".[] | select(.id < $ATUAL) | \"\(.id) \(.sha)\"" |
+          while read -r id sha; do
+            ok=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$id/statuses" --jq 'any(.[]; .state == "success")')
+            if [ "$ok" = true ]; then echo "sha=$sha" >> "$GITHUB_OUTPUT"; break; fi
+          done
+      - name: Avisar o IndexNow
+        env:
+          ANTERIOR: ${{ steps.anterior.outputs.sha }}
+        run: node scripts/indexnow.mjs $ANTERIOR --enviar
