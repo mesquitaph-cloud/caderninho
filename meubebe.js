@@ -1,6 +1,7 @@
 // Aba "Meu bebê" (item 89, prévia): um álbum que a família preenche. Aqui só o que é desenho e texto; o app.js
 // cuida dos dados e dos toques. Sem avaliar o bebê: nada de "atrasado", "falta" ou "normal".
 import { esc, ageText, shortDate, CAPI } from './util.js';
+import { MOTOR } from './growth.js';
 
 // Fases da tabela por idade (nota do item 89, 09/12). As frases de cada fase ainda NÃO foram aprovadas
 // (texto 5 da lista): são as da tabela, provisórias. "de" e "ate" são em dias de vida (limites provisórios).
@@ -27,42 +28,62 @@ export const frasesOf = (p, b) => { const e = b.sex === 'F' ? 'Ela' : b.sex === 
 export const daysOld = (birth, now = Date.now()) => Math.max(0, Math.floor((now - Date.parse(birth + 'T00:00')) / 864e5));
 export const phaseOf = days => PHASES.find(p => days >= p.de && days < p.ate) || PHASES[0];
 
-// Cabeçalho: a inicial, o nome e a idade ("3 meses e 12 dias"), com o botão i.
-export function headerHtml(b) {
+const ICO = {
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.4-2h6.2l1.4 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>',
+  album: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.6"/><path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4.5"/></svg>',
+};
+export { ICO as MB_ICON };
+// Cabeçalho: a inicial, o nome e a idade ("3 meses e 12 dias").
+export function headerHtml(b, photo) {
   const idade = ageText(b.birth_date);
-  return `<div class="mbh"><div class="mbav" aria-hidden="true"><span>${esc(b.name.charAt(0).toUpperCase())}</span></div>
-    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}</div>
-    <button class="hwi mbi" data-act="mbInfo" aria-label="Informações">i</button></div>`;
+  return `<div class="mbh"><button class="mbav${photo ? ' ph' : ''}" data-act="mbBabyPhoto" aria-label="${photo ? 'Trocar a foto' : 'Adicionar foto'}">${photo ? `<img src="${esc(photo)}" alt="">` : `<span>${esc(b.name.charAt(0).toUpperCase())}</span>`}<i>${ICO.cam}</i></button>
+    <div class="mbn"><h2>${esc(b.name)}</h2>${idade ? `<div class="mba">${esc(idade)}</div>` : ''}${photo ? '' : '<button class="lnk mbaf" data-act="mbBabyPhoto">Adicionar foto</button>'}</div></div>`;
 }
 
-// "Esta fase": as frases da faixa de hoje e até 3 sugestões, cada uma com "Guardar".
-export function phaseCardHtml(p, sugs, b) {
-  return `<section class="card mbph"><div class="mbphh"><h3>Esta fase</h3><span class="mbtag">${esc(p.label)}</span></div>
+// Marcos sem faixa no app: a idade (em meses) é a do checklist do CDC em que 75% ou mais já fazem
+// (cdc.gov/act-early/milestones, lido em 09/12/2026; Zubler et al., Pediatrics 2022). Só decide quando a linha aparece;
+// nunca é mostrada. Nomes: os das sugestões de cada fase, já aprovados.
+export const CEDO = [['Primeiro sorriso', 2], ['Seguiu o brinquedo com os olhos', 2], ['Primeiros sons', 2],
+  ['Firmou o pescoço', 4], ['Primeira gargalhada', 4], ['Descobriu as mãos', 4], ['Rolou', 6]];
+// As linhas da idade de hoje (um mês para cada lado): primeiro os sem faixa, depois os da OMS com a faixa.
+export function marcosRows(b, milestones, now = Date.now()) {
+  const m = daysOld(b.birth_date, now) / 30.4375, done = new Set(milestones.map(x => x.title));
+  const row = (t, lo, hi) => ({ t, lo, hi, done: done.has(t), m });
+  return [...CEDO.filter(([, c]) => Math.abs(c - m) <= 1.05).map(([t]) => row(t)),
+    ...MOTOR.filter(([, lo, hi]) => lo <= m + 1.05 && hi >= m - 1.05).map(([t, lo, hi]) => row(t, lo, hi))];
+}
+// A faixa de um marco num eixo de 0 a 18 meses, com o traço de hoje.
+const MX = v => +(Math.min(18, v) / 18 * 200).toFixed(1);
+const faixa = r => `<svg class="mbbar" viewBox="0 0 200 14" preserveAspectRatio="none" role="img" aria-label="Faixa da OMS"><rect class="mb" x="${MX(r.lo)}" y="3" width="${(MX(r.hi) - MX(r.lo)).toFixed(1)}" height="8" rx="4"/><line class="today" x1="${MX(r.m)}" x2="${MX(r.m)}" y1="0" y2="14"/></svg>`;
+const linha = r => `<div class="mbrow">${r.done ? '<span class="mbdone" aria-label="registrado">✓</span>'
+  : `<button class="small" data-act="mbQuick" data-val="${esc(r.t)}"><span class="sgi">Registrar</span></button>`}<div><span>${esc(r.t)}</span>${r.lo ? faixa(r) : ''}</div></div>`;
+
+// "[nome] hoje" com a faixa de idade ao lado: as frases da fase e os marcos da idade, um por linha.
+export function phaseCardHtml(p, rows, b) {
+  const eixo = rows.some(r => r.lo) ? `<div class="mbeixo">${[0, 6, 12, 18].map(v => `<span>${v ? v + 'm' : '0'}</span>`).join('')}</div>` : '';
+  return `<section class="card mbph"><div class="mbphh"><h3>${esc(b.name)} hoje</h3><span class="mbtag">${esc(p.label)}</span></div>
     <p class="mbfr">${frasesOf(p, b).map(esc).join(' ')}</p>
-    ${sugs.length ? `<div class="mbsg">${sugs.map(t => `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Guardar</span></button></div>`).join('')}</div>` : ''}
+    ${rows.length ? `<h4 class="mbmkh">Marcos do desenvolvimento</h4><div class="mbsg">${rows.map(linha).join('')}${eixo}</div>` : ''}
     <button class="lnk mball" data-act="mbPhases">Ver todas as fases</button></section>`;
 }
 
 // Crescimento: as medidas numa tabela como a da Caderneta de Saúde da Criança (datas em cima, uma linha para cada
-// medida, da mais antiga para a mais nova, a rolagem começa na mais nova) e "Anotar medida". Tocar na tabela abre as curvas.
-export function growthCardHtml(ms) {
-  const num = (v, d) => v == null ? '–' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: d });
-  const dd = ymd => ymd.slice(8, 10) + '/' + ymd.slice(5, 7), yy = ymd => ymd.slice(2, 4);
-  const rows = [['Peso (kg)', m => num(m.grams == null ? null : m.grams / 1000, 3)], ['Comprimento (cm)', m => num(m.cm, 1)], ['Cabeça (cm)', m => num(m.head_cm, 1)]];
-  const table = `<div class="mbt" data-act="mbCurves" role="button" tabindex="0" aria-label="Ver as curvas"><table><thead><tr><th scope="col"></th>${ms.map(m => `<th scope="col">${dd(m.measured_on)}<small>${yy(m.measured_on)}</small></th>`).join('')}</tr></thead>
-    <tbody>${rows.map(([n, f]) => `<tr><th scope="row">${n}</th>${ms.map(m => `<td>${f(m)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  return `<section class="card mbg"><h3>Crescimento</h3>${ms.length ? table : '<p class="mbnone">Nenhuma medida ainda.</p>'}
-    <button class="ghost" data-act="newWeight">Anotar medida</button></section>`;
+// medida, da mais antiga para a mais nova, a rolagem começa na mais nova) e "Anotar medida". O gráfico (guias Peso, Comprimento e
+// Cabeça, com a faixa da OMS) já vem aberto em cima; tocar na tabela abre a lista para editar as medidas.
+export function growthCardHtml(chart = '') {
+  return `<section class="card mbg"><h3>Crescimento</h3>${chart}<button class="ghost" data-act="newWeight">Anotar medida</button></section>`;
 }
 
 // Linha do tempo. Os cartões são posicionados depois de desenhados (layoutTimeline, no app.js), porque a
 // altura de cada um depende da foto e do texto. Aqui só o miolo: o alto (capivara e "Hoje"), os cartões,
 // os pontos das medidas, os marcadores de mês e o pé ("Nasceu").
-export function timelineHtml(b, moments, measures, today) {
+export function timelineHtml(b, moments, measures, today, photos = {}) {
   const card = (m, i) => {
-    const idade = ageText(b.birth_date, m.happened_on);
+    const idade = ageText(b.birth_date, m.happened_on), ph = photos[m.id] || [];
     return `<article class="tlc ${i % 2 ? 'r' : 'l'}" data-t="${Date.parse(m.happened_on + 'T12:00')}" data-id="${esc(m.id)}">
-      <button class="tlb" data-act="mbEdit" data-val="${esc(m.id)}"><b>${esc(m.title)}</b><span>${esc(shortDate(m.happened_on))}</span>${idade ? `<small>${esc(idade)}</small>` : ''}</button></article>`;
+      ${ph.length ? `<div class="tlp${ph.length > 1 ? ' multi' : ''}">${ph.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</div>` : ''}
+      <button class="tlb" data-act="mbEdit" data-val="${esc(m.id)}"><b>${esc(m.title)}</b><span>${esc(shortDate(m.happened_on))}</span>${idade ? `<small>${esc(idade)}</small>` : ''}</button>${ph.length ? '' : `<button class="tlf" data-act="mbPhoto" data-val="${esc(m.id)}">+ foto</button>`}</article>`;
   };
   const dots = measures.map(w => `<i class="tld" data-t="${Date.parse(w.measured_on + 'T12:00')}"></i>`).join('');
   return `<section class="mbtl" id="mbTl" data-birth="${Date.parse(b.birth_date + 'T12:00')}" data-today="${Date.parse(today + 'T12:00')}">
@@ -85,9 +106,7 @@ export function phasesSheetHtml(cur, saved, b) {
   return PHASES.map(p => `<section class="mbfs${p.id === cur.id ? ' now' : ''}"><div class="mbphh"><h4>${esc(p.label)}</h4>${p.id === cur.id ? '<span class="mbtag">Esta fase</span>' : ''}</div>
     <p>${frasesOf(p, b).map(esc).join(' ')}</p>
     <div class="mbsg">${p.sug.map(t => saved.has(t)
-      ? `<div class="mbs"><span>${esc(t)}</span><span class="mbdone" aria-label="guardado">✓</span></div>`
-      : `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Guardar</span></button></div>`).join('')}</div></section>`).join('');
+      ? `<div class="mbs"><span>${esc(t)}</span><span class="mbdone" aria-label="registrado">✓</span></div>`
+      : `<div class="mbs"><span>${esc(t)}</span><button class="small" data-act="mbQuick" data-val="${esc(t)}"><span class="sgi">Registrar</span></button></div>`).join('')}</div></section>`).join('');
 }
 
-// O i (texto 26, aprovado em 09/12): o que a aba guarda, e a fonte das sugestões.
-export const infoText = b => `Momentos e medidas de ${b.name}, numa linha do tempo. Sugestões do CDC e da Caderneta da Criança.`;

@@ -639,3 +639,22 @@ if (CEN === 'meu-bebe' || CEN === 'meu-bebe-vazio') {
       m(30, 'Primeira saída de casa'), m(21, 'Firmou o pescoço'), m(9, 'Primeira gargalhada')].map(x => ({ ...x }));
   }
 }
+
+// "meu-bebe-v02" (item 89, prévia v02): a Helena com 50 dias, peso, comprimento e cabeça anotados e dois momentos.
+// "meu-bebe-v02-7m": a mesma com 7 meses e o marco "Sentou sem apoio" registrado, para ver o marco na faixa.
+if (CEN === 'meu-bebe-v02' || CEN === 'meu-bebe-v02-7m') {
+  const dias = CEN === 'meu-bebe-v02' ? 50 : 215, nasc = NOW - dias * DAY;
+  T.babies[0].birth_date = ymd(nasc);
+  const pts = CEN === 'meu-bebe-v02' ? [[0, 3250, 49, 34.5], [14, 3600, 51, 36], [33, 4450, 54, 38], [49, 5000, 56.5, 39.2]]
+    : [[0, 3250, 49, 34.5], [33, 4450, 54, 38], [62, 5400, 57.5, 39.8], [90, 6150, 60, 41.2], [150, 7300, 65, 43.2], [210, 8000, 68, 44.6]];
+  T.weights = pts.map(([dd, g, cm, h], i) => ({ id: 'w' + i, family_id: F, baby_id: B, measured_on: ymd(nasc + dd * DAY), grams: g, cm, head_cm: h, note: null }));
+  const m = (d, title) => ({ id: 'mb' + d, family_id: F, baby_id: B, happened_on: ymd(NOW - d * DAY), title, note: null, kind: 'primeira_vez', key: title, created_at: new Date(NOW - d * DAY).toISOString() });
+  T.milestones = CEN === 'meu-bebe-v02' ? [m(40, 'Primeiro banho'), m(9, 'Primeiro sorriso')]
+    : [m(200, 'Primeiro sorriso'), m(120, 'Rolou'), m(5, 'Sentou sem apoio')];
+}
+// "meu-bebe-v03-3m": a Helena com 3 meses, para ver as linhas de marcos de 2 a 4 meses.
+if (CEN === 'meu-bebe-v03-3m') {
+  const nasc = NOW - 92 * DAY; T.babies[0].birth_date = ymd(nasc);
+  T.weights = [[0, 3250, 49, 34.5], [33, 4450, 54, 38], [62, 5400, 57.5, 39.8], [90, 6150, 60, 41.2]].map(([dd, g, cm, h], i) => ({ id: 'w' + i, family_id: F, baby_id: B, measured_on: ymd(nasc + dd * DAY), grams: g, cm, head_cm: h, note: null }));
+  T.milestones = [['Primeiro sorriso', 40], ['Primeiro banho', 85]].map(([title, d]) => ({ id: 'mb' + d, family_id: F, baby_id: B, happened_on: ymd(NOW - d * DAY), title, note: null, kind: 'primeira_vez', key: title, created_at: new Date(NOW - d * DAY).toISOString() }));
+}

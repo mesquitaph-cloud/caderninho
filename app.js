@@ -10,7 +10,7 @@ import { periodStats, reportText, monthHtml, shareHtml, division, divisionHtml }
 import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
-import { PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, infoText } from './meubebe.js';
+import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phaseCardHtml, growthCardHtml, timelineHtml, monthMark, phasesSheetHtml, marcosRows } from './meubebe.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
@@ -45,7 +45,7 @@ const st = {
   meds: [],                    // remédios programados do bebê aberto (sem os parados)
   routines: [],                // tarefas programadas do bebê aberto (sem as tiradas da rotina), do 023
   routinesOk: true,            // falso se não deu para carregar (antes do 023)
-  measures: [], weights: [], lengths: [], milestones: [], // medidas (com peso, comprimento ou os dois) e marcos do bebê aberto, do mais antigo ao mais recente
+  measures: [], weights: [], lengths: [], milestones: [], photos: [], // medidas (com peso, comprimento ou os dois) e marcos do bebê aberto, do mais antigo ao mais recente
   growthOk: true,              // falso se não deu para carregar (por exemplo, antes do 007)
   questions: [],               // dúvidas para a consulta do bebê aberto (as perguntadas também)
   questionsOk: true,           // falso se não deu para carregar (por exemplo, antes do 010)
@@ -899,15 +899,84 @@ async function loadRoutines() {
   if (st.baby?.id !== b.id) return;
   st.routinesOk = !error; st.routines = data || []; st.routinesFor = error ? null : b.id;
 }
+/* ---------- fotos (item 89 e 38) ---------- */
+// Ficam no bucket privado "momentos" (SQL 038), numa pasta por família. O app mostra por link temporário (6 horas),
+// guardado só na memória. Antes de enviar, a foto é reduzida no celular: no máximo 1.280 px e ~300 KB, e como o
+// desenho é refeito do zero, o JPEG sai sem os dados de local da câmera.
+const BUCKET = 'momentos', PHOTO_MAX = 3, PHOTO_PX = 1280, PHOTO_BYTES = 300 * 1024;
+const PHOTO_URL = new Map();
+const photoStore = () => sb.storage.from(BUCKET);
+async function signPaths(paths) {
+  const need = [...new Set(paths)].filter(p => p && !PHOTO_URL.has(p)); if (!need.length) return;
+  const { data } = await photoStore().createSignedUrls(need, 6 * 3600).catch(() => ({}));
+  for (const x of data || []) if (x.signedUrl) PHOTO_URL.set(x.path, x.signedUrl);
+}
+// Sem o SQL 038 rodado a tabela não existe: o app segue sem fotos.
+async function loadPhotos() {
+  PHOTO_URL.clear(); st.photos = [];
+  const ids = st.milestones.map(m => m.id);
+  if (ids.length) { const { data, error } = await sb.from('milestone_photos').select('*').in('milestone_id', ids); if (!error) st.photos = data || []; }
+  await signPaths([...st.photos.map(p => p.path), st.baby?.photo_path]);
+}
+const photosOf = id => st.photos.filter(p => p.milestone_id === id).sort((a, b) => a.position - b.position);
+const babyPhotoUrl = b => (b?.photo_path && PHOTO_URL.get(b.photo_path)) || '';
+const avatarHtml = b => { const u = babyPhotoUrl(b); return u ? `<div class="av ph"><img src="${esc(u)}" alt=""></div>` : `<div class="av">${esc((b ? b.name : '?').charAt(0).toUpperCase())}</div>`; };
+// Abre a câmera ou a galeria do celular; devolve o arquivo ou null.
+const pickPhoto = () => new Promise(res => {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.hidden = true;
+  i.onchange = () => { res(i.files[0] || null); i.remove(); }; i.oncancel = () => { res(null); i.remove(); };
+  document.body.appendChild(i); i.click();
+});
+async function shrinkPhoto(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const k = Math.min(1, PHOTO_PX / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
+  let blob;
+  for (let q = 0.85; q >= 0.4; q -= 0.1) { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (!blob || blob.size <= PHOTO_BYTES) break; }
+  if (!blob) throw new Error('foto');
+  return blob;
+}
+// Escolhe e reduz; null se a pessoa desistiu; avisa se o arquivo não abriu.
+async function takePhoto() {
+  const f = await pickPhoto(); if (!f) return null;
+  try { return await shrinkPhoto(f); } catch { toast('Não foi possível abrir essa foto.'); return null; }
+}
+const photoName = () => crypto.randomUUID() + '.jpg';
+async function uploadMomentPhoto(m, blob) {
+  const used = new Set(photosOf(m.id).map(p => p.position)), position = [0, 1, 2].find(n => !used.has(n));
+  if (position === undefined) return false;
+  const path = `${m.family_id}/${m.id}/${photoName()}`;
+  const up = await photoStore().upload(path, blob, { contentType: 'image/jpeg' });
+  if (up.error) return false;
+  const { data, error } = await sb.from('milestone_photos').insert({ family_id: m.family_id, milestone_id: m.id, path, position }).select().single();
+  if (error) { await photoStore().remove([path]); return false; }
+  st.photos.push(data); await signPaths([path]); return true;
+}
+async function removeMomentPhoto(p) {
+  const { error } = await sb.from('milestone_photos').delete().eq('id', p.id);
+  if (error) return false;
+  await photoStore().remove([p.path]); st.photos = st.photos.filter(x => x.id !== p.id); return true;
+}
+async function setBabyPhoto(blob) {
+  const b = st.baby, old = b.photo_path, path = `${b.family_id}/bebe/${photoName()}`;
+  const up = await photoStore().upload(path, blob, { contentType: 'image/jpeg' });
+  if (up.error) return false;
+  const { error } = await sb.from('babies').update({ photo_path: path }).eq('id', b.id);
+  if (error) { await photoStore().remove([path]); return false; }
+  b.photo_path = path; if (old) { await photoStore().remove([old]); PHOTO_URL.delete(old); }
+  await signPaths([path]); return true;
+}
 async function loadGrowth() {
   const b = st.baby;
-  if (!b) { st.measures = st.weights = st.lengths = []; st.milestones = []; return; }
+  if (!b) { st.measures = st.weights = st.lengths = []; st.milestones = []; st.photos = []; return; }
   const [w, m] = await Promise.all([sb.from('weights').select('*').eq('baby_id', b.id),
                                     sb.from('milestones').select('*').eq('baby_id', b.id)]);
   if (st.baby?.id !== b.id) return;
   st.growthOk = !w.error && !m.error;
   st.measures = sortWeights(w.data || []); st.milestones = sortMilestones(m.data || []);
   splitMeasures();
+  await loadPhotos();
 }
 // Cada medida pode ter peso, comprimento ou os dois. O resto do app usa só os pesos.
 function splitMeasures() {
@@ -1007,7 +1076,7 @@ function spotlight(id) {
   clearTimeout(spotlight.t); spotlight.t = setTimeout(() => el.classList.remove('spot'), 2200);
 }
 // O cartão do bebê (foto, nome e idade): o mesmo no alto do Diário e da Família.
-const babyIdent = b => `<div class="av">${esc((b ? b.name : '?').charAt(0).toUpperCase())}</div><div><div class="bn">${esc(b ? b.name : 'Sem bebê')}</div><div class="ba">${esc(!b ? 'toque para cadastrar'
+const babyIdent = b => `${avatarHtml(b)}<div><div class="bn">${esc(b ? b.name : 'Sem bebê')}</div><div class="ba">${esc(!b ? 'toque para cadastrar'
   : [ageText(b.birth_date), st.weights.length ? kg(st.weights.at(-1).grams) : ''].filter(Boolean).join(' · '))}</div></div>`;
 const babyChips = () => st.babies.map(x => `<button data-baby="${esc(x.id)}" class="${x.id === st.baby?.id ? 'on' : ''}">${esc(x.name)}</button>`).join('');
 
@@ -4013,20 +4082,21 @@ function gWin() {
   if (G.baby !== st.baby.id) { G.baby = st.baby.id; G.win = null; }
   return G.win || growthWindow(gRows(), st.baby.birth_date);
 }
-function growthSvg() {
+function growthSvg(small) {
   const b = st.baby, rows = gRows(), [a, z] = gWin();
-  if (gCurves()) return growthChart({ rows, kind: G.kind, sex: b.sex, birth: b.birth_date, a, b: z, id: 'gch' });
+  if (gCurves()) return growthChart({ rows, kind: G.kind, sex: b.sex, birth: b.birth_date, a, b: z, id: 'gch', ...(small ? { H: 150 } : {}) });
   return rows.length >= 2 ? weightChart(rows, G.kind) : '';
 }
-function growthHtml(mb) {
+function growthHtml(mb, pane) {
   if (!mb && G.kind === 'head') G.kind = 'weight';
   const b = st.baby, curves = gCurves(), [a, z] = gWin(), w = G.kind === 'weight';
   let h = `<div class="seg2" role="tablist">${(mb ? [['weight', 'Peso'], ['length', 'Comprimento'], ['head', 'Cabeça']] : [['weight', 'Peso'], ['length', 'Comprimento']]).map(([k, n]) => `<button role="tab" aria-selected="${G.kind === k}" class="${G.kind === k ? 'on' : ''}" data-act="gKind" data-val="${k}">${n}</button>`).join('')}</div>`;
-  if (curves) h += `<div class="gpre">${G_PRESETS.filter(([, m]) => w || m <= MAX_MONTHS).map(([n, m]) => `<button class="${a === 0 && z === m ? 'on' : ''}" data-act="gWin" data-val="${m}">${n}</button>`).join('')}</div>`;
-  const svg = growthSvg();
-  if (svg) h += `<div class="svgbox${curves ? ' gzoom' : ''}" id="gBox">${svg}</div>`;
-  if (curves) h += `<p class="dim">${mb ? 'Faixa da OMS' : w ? 'Curva peso OMS' : 'Curva crescimento OMS'}</p>`;
-  else h += `<p class="dim">${!gRows().length ? (w ? 'Nenhum peso anotado. ' : G.kind === 'head' ? 'Nenhum perímetro da cabeça anotado. ' : 'Nenhum comprimento anotado. ') : ''}Para ver as curvas da OMS, anote ${!b.birth_date && !b.sex ? 'o nascimento e se é menina ou menino' : !b.birth_date ? 'o nascimento' : 'se é menina ou menino'} em <button class="lnk inl" data-act="editBaby" data-val="${esc(b.id)}">Dados do bebê</button>.</p>`;
+  if (curves && !pane) h += `<div class="gpre">${G_PRESETS.filter(([, m]) => w || m <= MAX_MONTHS).map(([n, m]) => `<button class="${a === 0 && z === m ? 'on' : ''}" data-act="gWin" data-val="${m}">${n}</button>`).join('')}</div>`;
+  const svg = growthSvg(pane);
+  if (svg) h += pane ? `<div class="svgbox" id="gBox" data-act="mbCurves">${svg}</div>` : `<div class="svgbox${curves ? ' gzoom' : ''}" id="gBox">${svg}</div>`;
+  // Na aba, o texto embaixo também abre a lista: sem gráfico (sem menina ou menino e uma medida só), é o caminho para editar.
+  if (curves) h += `<p class="dim"${pane ? ' data-act="mbCurves"' : ''}>${mb ? 'Faixa da OMS' : w ? 'Curva peso OMS' : 'Curva crescimento OMS'}</p>`;
+  else h += `<p class="dim"${pane ? ' data-act="mbCurves"' : ''}>${!gRows().length ? (w ? 'Nenhum peso anotado. ' : G.kind === 'head' ? 'Nenhum perímetro da cabeça anotado. ' : 'Nenhum comprimento anotado. ') : ''}Para ver as curvas da OMS, anote ${!b.birth_date && !b.sex ? 'o nascimento e se é menina ou menino' : !b.birth_date ? 'o nascimento' : 'se é menina ou menino'} em <button class="lnk inl" data-act="editBaby" data-val="${esc(b.id)}">Dados do bebê</button>.</p>`;
   return h;
 }
 // Zoom no gráfico: rodinha do mouse, pinça com dois dedos e arrastar para os lados.
@@ -4834,6 +4904,7 @@ async function accountSheet() {
   }
   await loadNames(Object.values(heirs).map(o => o[0].user_id));
   if (S?.mode !== 'account') return;
+  S.solo = st.families.filter(f => f.creator_id === me && !heirs[f.id]).map(f => f.id);
   S.rows = st.families.map(f => {
     if (f.creator_id !== me) return [f.name, 'Você entrou por convite. Você sai, e o que anotou fica, sem o seu nome.'];
     const o = heirs[f.id];
@@ -4861,7 +4932,25 @@ function drawAccount() {
 function accountAction(a) {
   if (a === 'accDel') askConfirm('Apagar sua conta?', 'Seu login e seu nome são apagados. Não dá para desfazer.', 'Apagar conta', deleteAccount);
 }
+// As fotos ficam no Storage, que não apaga arquivos junto com o banco: antes de apagar a conta, o app apaga os arquivos
+// das famílias que só a pessoa tem (as outras seguem com a família). Se algum não sair, a conta não é apagada.
+async function removeFamilyFiles(fid) {
+  const walk = async (dir, depth) => {
+    const { data, error } = await photoStore().list(dir, { limit: 1000 });
+    if (error) throw error;
+    const files = [];
+    for (const e of data || []) {
+      if (e.id) files.push(dir + '/' + e.name);
+      else if (depth < 3) files.push(...await walk(dir + '/' + e.name, depth + 1));
+    }
+    return files;
+  };
+  const files = await walk(fid, 0);
+  for (let i = 0; i < files.length; i += 100) { const { error } = await photoStore().remove(files.slice(i, i + 100)); if (error) throw error; }
+}
 async function deleteAccount() {
+  try { for (const fid of S.solo || []) await removeFamilyFiles(fid); }
+  catch { S.err = 'Não foi possível apagar as fotos. Confira a conexão e tente de novo.'; return drawAccount(); }
   // Quem entrou com a Apple: cancela o acesso do Soneca na Apple antes de apagar (para os outros, não faz nada).
   await sb.functions.invoke('apple-login', { body: { action: 'revoke' } }).catch(() => {});
   const { error } = await sb.rpc('delete_my_account');
@@ -4999,20 +5088,20 @@ async function paneAction(a, v, btn) {
 }
 
 /* ---------- Meu bebê (item 89; prévia, nome provisório) ---------- */
-// Um álbum que a família preenche: nome e idade; Crescimento; "Esta fase"; o botão de guardar um momento; e a linha
+// Um álbum que a família preenche: nome e idade; Crescimento; "Esta fase"; o botão de registrar um momento; e a linha
 // do tempo. Os momentos ficam em `milestones` (kind e key, SQL 038). A foto vem na etapa seguinte (item 89, PR das fotos).
 const mbMoments = () => st.milestones.slice().sort((a, b) => a.happened_on < b.happened_on ? 1 : a.happened_on > b.happened_on ? -1 : a.created_at < b.created_at ? 1 : -1);
 function drawMbPane() {
   const b = st.baby, el = $('paneMb');
-  if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para guardar os momentos.</div>'; return; }
+  if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para registrar os momentos.</div>'; return; }
   const today = localDate(Date.now());
-  if (!b.birth_date) { el.innerHTML = headerHtml(b) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
+  if (!b.birth_date) { el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
   const ph = phaseOf(daysOld(b.birth_date)), saved = new Set(st.milestones.map(m => m.title));
-  el.innerHTML = headerHtml(b) + growthCardHtml(st.measures) + phaseCardHtml(ph, ph.sug.filter(t => !saved.has(t)).slice(0, 3), b)
-    + '<button class="save sgo" data-act="mbNew"><span class="sgi">Guardar um momento</span></button>'
-    + timelineHtml(b, mbMoments(), st.measures, today);
+  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + growthCardHtml(growthHtml(true, true)) + phaseCardHtml(ph, marcosRows(b, st.milestones), b)
+    + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
+    + timelineHtml(b, mbMoments(), st.measures, today, Object.fromEntries(st.milestones.map(m => [m.id, photosOf(m.id).map(p => PHOTO_URL.get(p.path)).filter(Boolean)])));
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
-  layoutTimeline();
+  layoutTimeline(); bindZoom();
 }
 // A linha do tempo: cada cartão fica na altura da sua data (3,2 px por dia, de cima para baixo), alternando
 // esquerda e direita, e desce só o que precisa para não encostar no cartão de cima do mesmo lado. Cada marcador de
@@ -5049,7 +5138,7 @@ function layoutTimeline() {
 window.addEventListener('resize', () => { if (st.tab === 'mb') layoutTimeline(); });
 document.fonts?.ready.then(() => { if (st.tab === 'mb') layoutTimeline(); });
 
-// "Guardar" no cartão da fase: guarda hoje, com o título da sugestão.
+// "Registrar" no cartão da fase: registra hoje, com o título da sugestão.
 async function mbQuick(btn, title) {
   const b = st.baby, conf = confirmSave(btn, CHECK); btn.disabled = true;
   const { data, error } = await sb.from('milestones').insert({ family_id: st.family.id, baby_id: b.id, happened_on: localDate(Date.now()), title, note: null, kind: 'primeira_vez', key: title }).select().single();
@@ -5060,9 +5149,14 @@ async function mbQuick(btn, title) {
 }
 function mbForm(edit) {
   const today = localDate(Date.now());
-  S = { mode: 'mbnew', sfix: true, edit: edit || null, title: edit?.title || '', date: edit?.happened_on || today, note: edit?.note || '', err: '' };
+  S = { mode: 'mbnew', sfix: true, edit: edit || null, title: edit?.title || '', date: edit?.happened_on || today, note: edit?.note || '', new: [], gone: new Set(), err: '' };
   drawMbForm(); $('sheet').scrollTop = 0;
 }
+// As fotos do formulário: as que o momento já tem (menos as tiradas aqui) e as novas, ainda não enviadas.
+const mbOld = () => S.edit ? photosOf(S.edit.id).filter(p => !S.gone.has(p.id)) : [];
+const mbCount = () => mbOld().length + S.new.length;
+const mbThumbs = () => mbOld().map(p => `<span class="mbx"><img src="${esc(PHOTO_URL.get(p.path) || '')}" alt=""><button data-act="mbRmOld" data-val="${esc(p.id)}" aria-label="Tirar foto">×</button></span>`).join('')
+  + S.new.map((x, i) => `<span class="mbx"><img src="${esc(x.url)}" alt=""><button data-act="mbRmNew" data-val="${i}" aria-label="Tirar foto">×</button></span>`).join('');
 function drawMbForm() {
   const b = st.baby, today = localDate(Date.now()), ph = phaseOf(daysOld(b.birth_date));
   const saved = new Set(st.milestones.filter(m => m.id !== S.edit?.id).map(m => m.title)), sugs = ph.sug.filter(t => !saved.has(t));
@@ -5073,7 +5167,8 @@ function drawMbForm() {
     ${!S.edit && sugs.length ? `<div><div class="lbl">Desta fase</div><div class="sugs mbchips">${sugs.map(t => `<button class="small${S.title === t ? ' on' : ''}" data-act="mbSug" data-val="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}
     <div><label class="lbl" for="mbTitle">Escrever o meu</label><div class="g2"><input class="field rf span2" id="mbTitle" maxlength="60" placeholder="Ex.: primeira viagem" value="${esc(S.title)}" autocomplete="off"></div></div>
     <div><label class="lbl" for="mbDate">Data</label><div class="g2"><input class="field rf span2" id="mbDate" type="date" value="${esc(S.date)}" max="${today}" min="${esc(b.birth_date)}"></div></div>
-    <div><label class="lbl" for="mbNote">Nota (opcional)</label><div class="g2"><input class="field rf span2" id="mbNote" maxlength="300" value="${esc(S.note)}" autocomplete="off"></div></div></div>
+    <div><div class="mbfotos">${mbThumbs()}${mbCount() < PHOTO_MAX ? `<button class="mbadd" data-act="mbAddF">${MB_ICON.cam}<span>Adicionar foto</span></button>` : ''}</div></div>
+    <div><label class="lbl" for="mbNote">Nota</label><div class="g2"><input class="field rf span2" id="mbNote" maxlength="300" value="${esc(S.note)}" autocomplete="off"></div></div></div>
     <div class="sfoot">${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}<button class="save sgo" data-act="mbSave"><span class="sgi">Salvar</span></button></div>`);
 }
 async function mbSave(btn) {
@@ -5089,14 +5184,35 @@ async function mbSave(btn) {
   if (error) { conf?.cancel(); btn.disabled = false; return fail('Não foi possível salvar. Confira a conexão e tente de novo.'); }
   await conf?.done;
   st.milestones = sortMilestones([...st.milestones.filter(x => x.id !== data.id), data]);
-  closeSheet(); toast('Salvo');
+  let falhou = false;
+  for (const p of photosOf(data.id).filter(p => S.gone.has(p.id))) falhou = !(await removeMomentPhoto(p)) || falhou;
+  for (const x of S.new) falhou = !(await uploadMomentPhoto(data, x.blob)) || falhou;
+  S.new.forEach(x => URL.revokeObjectURL(x.url));
+  const semFoto = !S.edit && !S.new.length;
+  closeSheet(); toast(falhou ? 'Salvo, mas uma foto não foi enviada.' : 'Salvo');
+  if (semFoto) mbAskPhoto(data);
+}
+// Depois de guardar um momento sem foto (texto aprovado em 09/12), como janela no meio da tela.
+const mbAskPhoto = m => askConfirm('Que momento! Quer registrar uma foto?', '', 'Adicionar foto', async () => { await mbAddPhoto(m.id); }, 'save mbyes', 'Agora não');
+async function mbAddPhoto(id) {
+  const m = st.milestones.find(x => x.id === id); if (!m) return;
+  const blob = await takePhoto(); if (!blob) return;
+  if (!(await uploadMomentPhoto(m, blob))) return toast('Não foi possível enviar a foto. Confira a conexão e tente de novo.');
+  drawMbPane();
+}
+async function mbBabyPhoto() {
+  const blob = await takePhoto(); if (!blob) return;
+  if (!(await setBabyPhoto(blob))) return toast('Não foi possível enviar a foto. Confira a conexão e tente de novo.');
+  render();
 }
 function mbDel() {
   const e = S.edit;
   askConfirm('Apagar este momento?', '', 'Apagar', async () => {
+    const paths = photosOf(e.id).map(p => p.path);
     const { error } = await sb.from('milestones').delete().eq('id', e.id);
     if (error) return toast('Não foi possível apagar. Confira a conexão.');
-    st.milestones = st.milestones.filter(x => x.id !== e.id); closeSheet(); toast('Apagado');
+    if (paths.length) await photoStore().remove(paths).catch(() => {});
+    st.photos = st.photos.filter(p => p.milestone_id !== e.id); st.milestones = st.milestones.filter(x => x.id !== e.id); closeSheet(); toast('Apagado');
   }, 'go-del', 'Cancelar');
 }
 function mbPhasesSheet() {
@@ -5112,7 +5228,13 @@ function mbCurvesSheet() {
     <div class="sfoot"><button class="save" data-act="newWeight">Anotar medida</button></div>`);
   bindZoom();
 }
-function mbAction(a, v, btn) {
+async function mbAction(a, v, btn) {
+  if (a === 'mbAddF') {
+    const blob = await takePhoto(); if (!blob || mbCount() >= PHOTO_MAX) return;
+    S.new.push({ blob, url: URL.createObjectURL(blob) }); return drawMbForm();
+  }
+  if (a === 'mbRmOld') { S.gone.add(v); return drawMbForm(); }
+  if (a === 'mbRmNew') { URL.revokeObjectURL(S.new[+v].url); S.new.splice(+v, 1); return drawMbForm(); }
   if (a === 'mbSug') { S.title = S.title === v ? '' : v; S.err = ''; return drawMbForm(); }
   if (a === 'mbSave') return mbSave(btn);
   if (a === 'mbDel') return mbDel();
@@ -5129,12 +5251,12 @@ $('paneMb').addEventListener('click', e => {
   if (a === 'mbNew') return mbForm();
   if (a === 'mbEdit') return mbForm(st.milestones.find(m => m.id === v));
   if (a === 'mbQuick') return mbQuick(b, v);
+  if (a === 'gKind') { G.kind = v; G.win = null; return drawMbPane(); }
+  if (a === 'gWin') { G.win = [0, +v]; return drawMbPane(); }
   if (a === 'mbPhases') return mbPhasesSheet();
   if (a === 'mbCurves') return mbCurvesSheet();
-  if (a === 'mbInfo') {
-    S = { mode: 'mbinfo' };
-    return openPanel(`<div class="grab"></div><h3>Meu bebê</h3><div class="winfo"><p>${esc(infoText(st.baby))}</p></div><button class="save" data-act="close">Entendi</button>`);
-  }
+  if (a === 'mbPhoto') return mbAddPhoto(v);
+  if (a === 'mbBabyPhoto') return mbBabyPhoto();
   if (a === 'newWeight') return logForm('weight', null, 'mb');
 });
 
