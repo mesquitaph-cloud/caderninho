@@ -4140,12 +4140,14 @@ function drawTrendsPane() {
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Tendências</h2></div><div class="soft">Cadastre o bebê da família para ver as tendências.</div>'; return; }
   const now = Date.now(), first = trendFirst(b);
   let loading = '';
-  if (t.tab === 'sono' || t.tab === 'mam') {
+  if (t.tab === 'sono' || t.tab === 'mam' || t.tab === 'tar') {
     const { a } = trendWindow(t.mode, t.off, now, first);
     if (olderMissing(a)) { loadOlder(a); loading = olderFailed() ? 'Não foi possível carregar os registros.' : 'Carregando…'; }
   }
-  el.innerHTML = trendsHtml({ t, evs: sortedEntries(), now, first, pump: isOn('pump'), loading, milk: b.bottle_milk, rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
+  const tabsX = el.querySelector('.trt')?.scrollLeft || 0;   // redesenhar não pode esconder a guia escolhida (a 5ª fica fora da tela)
+  el.innerHTML = trendsHtml({ t, evs: sortedEntries(), now, first, pump: isOn('pump'), loading, milk: b.bottle_milk, routines: st.routines.map(r => ({ ...r, label: taskName(r) })), rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
     who: [b.name, ageText(b.birth_date)].filter(Boolean).join(' · '), chips: st.babies.length > 1 ? `<div class="babies">${babyChips()}</div>` : '' });
+  const trt = el.querySelector('.trt'); if (trt) trt.scrollLeft = tabsX;
 }
 /* ---------- dúvidas para a consulta ---------- */
 // A família anota a dúvida quando lembra e escreve a resposta embaixo dela (itens 31 e 102). Com resposta, a
@@ -5461,6 +5463,7 @@ function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySel
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
+  if ((x = g('[data-tsw]'))) { const k = x.dataset.tsw; (t.hide ||= {})[k] = !t.hide[k]; return redrawTrends(`[data-tsw="${k}"]`); }
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
   if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }

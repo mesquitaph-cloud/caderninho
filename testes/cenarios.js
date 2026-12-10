@@ -658,3 +658,20 @@ if (CEN === 'meu-bebe-v03-3m') {
   T.weights = [[0, 3250, 49, 34.5], [33, 4450, 54, 38], [62, 5400, 57.5, 39.8], [90, 6150, 60, 41.2]].map(([dd, g, cm, h], i) => ({ id: 'w' + i, family_id: F, baby_id: B, measured_on: ymd(nasc + dd * DAY), grams: g, cm, head_cm: h, note: null }));
   T.milestones = [['Primeiro sorriso', 40], ['Primeiro banho', 85]].map(([title, d]) => ({ id: 'mb' + d, family_id: F, baby_id: B, happened_on: ymd(NOW - d * DAY), title, note: null, kind: 'primeira_vez', key: title, created_at: new Date(NOW - d * DAY).toISOString() }));
 }
+
+// "tendencias-tarefas" (item 59, prévia): 1 vez por dia, 3 vezes por dia e uma em dias alternados (`every_days`
+// existe só na prévia). A massagem foi programada há 7 semanas, para os pontos aparecerem nas 12 semanas.
+if (CEN === 'tendencias-tarefas') {
+  const fam = T.babies[0].family_id, baby = T.babies[0].id;
+  T.entries.splice(0, T.entries.length, ...T.entries.filter(e => !['tummy', 'sunbath', 'massage'].includes(e.kind)));
+  const task = (id, kind, x, dias) => ({ id, family_id: fam, baby_id: baby, kind, name: null, schedule: 'fixed', times: null, per_day: null, items: null, stopped_at: null, created_by: U.me, created_at: new Date(sod(NOW) - dias * DAY + 6e4).toISOString(), ...x });
+  T.routines = [task('r-s', 'sunbath', { times: ['09:00:00'] }, 90), task('r-t', 'tummy', { schedule: 'count', per_day: 3 }, 90), task('r-m', 'massage', { times: ['19:00:00'], every_days: 2 }, 50)];
+  const mark = (d, h, kind) => T.entries.push({ id: id(), family_id: fam, baby_id: baby, kind, at: new Date(sod(NOW) - d * DAY + h * 36e5).toISOString(), author_id: U.me });
+  seed = 11;
+  for (let d = 90; d >= 1; d--) {
+    if (rnd() < (d > 45 ? .6 : .85)) mark(d, 9, 'sunbath');
+    const vezes = pick(d > 45 ? [0, 1, 1, 2, 3] : [0, 1, 2, 3, 3, 3]);
+    for (let i = 0; i < vezes; i++) mark(d, 10 + 3 * i, 'tummy');
+    if ((50 - d) % 2 === 0 && d <= 50 && rnd() < .8) mark(d, 19, 'massage');
+  }
+}

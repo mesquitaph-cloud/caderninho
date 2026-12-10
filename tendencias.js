@@ -22,6 +22,7 @@
 import { HOUR, MIN, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
 import { nights, nightName } from './noites.js';
 import { OLD_RULE, bounds, napsOf } from './noite.js';
+import { daySlots } from './tarefas.js';
 
 export const DAY_SPAN = 14, WEEKS = 12;
 const FEW_DAY = 4, FEW_WEEK = 4, GAP = 3 * HOUR, EMPTY_DAYS = 3;
@@ -331,19 +332,55 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   return h;
 }
 
-const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump']];
+/* ---------- Tarefas (item 59; PRÉVIA, a aprovar) ---------- */
+// Um cartão por tarefa programada; cada quadrado é um dia, e hoje não entra. Cheio: feita; várias vezes por dia,
+// o tom acompanha a parte feita; vazio: não marcada ("Hoje não" também, que fica só no celular); ponto: dia sem
+// a tarefa programada (antes de ela ser criada). "Quando precisar" não é programada e não tem cartão.
+// ponytail: `every_days` é só da prévia (o app ainda não programa em dias alternados; não existe no banco).
+export const taskCards = routines => routines.filter(r => r.schedule !== 'need');
+export function taskDay(r, evs, d) {
+  const made = startOfDay(Date.parse(r.created_at) || 0);
+  if (d < made || (r.every_days && Math.round((d - made) / (24 * HOUR)) % r.every_days)) return null;
+  // A pomada na troca de fralda não tem número de vezes: feita se houve alguma no dia.
+  const slots = r.schedule === 'diaper' ? [{ e: evs.some(e => e.kind === r.kind && !e.loose && e.t >= d && e.t < addDays(d, 1)) }] : daySlots(r, evs, d);
+  return slots.length ? { done: slots.filter(x => x.e).length, of: slots.length } : null;
+}
+function taskCardsHtml({ t, evs, routines, end }) {
+  const week = t.mode === 'w', n = week ? 7 * WEEKS : DAY_SPAN, hid = (t.hide ||= {});
+  const days = Array.from({ length: n }, (_, i) => addDays(end, i - n + 1));
+  // Nas 12 semanas, cada coluna são 7 dias seguidos (a última termina ontem); o mês vai em cima quando muda.
+  const months = week ? '<div class="tgm" aria-hidden="true">' + Array.from({ length: WEEKS }, (_, w) => {
+    const m = new Date(days[7 * w]).getMonth();
+    return `<span>${!w || new Date(days[7 * w - 7]).getMonth() !== m ? MESES[m] : ''}</span>`;
+  }).join('') + '</div>' : '';
+  const cell = r => d => {
+    const x = taskDay(r, evs, d), p = x ? x.done / x.of : 0;
+    const cls = !x ? 'off' : p === 1 ? 'full' : p ? 'part' : 'none';
+    const say = dLong(d) + ': ' + (!x ? 'sem a tarefa' : !x.done ? 'não marcada' : x.of === 1 ? 'feita' : x.done + ' de ' + x.of);
+    return `<i class="${cls}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}>${week ? '' : new Date(d).getDate()}</i>`;
+  };
+  const sw = (k, on) => `<div class="trib trsw"><button class="swb" role="switch" aria-checked="${on}" data-tsw="${k}" aria-label="Mostrar este gráfico"><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button></div>`;
+  return taskCards(routines).map(r => {
+    const k = 'tar-' + r.id, name = esc(r.kind === 'care' ? r.name : r.label);
+    return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? sw(k, !hid[k]) : ''}`
+      + (hid[k] ? '' : `${months}<div class="tg ${week ? 'w' : 'd'}">${days.map(cell(r)).join('')}</div>`) + '</section>';
+  }).join('')
+    + '<div class="trl tgl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span></div>';
+}
+
+const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
 // t: o estado da tela ({ tab, mode, off, sel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
-export function trendsHtml({ t, evs, now, first, pump, milk = null, who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
-  const tabs = TABS.filter(([k]) => k !== 'ord' || pump);
+export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
+  const tabs = TABS.filter(([k]) => (k !== 'ord' || pump) && (k !== 'tar' || taskCards(routines).length));
   if (!tabs.some(([k]) => k === t.tab)) t.tab = 'sono';
   let h = `<header class="trh"><h2>${CAPI}Tendências</h2>${who ? `<span>${esc(who)}</span>` : ''}</header>${chips}`;
   // As guias e, na guia Sono, "Dia a dia | Semana a semana" ficam presas no alto juntas (.trs).
   h += `<div class="trs"><div class="trt" role="tablist" aria-label="Assunto">${tabs.map(([k, name, c]) => `<button role="tab" data-ttab="${k}" aria-selected="${t.tab === k}"><i style="background:var(${c})"></i>${name}</button>`).join('')}</div>`;
-  if (t.tab !== 'sono' && t.tab !== 'mam')
+  if (!['sono', 'mam', 'tar'].includes(t.tab))
     return h + '</div>' + `<section class="card trb">${CAPI_HAT}<h3>Em construção</h3><p>Os gráficos de ${SUBJ[t.tab]} chegam numa próxima versão. Por enquanto, Tendências mostra o sono.</p></section>`;
   const week = t.mode === 'w';
   h += `<div class="seg2" role="group" aria-label="Visão"><button data-tmode="d" class="${week ? '' : 'on'}" aria-pressed="${!week}">Dia a dia</button><button data-tmode="w" class="${week ? 'on' : ''}" aria-pressed="${week}">Semana a semana</button></div>`;
@@ -352,9 +389,13 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, who, chips =
   if (done.size < EMPTY_DAYS || addDays(today, -1) < first)
     return h + `</div><section class="card tre">${CAPI_ZZ}<h3>Os gráficos aparecem aqui</h3><p>Depois de alguns dias com sono, mamadas e fraldas anotados, dá para ver como a rotina vai mudando, dia a dia e semana a semana.</p></section>`;
   const win = trendWindow(t.mode, t.off, now, first);
+  // Tarefas: sem a coluna de hoje, o período da tela termina ontem.
+  const end = Math.min(win.z, addDays(today, -1));
+  if (t.tab === 'tar') { win.z = end; win.a = addDays(end, 1 - (week ? 7 * WEEKS : DAY_SPAN)); }
   h += `<div class="trr"><button class="arr" data-tnav="-1" aria-label="${week ? 'Semanas anteriores' : 'Dias anteriores'}"${win.canBack ? '' : ' disabled'}>‹</button>`
     + `<span>${rangeTitle(win.a, win.z)}</span><button class="arr" data-tnav="1" aria-label="${week ? 'Semanas seguintes' : 'Dias seguintes'}"${win.canFwd ? '' : ' disabled'}>›</button></div></div></div>`;
   if (loading) return h + `<div class="empty">${loading}</div>`;
+  if (t.tab === 'tar') return h + taskCardsHtml({ t, evs, routines, end });
   if (t.tab === 'mam') return h + mamCards({ t, win, evs, now, rule, milk });
   const its = items(win, evs, now, rule);
   if (!its.length) return h + '<div class="empty">Nada anotado nestes dias.</div>';
