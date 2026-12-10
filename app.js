@@ -1752,6 +1752,17 @@ $('ask').addEventListener('click', async e => {
 /* ---------- Semana do bebê (item 156; textos aprovados pelo Patrick em 10/12) ---------- */
 // No Diário, sem outra janela aberta, uma vez por semana em cada celular. Regra e imagem em semana.js.
 let semPronto = false, semTimer = 0;
+// No app, o menu de compartilhar é o do aparelho (o WebView do Android não manda arquivos): a imagem é
+// gravada no cache e o menu recebe o endereço dela. No navegador, o compartilhar do próprio navegador.
+const sharePlugin = NATIVE ? window.Capacitor.registerPlugin('Share') : null;
+const filePlugin = NATIVE ? window.Capacitor.registerPlugin('Filesystem') : null;
+async function semArquivo(d, hide) {
+  const f = await weekFile(d, hide);
+  if (!NATIVE) return () => navigator.share({ files: [f] });
+  const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(f); });
+  const { uri } = await filePlugin.writeFile({ path: hide ? 'soneca-semana-bebe.png' : 'soneca-semana.png', data, directory: 'CACHE' });
+  return () => sharePlugin.share({ files: [uri] });
+}
 function semanaPopup() {
   const b = st.baby;
   if (!b || st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now()) || !bmLivre() || !$('pop').hidden || mamadeiraPede(b)) return;
@@ -1761,14 +1772,14 @@ function semanaPopup() {
   // Espera a versão nova, as novidades e a troca de idade abrirem antes.
   if (!semPronto) { semTimer ||= setTimeout(() => { semPronto = true; render(); }, NATIVE ? 4200 : 1700); return; }
   lsSet(semanaKey(b.id), d.key);
-  const share = canShareImage();
+  const share = NATIVE || canShareImage();
   askYes = null; $('ask').innerHTML = weekPopHtml(d, share); $('ask').hidden = false; $('ask').querySelector('.cbox').focus();
   if (!share) return;
   const hide = $('semHide'), btn = $('ask').querySelector('[data-sem="share"]');
-  let file = null;
-  const prepara = () => { file = null; const h = hide.checked; weekFile(d, h).then(f => { if (hide.checked === h) file = f; }).catch(() => {}); };
+  let manda = null;
+  const prepara = () => { manda = null; const h = hide.checked; semArquivo(d, h).then(f => { if (hide.checked === h) manda = f; }).catch(() => {}); };
   hide.onchange = prepara; prepara();
-  btn.onclick = () => { if (file) navigator.share({ files: [file] }).catch(() => {}); };
+  btn.onclick = () => { manda?.().catch(() => {}); };
 }
 
 /* ---------- Popup do criador (item 105; textos aprovados pelo Patrick em 09/12) ---------- */

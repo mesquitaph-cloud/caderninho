@@ -941,6 +941,7 @@ svg.rp-g-chart{display:block;width:100%;height:auto}
 /* Fontes: separadas do texto, cada estudo numa linha */
 .gd-src{font-size:14px;line-height:1.5;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px}
 .gd-src a,.ln-foot a{color:var(--link)}
+.gd-art p a{color:var(--link)}
 .gd-when{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 .gd-when b{font-weight:500}
 .gd-signs{list-style:none;margin:0;padding:14px 16px;background:var(--sleep-soft);border-radius:16px;display:flex;flex-direction:column;gap:8px}
