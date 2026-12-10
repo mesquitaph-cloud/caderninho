@@ -659,6 +659,20 @@ if (CEN === 'meu-bebe-v03-3m') {
   T.milestones = [['Primeiro sorriso', 40], ['Primeiro banho', 85]].map(([title, d]) => ({ id: 'mb' + d, family_id: F, baby_id: B, happened_on: ymd(NOW - d * DAY), title, note: null, kind: 'primeira_vez', key: title, created_at: new Date(NOW - d * DAY).toISOString() }));
 }
 
+// "despertar-111" (item 111): três sonecas por dia e, ontem, uma de 13h00 às 13h30, 8 minutos
+// acordada e outra das 13h38 às 14h30.
+if (CEN === 'despertar-111') {
+  rmWhere(e => e.kind === 'sleep' || e.kind === 'wake');
+  const sono = (a, z) => { add(a, 'sleep'); add(z, 'wake'); };
+  for (let d = 40; d >= 0; d--) {
+    sono(dia(d + 1, 20), dia(d, 6, 30));
+    if (d === 1) { sono(dia(1, 13), dia(1, 13, 30)); sono(dia(1, 13, 38), dia(1, 14, 30)); continue; }
+    const j = ((d * 7) % 5 - 2) * 5;
+    sono(dia(d, 9, j), dia(d, 10, 20 + j)); sono(dia(d, 12, 40 + j), dia(d, 14, 10 - j)); sono(dia(d, 16, j), dia(d, 17, j));
+  }
+  window.testeRegistros = entries;
+}
+
 // O popup do criador (item 105) só aparece com ?opiniao=1; nos outros testes conta como já visto.
 if (new URLSearchParams(location.search).get('opiniao')) localStorage.removeItem('cad-opiniao105-' + ME);
 else localStorage.setItem('cad-opiniao105-' + ME, '{"n":2}');

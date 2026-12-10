@@ -9,6 +9,12 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Popup do criador (09/12, item 105, no código, falta rodar o SQL e publicar)
+
+Mensagem do Patrick às famílias: se a janela de sono está acertando (só para quem já a viu) e do que sentem falta.
+Aparece ao completar 7 dias com registro e de novo 30 dias depois. Regra e textos em `opiniao.js`; teste em
+`testes/opiniao105.mjs`. **Antes de publicar, rodar `supabase/041_feedback_popup.sql`**: sem ele o Enviar dá erro.
+
 ## Aviso da janela de sono não toca com o bebê já dormindo em outro celular (07/12, item 142, no código, falta compilar e publicar)
 
 - **Defeito:** o aviso da janela de sono é uma notificação local marcada em cada celular. Se outro celular da
@@ -653,7 +659,13 @@ mesmos, porque o texto cita os itens pelo número.
   desligado fica guardado neste aparelho, em `localStorage` `cad-trend-hide`, sem banco).
   Cada mamada conta na hora em que começou; noite = a da família. Mamadeira sem tipo conta como o padrão do bebê.
   Cor nova `--c-feed2` (menta clara). Código em `tendencias.js` (`feedRows`, `mamCards`); cenários de teste
-  `mamadas-peito`, `mamadas-mamadeira` e `mamadas-dois` em `testes/cenarios.js`. Faltam: Fraldas, Ordenha e o resto.
+  `mamadas-peito`, `mamadas-mamadeira` e `mamadas-dois` em `testes/cenarios.js`. Faltam: Ordenha e o resto.
+  **Guia Fraldas (Patrick, 09/12; prévia aprovada em 09/12, quadro "Jornada - Tendências", seção "Fraldas v01";
+  ramo `claude/tendencias-fraldas-59`, sem mudança no banco):** três cartões: Fraldas (trocas por dia, empilhadas
+  em só cocô, xixi e cocô e só xixi), Cocô (fraldas com cocô por dia) e Alerta marrom (vazamentos nos dias da
+  tela: número grande e uma marca em cada dia; o cartão só aparece se houve algum). Dia a dia e semana a semana
+  (média por dia; no Alerta marrom, a contagem da semana); hoje não entra; sem barra clara; sem i. Cor nova
+  `--c-both` (xixi e cocô). Código em `tendencias.js` (`diaperRows`, `diaperCards`).
 
 - **60 · Janela de sono** (Patrick, 13/11; 1ª etapa, só a faixa da idade, no `main` pelo #94 em 13/11; 2ª
   etapa, a janela do próprio bebê, aprovada em 16/11 na prévia 13 e programada no ramo
@@ -671,8 +683,14 @@ mesmos, porque o texto cita os itens pelo número.
   - **Dia do bebê:** do fim ao começo da noite que vale na data (`babies.night`, item 65; padrão 18h às 6h).
   - **Despertar curto (16/11):** acordar por menos de 15 min e voltar a dormir é interrupção do sono, não
     janela: só para esta conta, os sonos juntam (do primeiro "Dormiu" ao último "Acordou", em cadeia), e a
-    soneca juntada que passa do começo da noite conta como noite. Totais, Diário, Tendências e relatório
+    soneca juntada que passa do começo da noite conta como noite. Totais, Diário e relatório
     não mudam; o cartão segue contando "Acordada há" do último "Acordou" anotado.
+  - **Despertar no meio da soneca (item 111, regra e prévia aprovadas em 09/12):** duas sonecas de dia viram
+    uma quando o tempo acordado é menor que 25% da janela do bebê (entre 10 e 20 min; 10 min sem 5 dias
+    anotados), não houve mamada no intervalo (salvo se foi menor que 10 min) e a soneca de antes durou menos
+    de 75% da soneca típica. O acordado não entra na duração. Vale para Tendências (contagem de sonecas, a
+    marca "1 despertar · 8 min" e o texto no i) e para a conta da janela (`joinNaps`, em `janela.js`). Diário
+    e relatório não mudam; a noite não muda. O despertar curto de 16/11 continua valendo na janela.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).

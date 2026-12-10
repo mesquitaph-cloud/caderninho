@@ -1,7 +1,7 @@
 // Testes da janela de sono do próprio bebê (item 60, 2ª etapa, e contador do item 73; regra aprovada pelo
 // Patrick em 16/11, prévia 13: https://claude.ai/artifact/3q6Hzf8QKppDALfn8DBthA). Sem navegador nem banco:
 // `node --no-warnings testes/janela.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, nearNight, nightOf, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
+import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, joinNaps, nearNight, nightOf, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
 import { nightRule } from '../noite.js';
 import { addDays, localDate, HOUR, MIN } from '../util.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
@@ -227,4 +227,22 @@ ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(2
   ok(!winTurn(um.save, 1.5 * H, mk(3 * H), 1.5 * H).save.calm, 'vez: trocado por outro Acordou antes de tocar não conta');
   const piso = { at: 5 * H, title: 'x', body: 'Começou a janela de sono.' };
   ok(winTurn(um.save, 4 * H, piso, 4 * H).notice === piso, 'vez: o aviso do piso não muda');
+}
+
+// Despertar no meio da soneca (item 111). Seis dias com janelas de 2h (25% = 30 min: o limite fica em 20 min)
+// e sonecas de 1h30 (curta: menos de 1h07).
+{
+  const at = (k, h, m = 0) => addDays(T, -k) + h * HOUR + m * MIN;
+  const base = [6, 5, 4, 3, 2].flatMap(k => [[at(k, 8), at(k, 9, 30)], [at(k, 11, 30), at(k, 13)], [at(k, 15), at(k, 16, 30)]]);
+  const run = (a, feeds = []) => joinNaps([...base, ...a], feeds, rule0, NOW).filter(s => s[0] >= addDays(T, -1));
+  const par = (gap, len = 30) => [[at(1, 13), at(1, 13, len)], [at(1, 13, len + gap), at(1, 14, 30)]];
+  const um = run(par(8));
+  ok(um.length === 1 && um[0].asleep === 82 * MIN && um[0].wakes.join() === String(8 * MIN) && um[0][1] === at(1, 14, 30), 'despertar de 8 min: uma soneca de 1h22 com 1 despertar');
+  ok(run(par(19)).length === 1 && run(par(20)).length === 2, 'junta abaixo de 20 min, não junta com 20');
+  ok(run(par(12), [at(1, 13, 35)]).length === 2, 'mamada num intervalo de 12 min: duas sonecas');
+  ok(run(par(8), [at(1, 13, 35)]).length === 1, 'mamada num intervalo de menos de 10 min: junta');
+  ok(run(par(8, 70)).length === 2, 'a soneca de antes não foi curta: duas sonecas');
+  ok(run([[at(1, 22), at(1, 22, 30)], [at(1, 22, 38), at(2 - 2, 5)]]).length === 2, 'sono da noite não junta');
+  const novo = [[at(1, 13), at(1, 13, 30)], [at(1, 13, 42), at(1, 14, 30)]];
+  ok(joinNaps(novo, [], rule0, NOW).length === 2, 'sem 5 dias anotados o limite é 10 min');
 }

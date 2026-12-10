@@ -1294,7 +1294,7 @@ const lastWake = (last, open, now) => {
   const w = last(['wake']);
   return w && now - w.t >= 0 && now - w.t <= WAKE_MAX ? w : null;
 };
-const winOf = (b, sleeps, now) => weekWin(sleeps, ruleOf(b), b.birth_date, now);
+const winOf = (b, sleeps, now) => weekWin(sleeps, ruleOf(b), b.birth_date, now, sortedEntries().filter(e => e.kind === 'feed').map(e => e.t));
 // Item 95: soneca em andamento perto da noite, a frase no pé da faixa "Dormindo há" (janela.js).
 const napWarn = (open, now, sleeps) => {
   const b = st.baby;
@@ -4180,7 +4180,7 @@ function drawTrendsPane() {
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Tendências</h2></div><div class="soft">Cadastre o bebê da família para ver as tendências.</div>'; return; }
   const now = Date.now(), first = trendFirst(b);
   let loading = '';
-  if (t.tab === 'sono' || t.tab === 'mam') {
+  if (t.tab !== 'ord') {
     const { a } = trendWindow(t.mode, t.off, now, first);
     if (olderMissing(a)) { loadOlder(a); loading = olderFailed() ? 'Não foi possível carregar os registros.' : 'Carregando…'; }
   }

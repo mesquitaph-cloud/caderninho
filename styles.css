@@ -12,7 +12,7 @@
   --badge-day:inline;--badge-night:none;
   /* Botões de entrar: cores exigidas pela Apple (preto de dia, branco de noite) e pelo Google (sempre claro) */
   --apple-bg:#000000;--apple-ink:#FFFFFF;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
-  --c-sleep:#5E97CF;--c-nap:#9CC8F0;--c-wakes:#1F4E80;--c-feed:#2E7350;--c-feed2:#9ED9B8;--c-diaper:#B8860B;--c-pump:#2E7350;--c-poo:#5E3A1E;--poo-ink:#6B4423;--poo-bg:#F3E3D3;--on-poo:#FFF3E6;--c-med:#A8423C;--c-weight:#B8693A;--c-vomit:#A8423C;--c-care:#9A5328;--food:#F5CDB0;--food-ink:#76401E;--c-food:#9A5328;
+  --c-sleep:#5E97CF;--c-nap:#9CC8F0;--c-wakes:#1F4E80;--c-feed:#2E7350;--c-feed2:#9ED9B8;--c-diaper:#B8860B;--c-pump:#2E7350;--c-poo:#5E3A1E;--c-both:#D9822B;--on-amark:#FFF3E6;--poo-ink:#6B4423;--poo-bg:#F3E3D3;--on-poo:#FFF3E6;--c-med:#A8423C;--c-weight:#B8693A;--c-vomit:#A8423C;--c-care:#9A5328;--food:#F5CDB0;--food-ink:#76401E;--c-food:#9A5328;
   /* Curvas da OMS no gráfico de crescimento */
   --curve:#CDB79E;--curve-mid:#A88B6E;--band:#F6EBDC;
   --scrim:rgba(74,53,34,.38);
@@ -29,7 +29,7 @@
   --vomit:#703540;--vomit-ink:#F4BEBA;--other:#3B4A53;--other-ink:#D5DCE0;--pump:#244B3E;--pump-ink:#A6DDC4;--med:#703540;--med-ink:#F4BEBA;--care:#7D4F23;--care-ink:#F5D3BA;
   --hi:#68521E;--hi-ink:#F2D49A;--mascot:#E6CDB5;--hat:#FFC400;--hat-hi:#FFD54A;--hat-ink:#9A6B00;--gorro:#C25450;--gorro-ink:#EBA39B;--gorro-pelo:#EFE6DB;--gorro-pelo-ink:#BFB1A1;--badge-day:none;--badge-night:inline;
   --apple-bg:#FFFFFF;--apple-ink:#000000;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
-  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-wakes:#A79BE0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
+  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-wakes:#A79BE0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
   --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);}}
 :root[data-theme="dark"]{
@@ -38,7 +38,7 @@
   --vomit:#703540;--vomit-ink:#F4BEBA;--other:#3B4A53;--other-ink:#D5DCE0;--pump:#244B3E;--pump-ink:#A6DDC4;--med:#703540;--med-ink:#F4BEBA;--care:#7D4F23;--care-ink:#F5D3BA;
   --hi:#68521E;--hi-ink:#F2D49A;--mascot:#E6CDB5;--hat:#FFC400;--hat-hi:#FFD54A;--hat-ink:#9A6B00;--gorro:#C25450;--gorro-ink:#EBA39B;--gorro-pelo:#EFE6DB;--gorro-pelo-ink:#BFB1A1;--badge-day:none;--badge-night:inline;
   --apple-bg:#FFFFFF;--apple-ink:#000000;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
-  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-wakes:#A79BE0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
+  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-wakes:#A79BE0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
   --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);}
 /* Ninar (item 121): azul claro de dia, lilás à noite */
@@ -1230,6 +1230,8 @@ body.pull-back .ptr svg{transition:opacity .2s}
 .trd{background:var(--surface2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .trd .td,.trd .tx{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .trd b{font-family:var(--display);font-weight:500;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
+/* A marca do despertar no meio da soneca (item 111) */
+.trd .trw{align-self:flex-start;margin-top:8px;font-style:normal;font-size:13px;background:var(--sleep);color:var(--sleep-ink);border-radius:999px;padding:4px 12px;font-variant-numeric:tabular-nums}
 .trpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trpair>div{display:flex;flex-direction:column;gap:2px}
 .trd .tf{font-size:12px;color:var(--muted)}
 svg.trc{width:100%;height:auto;display:block;overflow:visible}
@@ -1247,6 +1249,16 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 .tb-wake{fill:var(--c-wakes);background:var(--c-wakes)}
 .tb-feed{fill:var(--c-feed);background:var(--c-feed)}
 .tb-feed2{fill:var(--c-feed2);background:var(--c-feed2)}
+.tb-pee{fill:var(--c-diaper);background:var(--c-diaper)}
+.tb-poo{fill:var(--c-poo);background:var(--c-poo)}
+.tb-both{fill:var(--c-both);background:var(--c-both)}
+.trk.alerta{background:var(--poo-bg);border-color:var(--c-poo);color:var(--poo-ink)}
+.trk.alerta h3 svg{width:22px;height:22px;flex:none}
+.aread{display:flex;align-items:baseline;gap:8px}
+.aread b{font-family:var(--display);font-weight:500;font-size:48px;line-height:1.1;font-variant-numeric:tabular-nums}
+.trk.alerta svg.trc text{fill:var(--poo-ink)}
+.amark{fill:var(--c-poo)}
+.trk.alerta svg.trc .anum{fill:var(--on-amark);font-size:10px}
 .tb-dot{fill:var(--surface);background:var(--surface);border:1px solid var(--muted)}
 .trl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
 .trl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}

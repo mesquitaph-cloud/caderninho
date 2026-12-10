@@ -17,11 +17,12 @@
 //   noites assim. Os cortes são provisórios.
 //   Desde o item 65 (13/11), cada bebê tem a sua noite (noite.js): os dias de antes do primeiro horário
 //   guardado seguem a regra antiga (acima); os outros, a noite e as sonecas da regra nova.
-// Nesta versão só Sono e Mamadas (item 59) têm conteúdo; Fraldas e Ordenha mostram "Em construção". O Peso saiu daqui
+// Nesta versão Sono, Mamadas e Fraldas (item 59) têm conteúdo; Ordenha mostra "Em construção". O Peso saiu daqui
 // para a aba Meu bebê (item 89).
-import { HOUR, MIN, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
+import { HOUR, MIN, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, ICON, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
 import { nights, nightName } from './noites.js';
 import { OLD_RULE, bounds, napsOf } from './noite.js';
+import { joinNaps } from './janela.js';
 
 export const DAY_SPAN = 14, WEEKS = 12;
 const FEW_DAY = 4, FEW_WEEK = 4, GAP = 3 * HOUR, EMPTY_DAYS = 3;
@@ -79,9 +80,10 @@ export function dayRows(days, evs, now, rule) {
   const { out, open } = sleepIntervals(evs), ivs = out.filter(([x, y]) => y - x <= LONG_SLEEP);
   const nmap = new Map(nights(days[0], addDays(days.at(-1), 1), evs, out, now, rule).map(n => [n.d, n]));
   const marks = evs.filter(e => e.kind === 'sleep' || e.kind === 'wake');
+  const joined = joinNaps(ivs, evs.filter(e => e.kind === 'feed').map(e => e.t), rule, now);   // o despertar no meio da soneca (item 111)
   return days.map(d => {
     const d1 = addDays(d, 1), { day0, w0, w1 } = bounds(rule, d);
-    const naps = napsOf(ivs, rule, d);
+    const naps = napsOf(joined, rule, d);
     const all = withOpen(ivs, open, now), day = clip(all, d), dayNap = clip(napsOf(all, rule, d), d);   // do dia de calendário, o que é soneca e o que é noite
     const n = nmap.get(d) || null, ns = n ? n.ns : [];
     const started = ivs.filter(([x]) => x >= day0 && x < bounds(rule, d1).day0);   // o dia e a noite que começa nele
@@ -99,7 +101,7 @@ export function dayRows(days, evs, now, rule) {
       d, any: evs.some(e => e.t >= d && e.t < d1),
       few: marks.filter(e => e.t >= d && e.t < d1).length < FEW_DAY,
       day, dayNap, dayNight: day - dayNap,
-      nap: sum(naps, ([x, y]) => y - x), naps: naps.length,
+      nap: sum(naps, n => n.asleep), naps: naps.length, wakeGaps: naps.flatMap(n => n.wakes),
       night: sum(ns, ([x, y]) => y - x), hasNight: ns.length > 0, whole,
       desp: n ? n.wakes.length : 0,
       wk: n ? n.wakes.map(w => w.at - d) : [],                 // cada despertar, na hora do acordou, desde 0h de d
@@ -220,8 +222,10 @@ function lightText(k, week) {
   return 'A barra mais clara é ' + (week ? 'uma semana com menos de 4 dias anotados' : 'um dia com poucos registros') + '. O número pode ser menor do que o que aconteceu, porque nem tudo foi anotado.';
 }
 const infoBtn = (k, open) => `<button class="tri" data-tinfo="${k}" aria-expanded="${open}" aria-label="O que este gráfico mostra">i</button>`;
+// A marca do despertar do dia tocado (item 111, texto aprovado em 09/12).
+const napMark = w => w.length ? `<em class="trw">${w.length} ${w.length === 1 ? 'despertar' : 'despertares'} · ${dur(w.reduce((s, x) => s + x, 0))}</em>` : '';
 const infoBox = (k, cls, week, night) => `<div class="trib" role="note"><svg viewBox="0 0 44 36" aria-hidden="true"><rect class="${cls}" x="6" y="6" width="12" height="28" rx="3"/><rect class="${cls} fewr" x="26" y="18" width="12" height="16" rx="3"/></svg>`
-  + `<div><p>${defs(k, night.de, night.c)}</p><p>${lightText(k, week)}</p></div></div>`;
+  + `<div><p>${defs(k, night.de, night.c)}</p>${k === 'naps' ? '<p>Se o bebê acorda e volta a dormir logo, registramos o despertar, mas contamos como uma grande soneca. A janela de sono começa quando ela termina.</p>' : ''}<p>${lightText(k, week)}</p></div></div>`;
 const read = (d, n, x = '', few = '') => `<div class="trd" aria-live="polite"><span class="td">${d}</span><b>${n}</b>${x ? `<span class="tx">${x}</span>` : ''}${few ? `<span class="tf">${few}</span>` : ''}</div>`;
 const fewDay = (it, week) => it.sFew ? 'Poucos registros' + (week ? ` (${it.ok} de ${it.n} ${it.n === 1 ? 'dia' : 'dias'})` : '') + ': o número pode não ser fiel.' : '';
 const fewNight = (it, week) => it.nFew ? (week ? `Poucas noites anotadas do começo ao fim (${it.okN} de ${it.n})` : 'Noite não anotada do começo ao fim') + ': o número pode não ser fiel.' : '';
@@ -331,6 +335,62 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   return h;
 }
 
+/* ---------- Fraldas (item 59) ---------- */
+// Cada fralda conta no dia em que foi trocada (0h às 24h). Hoje não entra. Alerta marrom: poo_alert.
+export function diaperRows(days, evs, now) {
+  const ds = evs.filter(e => e.kind === 'diaper'), t0 = startOfDay(now);
+  return days.map(d => {
+    const d1 = addDays(d, 1), any = evs.some(e => e.t >= d && e.t < d1);
+    const of = d >= t0 ? [] : ds.filter(e => e.t >= d && e.t < d1);
+    const both = of.filter(e => e.pee && e.poo).length, pee = of.filter(e => e.pee && !e.poo).length, poo = of.filter(e => e.poo && !e.pee).length;
+    return { d, any, today: d >= t0, n: pee + poo + both, pee, poo, both, withPoo: poo + both, alert: of.filter(e => e.poo_alert).length };
+  });
+}
+// Semana: média por dia, menos o alerta marrom, que é a contagem da semana.
+function diaperItems(win, rows) {
+  if (!win.weeks) return rows;
+  return win.weeks.map(w => {
+    const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), o = { d: w.a, e: w.e };
+    for (const k of ['n', 'pee', 'poo', 'both', 'withPoo']) o[k] = mean(rec, r => r[k]) || 0;
+    o.alert = sum(ds, r => r.alert);
+    return o;
+  });
+}
+// As colunas do alerta marrom: uma marca nos dias (ou semanas) em que houve; com mais de um, o número.
+function marks({ its, sel, week }) {
+  const H = 56, cw = VW - L - R, n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66)), cy = 16;
+  let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="Dias com alerta marrom"><line class="gl" x1="${L}" x2="${VW - R}" y1="${cy}" y2="${cy}"/>`;
+  its.forEach((it, i) => {
+    const x = L + slot * i + slot / 2;
+    if (it.alert) s += `<circle class="amark" cx="${f1(x)}" cy="${cy}" r="${f1(Math.min(8, slot * .44))}"/>` + (it.alert > 1 ? `<text class="anum" x="${f1(x)}" y="${cy + 3}" text-anchor="middle">${it.alert}</text>` : '');
+    if (i === sel) s += `<rect class="trsel" x="${f1(x - bw / 2 - 2)}" y="3" width="${f1(bw + 4)}" height="26" rx="4"/>`;
+    s += label(x, H, its, i, week, i === sel);
+    s += hit(i, L + slot * i, slot, H);
+  });
+  return s + '</svg>';
+}
+function diaperCards({ t, win, evs, now }) {
+  const week = t.mode === 'w', rows = diaperRows(win.days, evs, now), past = rows.filter(r => !r.today);
+  if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
+  const its = diaperItems(win, rows);
+  if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
+  const cur = its[t.sel], sel = t.sel, per = week ? rangeTitle(cur.d, cur.e) + ' · média por dia' : dLong(cur.d);
+  const num = v => week ? dec(v) : String(v);
+  const card = (title, body, cls = '', ico = '') => `<section class="card trk${cls}"><h3>${ico}${title}</h3>${body}</section>`;
+  const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
+  const chart = (series, max, name, h) => bars({ its, series, max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h, name, few: () => false });
+  const nn = num(cur.n);
+  let h = card('Fraldas', read(per, nn + (nn === '1' ? ' fralda' : ' fraldas'), `${num(cur.pee)} só xixi · ${num(cur.poo)} só cocô · ${num(cur.both)} xixi e cocô`)
+    + chart([['poo', 'tb-poo'], ['both', 'tb-both'], ['pee', 'tb-pee']], niceMax(Math.max(...its.map(x => x.n)), 4), 'Fraldas por dia', 120)
+    + leg(['tb-pee', 'só xixi'], ['tb-poo', 'só cocô'], ['tb-both', 'xixi e cocô']));
+  h += card('Cocô', read(per, num(cur.withPoo) + ' com cocô')
+    + chart([['withPoo', 'tb-poo']], niceMax(Math.max(...its.map(x => x.withPoo)), 4), 'Fraldas com cocô por dia', 96));
+  // Só aparece se houve algum nos dias da tela.
+  const total = sum(past, r => r.alert);
+  if (total) h += card('Alerta marrom', `<div class="aread"><b>${total}</b><span>${total === 1 ? 'vez' : 'vezes'}</span></div>` + marks({ its, sel, week }), ' alerta', ICON.siren);
+  return h;
+}
+
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
@@ -343,7 +403,7 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, who, chips =
   let h = `<header class="trh"><h2>${CAPI}Tendências</h2>${who ? `<span>${esc(who)}</span>` : ''}</header>${chips}`;
   // As guias e, na guia Sono, "Dia a dia | Semana a semana" ficam presas no alto juntas (.trs).
   h += `<div class="trs"><div class="trt" role="tablist" aria-label="Assunto">${tabs.map(([k, name, c]) => `<button role="tab" data-ttab="${k}" aria-selected="${t.tab === k}"><i style="background:var(${c})"></i>${name}</button>`).join('')}</div>`;
-  if (t.tab !== 'sono' && t.tab !== 'mam')
+  if (t.tab === 'ord')
     return h + '</div>' + `<section class="card trb">${CAPI_HAT}<h3>Em construção</h3><p>Os gráficos de ${SUBJ[t.tab]} chegam numa próxima versão. Por enquanto, Tendências mostra o sono.</p></section>`;
   const week = t.mode === 'w';
   h += `<div class="seg2" role="group" aria-label="Visão"><button data-tmode="d" class="${week ? '' : 'on'}" aria-pressed="${!week}">Dia a dia</button><button data-tmode="w" class="${week ? 'on' : ''}" aria-pressed="${week}">Semana a semana</button></div>`;
@@ -356,6 +416,7 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, who, chips =
     + `<span>${rangeTitle(win.a, win.z)}</span><button class="arr" data-tnav="1" aria-label="${week ? 'Semanas seguintes' : 'Dias seguintes'}"${win.canFwd ? '' : ' disabled'}>›</button></div></div></div>`;
   if (loading) return h + `<div class="empty">${loading}</div>`;
   if (t.tab === 'mam') return h + mamCards({ t, win, evs, now, rule, milk });
+  if (t.tab === 'fr') return h + diaperCards({ t, win, evs, now });
   const its = items(win, evs, now, rule);
   if (!its.length) return h + '<div class="empty">Nada anotado nestes dias.</div>';
   if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);   // abre em ontem, não em hoje
@@ -381,6 +442,7 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, who, chips =
     + bars({ its: hrs('longest'), series: [['longest', 'tb-night']], max: maxL, step: 2, fmt: v => v + 'h', sel, week, name: 'Maior sono seguido', few: nF }));
   const nn = week ? dec(cur.naps) : String(cur.naps);
   h += card('naps', 'Sonecas', 'tb-nap', read(lab + per, nn + (nn === '1' ? ' soneca' : ' sonecas'), cur.napEach ? dur(cur.napEach) + ' cada, em média' : '', fewDay(cur, week))
+    .replace(/<[/]div>$/, (week ? '' : napMark(cur.wakeGaps || [])) + '</div>')
     + bars({ its, series: [['naps', 'tb-nap']], max: maxN, step: 2, fmt: String, sel, week, name: 'Sonecas por dia', few: sF }));
   return h;
 }
