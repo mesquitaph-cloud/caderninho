@@ -5168,21 +5168,18 @@ function drawMbPane() {
   bindCarousel(ph); layoutTimeline(); bindZoom();
 }
 // Carrossel das fases (item 154): abre na de hoje e, ao redesenhar a aba, volta para a que estava à vista.
-// A altura acompanha o cartão à vista, para não sobrar vazio embaixo dos curtos.
+// Os cartões têm todos a mesma altura, para o vizinho aparecer inteiro e se ver que é um carrossel.
 let mbCar = null; // { bebê, índice }
 function bindCarousel(ph) {
   const car = $('mbCar'); if (!car) return;
   const cards = [...car.children], x0 = () => cards[0].offsetLeft;
   const at = () => cards.reduce((m, c, i) => Math.abs(c.offsetLeft - x0() - car.scrollLeft) < Math.abs(cards[m].offsetLeft - x0() - car.scrollLeft) ? i : m, 0);
-  const fit = i => { car.style.height = cards[i].offsetHeight + 'px'; };
   const i0 = mbCar?.baby === st.baby.id ? mbCar.i : PHASES.findIndex(p => p.id === ph.id);
-  car.scrollLeft = cards[i0].offsetLeft - x0(); fit(i0);
+  car.scrollLeft = cards[i0].offsetLeft - x0();
   car.addEventListener('scroll', () => {
     if (!car.offsetWidth) return;
-    const i = at(); mbCar = { baby: st.baby.id, i }; fit(i);
+    mbCar = { baby: st.baby.id, i: at() };
   }, { passive: true });
-  document.fonts?.ready.then(() => { if (car.isConnected) { fit(at()); layoutTimeline(); } });
-  car.addEventListener('transitionend', e => { if (e.target === car) layoutTimeline(); });
 }
 
 // A linha do tempo: cada cartão fica na altura da sua data (3,2 px por dia, de cima para baixo), alternando

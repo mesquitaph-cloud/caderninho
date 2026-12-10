@@ -1770,9 +1770,9 @@ svg .m-lull{fill:var(--ninar)}
 .mbn{min-width:0}.mbn h2{margin:0;font-family:var(--display);font-weight:500;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
 .mba{color:var(--muted);font-weight:500;font-size:15px}
 /* Carrossel das fases (item 154): de borda a borda, com um pedaço do cartão vizinho à vista (item 97). */
-.mbcar{display:flex;align-items:flex-start;gap:8px;margin:0 -24px;padding:0 24px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;overscroll-behavior-x:contain;flex:none;transition:height .2s}
+.mbcar{display:flex;align-items:stretch;gap:8px;margin:0 -24px;padding:0 24px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 24px;scrollbar-width:none;overscroll-behavior-x:contain;flex:none}
 .mbcar::-webkit-scrollbar{display:none}
-.mbcar>.mbph{flex:0 0 calc(100% - 16px);min-width:0;scroll-snap-align:start}
+.mbcar>.mbph{flex:0 0 calc(100% - 48px);min-width:0;scroll-snap-align:start}
 .mbph{gap:12px;padding:16px}
 .mbphh{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mbphh h3,.mbphh h4,.mbg h3,.mbtlh{margin:0;font-family:var(--display);font-weight:500;font-size:18px}
