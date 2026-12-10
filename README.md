@@ -677,8 +677,14 @@ mesmos, porque o texto cita os itens pelo número.
   - **Dia do bebê:** do fim ao começo da noite que vale na data (`babies.night`, item 65; padrão 18h às 6h).
   - **Despertar curto (16/11):** acordar por menos de 15 min e voltar a dormir é interrupção do sono, não
     janela: só para esta conta, os sonos juntam (do primeiro "Dormiu" ao último "Acordou", em cadeia), e a
-    soneca juntada que passa do começo da noite conta como noite. Totais, Diário, Tendências e relatório
+    soneca juntada que passa do começo da noite conta como noite. Totais, Diário e relatório
     não mudam; o cartão segue contando "Acordada há" do último "Acordou" anotado.
+  - **Despertar no meio da soneca (item 111, regra e prévia aprovadas em 09/12):** duas sonecas de dia viram
+    uma quando o tempo acordado é menor que 25% da janela do bebê (entre 10 e 20 min; 10 min sem 5 dias
+    anotados), não houve mamada no intervalo (salvo se foi menor que 10 min) e a soneca de antes durou menos
+    de 75% da soneca típica. O acordado não entra na duração. Vale para Tendências (contagem de sonecas, a
+    marca "1 despertar · 8 min" e o texto no i) e para a conta da janela (`joinNaps`, em `janela.js`). Diário
+    e relatório não mudam; a noite não muda. O despertar curto de 16/11 continua valendo na janela.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).
