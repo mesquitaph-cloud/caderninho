@@ -325,6 +325,84 @@ Se ele mama, cresce e fica esperto acordado, dormir mais ou menos que a média n
 
 ---
 
+## Soneca do bebê por idade
+
+URL: https://soneca.app.br/guias/soneca-por-idade
+Revisado em: dez. 2026
+
+A soneca do bebê muda com a idade: o número cai e o tempo total de sono de dia também. Dos 3 aos 5 meses, são cerca de 3 sonecas por dia. Aos 6 meses, 2 ou 3. Perto de 1 ano, 1 ou 2.
+
+São médias, não metas. O seu bebê pode fazer mais ou menos que isso.
+
+### Tabela: sonecas por idade
+
+| Idade | Sonecas por dia | Sono de dia, somado |
+| 3, 4 e 5 meses | cerca de 3 | cerca de 3h45 |
+| 6 meses | 2 ou 3 | cerca de 3h |
+| 1 ano | 1 ou 2 | cerca de 2h30 |
+
+Médias de um questionário respondido por pais de 5 mil crianças nos Estados Unidos e no Canadá. “De dia” é das 8h às 19h. O estudo agrupou as idades de 3 a 5, de 6 a 8 e de 12 a 17 meses.
+
+### Quando tentar a próxima soneca?
+
+Informe a idade e a hora em que o bebê acordou na [calculadora de janela de sono do bebê](https://soneca.app.br/ferramentas/janela-de-sono). É só uma referência: cada bebê tem seu ritmo.
+
+No Soneca, o alto da tela mostra há quanto tempo o bebê está acordado.
+
+### Quantas sonecas faz um bebê de 3 meses?
+
+Cerca de 3 por dia, somando perto de 3h45. Dividindo um número pelo outro, dá perto de 1h15 por soneca.
+
+A variação é grande. Em outra revisão, de 0 a 5 meses, 95% dos bebês faziam de 1 a 5 sonecas.
+
+### Quantas sonecas faz um bebê de 4 meses?
+
+Cerca de 3 por dia. Não há um número só dos 4 meses: ele vem do grupo de 3 a 5 meses.
+
+Nesse grupo, muitos bebês dormiam de dia 1h30 a mais ou a menos que a média.
+
+### Quantas sonecas faz um bebê de 5 meses?
+
+Cerca de 3 por dia, somando perto de 3h45. Nos meses seguintes, a média cai para 2 ou 3. Cada bebê muda no seu tempo.
+
+### Quantas sonecas faz um bebê de 6 meses?
+
+2 ou 3 por dia, somando cerca de 3h. Um estudo suíço, com mais de 450 crianças, achou 3h24 de sono de dia nessa idade. Quase todas ficavam entre 24 minutos e 6h24.
+
+### Quantas sonecas faz um bebê de 1 ano?
+
+1 ou 2 por dia, somando cerca de 2h30. No estudo suíço, a média foi de 2h24, e quase todas as crianças ficavam entre 12 minutos e 4h36.
+
+Todas ainda faziam soneca com 1 ano. A passagem para uma só foi mais marcante perto de 1 ano e meio.
+
+### Quando falar com o pediatra
+
+Se ele mama pouco, molha menos fraldas, não ganha peso, ronca alto quase toda noite, para de respirar ou faz esforço para respirar dormindo, ou muda o sono de repente com febre ou outro sinal de doença.
+
+Se estiver difícil de acordar, mole ou sem reação, procure atendimento no mesmo dia.
+
+### Perguntas frequentes
+
+#### Meu bebê faz menos sonecas que a tabela. É um problema?
+
+A tabela mostra médias. Se ele mama bem, ganha peso e fica esperto quando está acordado, o número de sonecas sozinho não pede exame nem remédio.
+
+#### Quando o bebê passa a fazer uma soneca só?
+
+Em geral entre 1 ano e 1 ano e meio. Alguns antes, outros depois.
+
+Para saber mais: [Janela de sono](https://soneca.app.br/guias/janela-de-sono) (tempo acordado) · [Quantas horas o bebê dorme](https://soneca.app.br/guias/horas-de-sono) (total de 24 horas) · [Sono do bebê mês a mês](https://soneca.app.br/guias/sono-bebe-mes-a-mes)
+
+Fontes:
+
+Sadeh A, Mindell JA, Luedtke K, Wiegand B. [Sleep and sleep ecology in the first 3 years: a web-based study](https://doi.org/10.1111/j.1365-2869.2008.00699.x). Journal of Sleep Research; 2009; 18(1): 60–73, Tabela 2.
+
+Iglowstein I, Jenni OG, Molinari L, Largo RH. [Sleep duration from infancy to adolescence: reference values and generational trends](https://doi.org/10.1542/peds.111.2.302). Pediatrics; 2003; 111(2): 302–307, Tabela 1.
+
+Galland BC, Taylor BJ, Elder DE, Herbison P. [Normal sleep patterns in infants and children: a systematic review of observational studies](https://doi.org/10.1016/j.smrv.2011.06.001). Sleep Medicine Reviews; 2012; 16(3): 213–222, Tabela 3.
+
+---
+
 ## Como fazer o bebê dormir: o que ajuda, por idade
 
 URL: https://soneca.app.br/guias/como-fazer-o-bebe-dormir
