@@ -4208,8 +4208,10 @@ function drawTrendsPane() {
     const { a } = trendWindow(t.mode, t.off, now, first);
     if (olderMissing(a)) { loadOlder(a); loading = olderFailed() ? 'Não foi possível carregar os registros.' : 'Carregando…'; }
   }
-  el.innerHTML = trendsHtml({ t, evs: sortedEntries(), now, first, pump: isOn('pump'), loading, milk: b.bottle_milk, rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
+  const tabsX = el.querySelector('.trt')?.scrollLeft || 0;   // redesenhar não pode esconder a guia escolhida (a 5ª fica fora da tela)
+  el.innerHTML = trendsHtml({ t, evs: sortedEntries(), now, first, pump: isOn('pump'), loading, milk: b.bottle_milk, routines: st.routines.map(r => ({ ...r, label: taskName(r) })), rule: ruleOf(b), night: { de: deName(b), c: nightNow(b) },
     who: [b.name, ageText(b.birth_date)].filter(Boolean).join(' · '), chips: st.babies.length > 1 ? `<div class="babies">${babyChips()}</div>` : '' });
+  const trt = el.querySelector('.trt'); if (trt) trt.scrollLeft = tabsX;
 }
 /* ---------- dúvidas para a consulta ---------- */
 // A família anota a dúvida quando lembra e escreve a resposta embaixo dela (itens 31 e 102). Com resposta, a
@@ -5331,6 +5333,28 @@ async function mbAction(a, v, btn) {
   if (a === 'editWeight') return logForm('weight', st.measures.find(w => w.id === v), 'mbcurves');
   if (a === 'editBaby') return babySheet(st.baby);
 }
+// Item 155: tocar na foto de um momento abre em tela cheia. Fecha no ×, num toque ou arrastando para baixo.
+let viewer = null;
+const closeViewer = () => { viewer?.remove(); viewer = null; };
+function openViewer(photo) {
+  closeViewer();
+  const el = viewer = document.createElement('div'); el.className = 'viewer';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', photo.alt);
+  el.innerHTML = `<img src="${esc(photo.src)}" alt="${esc(photo.alt)}"><button aria-label="Fechar">×</button>`;
+  const img = el.querySelector('img');
+  let y0 = null, dy = 0, dragged = false;
+  el.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; dragged = false; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    dy = e.clientY - y0; if (Math.abs(dy) > 8) dragged = true;
+    img.style.transform = `translateY(${Math.max(0, dy)}px)`;
+  });
+  const up = () => { y0 = null; img.style.transform = ''; if (dy > 80) closeViewer(); };
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', () => { y0 = null; img.style.transform = ''; });
+  el.addEventListener('click', () => { if (!dragged) closeViewer(); });
+  document.body.appendChild(el); el.querySelector('button').focus();
+}
 $('paneMb').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, v = b.dataset.val;
@@ -5340,6 +5364,7 @@ $('paneMb').addEventListener('click', e => {
   if (a === 'gKind') { G.kind = v; G.win = null; return drawMbPane(); }
   if (a === 'gWin') { G.win = [0, +v]; return drawMbPane(); }
   if (a === 'mbCurves') return mbCurvesSheet();
+  if (a === 'mbView') return openViewer(b);
   if (a === 'mbPhoto') return mbAddPhoto(v);
   if (a === 'mbBabyPhoto') return mbBabyPhoto();
   if (a === 'mbBabyAdjust') return mbBabyAdjust();
@@ -5652,11 +5677,12 @@ $('weekView').addEventListener('keydown', e => {
   if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDay(+r.dataset.day); }
 });
 $('scrim').onclick = closeSheet;
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('ask').hidden) closeAsk(); else if (!$('rpView').hidden) closeReportView(); else if (S) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (viewer) closeViewer(); else if (!$('ask').hidden) closeAsk(); else if (!$('rpView').hidden) closeReportView(); else if (S) closeSheet(); });
 // Botão "voltar" do Android: fecha o relatório ou a janela aberta, depois volta para a aba Hoje; só então
 // deixa o app (sem fechar, como os outros apps do Android).
 if (ANDROID) window.Capacitor.registerPlugin('App').addListener('backButton', () => {
-  if (cropOpen()) closeCrop();
+  if (viewer) closeViewer();
+  else if (cropOpen()) closeCrop();
   else if (!$('ask').hidden) closeAsk();
   else if (!$('rpView').hidden) closeReportView();
   else if (S) closeSheet();
