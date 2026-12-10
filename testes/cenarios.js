@@ -659,19 +659,37 @@ if (CEN === 'meu-bebe-v03-3m') {
   T.milestones = [['Primeiro sorriso', 40], ['Primeiro banho', 85]].map(([title, d]) => ({ id: 'mb' + d, family_id: F, baby_id: B, happened_on: ymd(NOW - d * DAY), title, note: null, kind: 'primeira_vez', key: title, created_at: new Date(NOW - d * DAY).toISOString() }));
 }
 
-// "tendencias-tarefas" (item 59, prévia): 1 vez por dia, 3 vezes por dia e uma em dias alternados (`every_days`
-// existe só na prévia). A massagem foi programada há 7 semanas, para os pontos aparecerem nas 12 semanas.
+// "tendencias-tarefas" (item 59): duas tarefas de 1 vez por dia e uma de 3. A massagem foi programada há
+// 7 semanas, para os dias sem a tarefa aparecerem nas 12 semanas.
 if (CEN === 'tendencias-tarefas') {
   const fam = T.babies[0].family_id, baby = T.babies[0].id;
   T.entries.splice(0, T.entries.length, ...T.entries.filter(e => !['tummy', 'sunbath', 'massage'].includes(e.kind)));
   const task = (id, kind, x, dias) => ({ id, family_id: fam, baby_id: baby, kind, name: null, schedule: 'fixed', times: null, per_day: null, items: null, stopped_at: null, created_by: U.me, created_at: new Date(sod(NOW) - dias * DAY + 6e4).toISOString(), ...x });
-  T.routines = [task('r-s', 'sunbath', { times: ['09:00:00'] }, 90), task('r-t', 'tummy', { schedule: 'count', per_day: 3 }, 90), task('r-m', 'massage', { times: ['19:00:00'], every_days: 2 }, 50)];
+  T.routines = [task('r-s', 'sunbath', { times: ['09:00:00'] }, 90), task('r-t', 'tummy', { schedule: 'count', per_day: 3 }, 90), task('r-m', 'massage', { times: ['19:00:00'] }, 50)];
   const mark = (d, h, kind) => T.entries.push({ id: id(), family_id: fam, baby_id: baby, kind, at: new Date(sod(NOW) - d * DAY + h * 36e5).toISOString(), author_id: U.me });
   seed = 11;
   for (let d = 90; d >= 1; d--) {
     if (rnd() < (d > 45 ? .6 : .85)) mark(d, 9, 'sunbath');
     const vezes = pick(d > 45 ? [0, 1, 1, 2, 3] : [0, 1, 2, 3, 3, 3]);
     for (let i = 0; i < vezes; i++) mark(d, 10 + 3 * i, 'tummy');
-    if ((50 - d) % 2 === 0 && d <= 50 && rnd() < .8) mark(d, 19, 'massage');
+    if (d <= 50 && rnd() < .7) mark(d, 19, 'massage');
   }
 }
+
+// "despertar-111" (item 111): três sonecas por dia e, ontem, uma de 13h00 às 13h30, 8 minutos
+// acordada e outra das 13h38 às 14h30.
+if (CEN === 'despertar-111') {
+  rmWhere(e => e.kind === 'sleep' || e.kind === 'wake');
+  const sono = (a, z) => { add(a, 'sleep'); add(z, 'wake'); };
+  for (let d = 40; d >= 0; d--) {
+    sono(dia(d + 1, 20), dia(d, 6, 30));
+    if (d === 1) { sono(dia(1, 13), dia(1, 13, 30)); sono(dia(1, 13, 38), dia(1, 14, 30)); continue; }
+    const j = ((d * 7) % 5 - 2) * 5;
+    sono(dia(d, 9, j), dia(d, 10, 20 + j)); sono(dia(d, 12, 40 + j), dia(d, 14, 10 - j)); sono(dia(d, 16, j), dia(d, 17, j));
+  }
+  window.testeRegistros = entries;
+}
+
+// O popup do criador (item 105) só aparece com ?opiniao=1; nos outros testes conta como já visto.
+if (new URLSearchParams(location.search).get('opiniao')) localStorage.removeItem('cad-opiniao105-' + ME);
+else localStorage.setItem('cad-opiniao105-' + ME, '{"n":2}');
