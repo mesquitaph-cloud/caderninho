@@ -34,7 +34,7 @@
 - [Página inicial](https://soneca.app.br/): o que o Soneca faz.
 - [App Store (iPhone)](https://apps.apple.com/br/app/id6821448149)
 - [Google Play (Android)](https://play.google.com/store/apps/details?id=br.app.soneca)
-- [Quem faz o Soneca](https://soneca.app.br/quem-faz): quem é o médico por trás do app e como o conteúdo é feito.
+- [Quem faz o Soneca](https://soneca.app.br/quem-faz): O Soneca é feito por Patrick Harris de Mesquita, médico de família formado pela Santa Casa de SP, com residência na USP e mestrado no Canadá. Os guias são escritos e revisados por ele, com fontes.
 
 ## Conteúdo completo
 
