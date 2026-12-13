@@ -949,6 +949,12 @@ async function loadPhotos() {
   await signPaths([...st.photos.map(p => p.path), st.baby?.photo_path]);
 }
 const photosOf = id => st.photos.filter(p => p.milestone_id === id).sort((a, b) => a.position - b.position);
+// A foto do nascimento (item 157) fica num momento escondido, de key "nascimento", para não mudar o banco. Fora do
+// ponto do nascimento ele não conta: listas, Tendências e relatório usam moments().
+const BIRTH = 'nascimento';
+const moments = () => st.milestones.filter(m => m.key !== BIRTH);
+// Dois celulares ao mesmo tempo podem criar dois: vale o que tem foto.
+const birthMoment = () => { const all = st.milestones.filter(m => m.key === BIRTH); return all.find(m => photosOf(m.id).length) || all[0]; };
 const babyPhotoUrl = b => (b?.photo_path && PHOTO_URL.get(b.photo_path)) || '';
 const avatarHtml = b => { const u = babyPhotoUrl(b); return u ? `<div class="av ph"><img src="${esc(u)}" alt=""></div>` : `<div class="av">${esc((b ? b.name : '?').charAt(0).toUpperCase())}</div>`; };
 // Abre a câmera ou a galeria do celular; devolve o arquivo ou null.
@@ -1222,7 +1228,7 @@ function renderHome() {
   $('prevDay').setAttribute('aria-label', week ? 'Semana anterior' : month ? 'Mês anterior' : 'Dia anterior');
   $('nextDay').setAttribute('aria-label', week ? 'Próxima semana' : month ? 'Próximo mês' : 'Próximo dia');
   // O resumo segue os botões da família (sem Ordenha ligada, não fala de ordenha).
-  const sleep = { out: intervals, open }, logs = { weights: st.weights, lengths: st.lengths, milestones: st.milestones, on: isOn };
+  const sleep = { out: intervals, open }, logs = { weights: st.weights, lengths: st.lengths, milestones: moments(), on: isOn };
   if (month) {
     st.month = clampMonth(st.month || now);
     const d = new Date(st.month), end = monthStart(st.month, 1), partial = end > now;
@@ -4358,7 +4364,7 @@ function medPlan(id) {
 function reportArgs() {
   const now = Date.now(), a = reportStart(), evs = sortedEntries(), { out, open } = sleepIntervals(evs);
   const sleeps = liveOpen(open, now) === null ? out : [...out, [open, now]];
-  return { baby: st.baby, a, now, evs, sleeps, stats: reportStats({ a, now, evs, sleeps, on: isOn }), weights: st.weights, lengths: st.lengths, milestones: st.milestones,
+  return { baby: st.baby, a, now, evs, sleeps, stats: reportStats({ a, now, evs, sleeps, on: isOn }), weights: st.weights, lengths: st.lengths, milestones: moments(),
            questions: st.questionsOk ? openQuestions() : [], parts: RP.parts, medPlan };
 }
 function reportSheet() { S = { mode: 'report' }; drawReport(); $('sheet').scrollTop = 0; }
@@ -4407,7 +4413,7 @@ function reportAction(a, v) {
 // Anotar ou editar volta para a folha (S.back).
 function milestonesSheet() {
   S = { mode: 'milestones' };
-  const b = st.baby, ms = st.milestones;
+  const b = st.baby, ms = moments();
   let h = `<div class="grab"></div><div class="shead"><h3>Marcos<span class="ps">de ${esc(b.name)}</span></h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>`;
   if (!st.growthOk) h += '<div class="soft">Não foi possível carregar o peso e os marcos. Confira a conexão e abra de novo.</div>';
   else {
@@ -5226,7 +5232,7 @@ async function paneAction(a, v, btn) {
 /* ---------- Meu bebê (item 89; prévia, nome provisório) ---------- */
 // Um álbum que a família preenche: nome e idade; Crescimento; "Esta fase"; o botão de registrar um momento; e a linha
 // do tempo. Os momentos ficam em `milestones` (kind e key, SQL 038). A foto vem na etapa seguinte (item 89, PR das fotos).
-const mbMoments = () => st.milestones.slice().sort((a, b) => a.happened_on < b.happened_on ? 1 : a.happened_on > b.happened_on ? -1 : a.created_at < b.created_at ? 1 : -1);
+const mbMoments = () => moments().sort((a, b) => a.happened_on < b.happened_on ? 1 : a.happened_on > b.happened_on ? -1 : a.created_at < b.created_at ? 1 : -1);
 function drawMbPane() {
   const b = st.baby, el = $('paneMb');
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para registrar os momentos.</div>'; return; }
@@ -5235,7 +5241,8 @@ function drawMbPane() {
   const ph = phaseOf(daysOld(b.birth_date));
   el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
     + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
-    + timelineHtml(b, mbMoments(), st.measures, today, Object.fromEntries(st.milestones.map(m => [m.id, photosOf(m.id).map(p => PHOTO_URL.get(p.path)).filter(Boolean)])));
+    + timelineHtml(b, mbMoments(), st.measures, today, Object.fromEntries(st.milestones.map(m => [m.id, photosOf(m.id).map(p => PHOTO_URL.get(p.path)).filter(Boolean)])),
+      PHOTO_URL.get(photosOf(birthMoment()?.id)[0]?.path) || '');
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
   bindCarousel(ph); layoutTimeline(); bindZoom();
 }
@@ -5314,6 +5321,8 @@ function drawMbForm() {
   const h = S.edit
     ? `<div class="grab"></div><div class="shead"><h3>${esc(S.edit.title)}</h3><div class="rt"><button class="tr" data-act="mbDel" aria-label="Apagar momento">${TRASH}</button><button class="x" data-act="close" aria-label="Fechar">×</button></div></div>`
     : head('Novo momento');
+  if (S.birth) return openPanel(head('Nascimento') + `<div class="sbody"><div class="mbfotos">${mbThumbs()}${mbCount() < 1 ? `<button class="mbadd" data-act="mbAddF">${MB_ICON.cam}<span>Adicionar foto</span></button>` : ''}</div></div>
+    <div class="sfoot">${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}<button class="save sgo" data-act="mbSave"><span class="sgi">Salvar</span></button></div>`);
   openPanel(h + `<div class="sbody">
     ${!S.edit && sugs.length ? `<div><div class="lbl">Desta fase</div><div class="sugs mbchips">${sugs.map(t => `<button class="small${S.title === t ? ' on' : ''}" data-act="mbSug" data-val="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>` : ''}
     <div><label class="lbl" for="mbTitle">Escrever o meu</label><div class="g2"><input class="field rf span2" id="mbTitle" maxlength="60" placeholder="Ex.: primeira viagem" value="${esc(S.title)}" autocomplete="off"></div></div>
@@ -5323,6 +5332,7 @@ function drawMbForm() {
     <div class="sfoot">${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}<button class="save sgo" data-act="mbSave"><span class="sgi">Salvar</span></button></div>`);
 }
 async function mbSave(btn) {
+  if (S.birth) return mbBirthSave(btn);
   const b = st.baby, today = localDate(Date.now()), fail = msg => { S.err = msg; drawMbForm(); };
   if (!S.title.trim()) return fail('Escreva o que aconteceu.');
   if (!S.date) return fail('Escolha o dia.');
@@ -5348,6 +5358,38 @@ const mbAskPhoto = m => askConfirm('Que momento! Quer registrar uma foto?', '', 
 async function mbAddPhoto(id) {
   const m = st.milestones.find(x => x.id === id); if (!m) return;
   await takePhoto('rect', async foto => { if (!(await uploadMomentPhoto(m, foto))) return sendFailed(); drawMbPane(); return true; });
+}
+async function mbBirthPhoto() {
+  await takePhoto('rect', async foto => {
+    let m = birthMoment();
+    if (!m) {
+      const b = st.baby, { data, error } = await sb.from('milestones').insert({ family_id: st.family.id, baby_id: b.id, happened_on: b.birth_date, title: 'Nascimento', note: null, kind: 'primeira_vez', key: BIRTH }).select().single();
+      if (error) return sendFailed();
+      st.milestones = sortMilestones([...st.milestones, data]); m = data;
+    }
+    if (!(await uploadMomentPhoto(m, foto))) { await dropBirthIfEmpty(m); return sendFailed(); }
+    drawMbPane(); return true;
+  });
+}
+// Sem foto, o momento escondido sai do banco: num celular com o app antigo ele apareceria como um momento vazio.
+async function dropBirthIfEmpty(m) {
+  if (photosOf(m.id).length || (await sb.from('milestones').delete().eq('id', m.id)).error) return;
+  st.milestones = st.milestones.filter(x => x.id !== m.id);
+}
+// Envia a nova antes de apagar a antiga: se o envio falhar, a foto que estava continua lá.
+async function mbBirthSave(btn) {
+  const m = S.edit; btn.disabled = true; const conf = confirmSave(btn, CHECK);
+  let ok = true;
+  for (const x of S.new) ok = ok && await uploadMomentPhoto(m, x.foto);
+  if (ok) for (const p of photosOf(m.id).filter(p => S.gone.has(p.id))) ok = (await removeMomentPhoto(p)) && ok;
+  if (!ok) { conf?.cancel(); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawMbForm(); }
+  await dropBirthIfEmpty(m); await conf?.done;
+  S.new.forEach(x => URL.revokeObjectURL(x.url));
+  closeSheet(); render(); toast('Salvo');
+}
+function mbBirthForm() {
+  S = { mode: 'mbnew', sfix: true, edit: birthMoment(), birth: true, title: 'Nascimento', date: st.baby.birth_date, note: '', new: [], gone: new Set(), err: '' };
+  drawMbForm(); $('sheet').scrollTop = 0;
 }
 const saveFace = async foto => { if (!(await setBabyPhoto(foto))) return sendFailed(); render(); return true; };
 const mbBabyPhoto = () => takePhoto('round', saveFace);
@@ -5436,6 +5478,8 @@ $('paneMb').addEventListener('click', e => {
   if (a === 'mbCurves') return mbCurvesSheet();
   if (a === 'mbView') return openViewer(b);
   if (a === 'mbPhoto') return mbAddPhoto(v);
+  if (a === 'mbBirthPhoto') return mbBirthPhoto();
+  if (a === 'mbBirth') return mbBirthForm();
   if (a === 'mbBabyPhoto') return mbBabyPhoto();
   if (a === 'mbBabyAdjust') return mbBabyAdjust();
   if (a === 'newWeight') return logForm('weight', null, 'mb');

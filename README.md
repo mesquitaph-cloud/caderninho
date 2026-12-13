@@ -227,6 +227,14 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
   faixa da OMS. "Ver todas as fases" saiu: o carrossel já mostra todas.
 - Falta testar o arrasto num iPhone e num Android de verdade.
 
+## Meu bebê: foto no nascimento (13/12, item 157)
+
+- O ponto do nascimento, o primeiro da linha do tempo, tem "+ foto". Com foto: cartão na largura toda, ajuste
+  4:3, tela cheia ao tocar na foto; tocar em "Nasceu" abre a folha "Nascimento" para ajustar ou tirar.
+- Sem mudança no banco: a foto é de um momento escondido (`milestones.key = 'nascimento'`), que fica fora das
+  listas de marcos, de Tendências e do relatório. No app antigo ele aparece como um momento "Nascimento".
+- Falta testar num iPhone e num Android de verdade.
+
 ## Próximos passos (atualizado em 06/11)
 
 Tudo o que falta, juntado das seções abaixo (os detalhes continuam lá). O app foi enviado para a revisão

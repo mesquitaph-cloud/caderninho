@@ -39,9 +39,12 @@ const t = timelineHtml(b, [{ id: 'a', title: 'Primeiro banho', happened_on: '202
 ok(t.includes('Linha do tempo') && t.includes('Hoje') && t.includes('Nasceu · 03/09/2026'), 'linha do tempo: Hoje e Nasceu');
 ok(t.includes('class="tlc l"') && t.includes('class="tlc r"'), 'cartões alternam esquerda e direita');
 ok((t.match(/class="tld"/g) || []).length === 3, 'uma bolinha por medida');
-ok((t.match(/\+ foto/g) || []).length === 2, '"+ foto" nos cartões sem foto');
+ok((t.match(/data-act="mbPhoto"/g) || []).length === 2, '"+ foto" nos cartões sem foto');
 const tf = timelineHtml(b, [{ id: 'a', title: 'Primeiro banho', happened_on: '2026-09-12' }], [], '2026-12-09', { a: ['https://x/1.jpg', 'https://x/2.jpg'] });
-ok(tf.includes('class="tlp multi"') && (tf.match(/<img /g) || []).length === 2 && !tf.includes('+ foto'), 'cartão com duas fotos, sem "+ foto"');
+ok(tf.includes('class="tlp multi"') && (tf.match(/<img /g) || []).length === 2 && !tf.includes('data-act="mbPhoto"'), 'cartão com duas fotos, sem "+ foto"');
+ok(t.includes('data-act="mbBirthPhoto">+ foto'), 'nascimento sem foto: "+ foto"');
+const tn = timelineHtml(b, [], [], '2026-12-09', {}, 'https://x/n.jpg');
+ok(tn.includes('tlbirth has') && tn.includes('<img src="https://x/n.jpg"') && tn.includes('data-act="mbBirth">Nasceu · 03/09/2026') && !tn.includes('+ foto'), 'nascimento com foto: a foto, a data e sem "+ foto"');
 ok(headerHtml(b, 'https://x/b.jpg').includes('<img src="https://x/b.jpg"') && !headerHtml(b, 'https://x/b.jpg').includes('Adicionar foto</button>'), 'cabeçalho com a foto do bebê');
 ok(headerHtml(b).includes('Adicionar foto</button>') && headerHtml(b).includes('<span>H</span>'), 'sem foto: a inicial e "Adicionar foto"');
 ok(monthMark(1) === '1 mês' && monthMark(2) === '2 meses' && monthMark(12) === '1 ano' && monthMark(14) === '1 ano e 2 meses' && monthMark(24) === '2 anos', 'marcadores de mês');
