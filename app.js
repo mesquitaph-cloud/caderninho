@@ -4681,6 +4681,8 @@ function famBaby(b) {
 // esquerda, lado do pai à direita. Babá, outro cuidador, primos e quem não disse o parentesco (ou o lado)
 // ficam numa linha à parte.
 const KIN_MALE = new Set(['pai', 'avo', 'tio', 'primo']);
+// Na árvore vai só o primeiro nome; "Vó Lúcia" e "Tia Bia" ficam inteiros.
+const treeName = n => { const w = String(n).trim().split(/\s+/); return w.slice(0, /^(v[óôo]|vov[óôo]|tia|tio|dona|seu)$/i.test(w[0]) ? 2 : 1).join(' '); };
 function famTree(people, babies, current) {
   const par = k => people.filter(p => p.c === k);
   const parents = [...par('mae'), ...par('pai')].slice(0, 2);
@@ -4700,11 +4702,13 @@ function famTree(people, babies, current) {
   const ln = (x1, y1, x2, y2) => lines.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`);
   const node = (p, x, y, w) => nodes.push({ p, x, y, w });
   const px = [];
+  // A mesma largura dos dois lados, do centro para fora: os pais ficam à mesma distância do meio.
+  const wide = Math.max(1, ...halves.map((h, i) => (i ? R : L) ? h.unc.length + 1 : 0));
   halves.forEach((h, i) => {
     const par1 = i ? R : L; if (!par1) return;
-    const row = i ? [par1, ...h.unc] : [...h.unc, par1], slot = 50 / Math.max(row.length, 1), x0 = i * 50;
+    const row = i ? [par1, ...h.unc] : [...h.unc, par1], slot = 50 / wide, x0 = i * 50;
     const only = !(L && R) && !h.unc.length && !h.gp.length;   // pai ou mãe sozinho no app: no centro
-    const xs = row.map((_, k) => only ? 50 : x0 + (k + .5) * slot);
+    const xs = row.map((_, k) => only ? 50 : i ? 50 + (k + .5) * slot : 50 - (row.length - k - .5) * slot);
     row.forEach((p, k) => node(p, xs[k], PY, Math.min(slot, 40)));
     px[i] = xs[row.indexOf(par1)];
     const gp = h.gp.slice().sort((a, b) => a.male - b.male);
@@ -4752,10 +4756,10 @@ function famTree(people, babies, current) {
       return `<button class="ftn${on ? ' me' : ''}" ${at} data-act="openBaby" data-val="${esc(p.baby.id)}"${on ? ' aria-current="true"' : ''}>${shape(p.baby.sex === 'M' ? true : p.baby.sex === 'F' ? false : null, on ? ' hl' : '')}<span>${esc(p.baby.name)}</span></button>`;
     }
     if (p.empty) return `<div class="ftn" ${at} aria-hidden="true">${shape(p.male, ' vz')}</div>`;
-    return p.act ? `<button class="ftn" ${at} ${p.act}>${shape(p.male)}<span>${esc(p.name)}</span></button>` : `<div class="ftn" ${at}>${shape(p.male)}<span>${esc(p.name)}</span></div>`;
+    return p.act ? `<button class="ftn" ${at} ${p.act}>${shape(p.male)}<span>${esc(treeName(p.name))}</span></button>` : `<div class="ftn" ${at}>${shape(p.male)}<span>${esc(treeName(p.name))}</span></div>`;
   };
   const tree = `<div class="ftree" style="height:${H + pad}px"><svg viewBox="0 0 100 ${H + pad}" preserveAspectRatio="none" aria-hidden="true"><g transform="translate(0 ${pad})">${lines.join('')}</g></svg>${nodes.map(html).join('')}</div>`;
-  const rest = outside.length ? `<div class="fout">${outside.map(p => p.act ? `<button ${p.act}>${esc(p.name)}</button>` : `<span>${esc(p.name)}</span>`).join('')}</div>` : '';
+  const rest = outside.length ? `<div class="fout">${outside.map(p => p.act ? `<button ${p.act}>${esc(treeName(p.name))}</button>` : `<span>${esc(treeName(p.name))}</span>`).join('')}</div>` : '';
   return tree + rest;
 }
 function famTeam(b) {

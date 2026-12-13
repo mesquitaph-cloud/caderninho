@@ -9,6 +9,12 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Árvore do Nosso time: só o primeiro nome (13/12, item 159, no código, falta publicar)
+
+- Na árvore e nas pessoas soltas embaixo vai só o primeiro nome ("Vó Lúcia" e "Tia Bia" ficam inteiros); o nome
+  completo atropelava o desenho. Os pais ficam à mesma distância do centro. Código em `famTree` (`app.js`).
+- Quem não marcou "Você é" continua fora da árvore: só a própria pessoa marca. Sem mudança no banco.
+
 ## Semana do bebê (10/12, item 156, no código, falta publicar)
 
 Popup no Diário a partir de domingo às 11h, para a família toda, uma vez por semana em cada celular: horas de
