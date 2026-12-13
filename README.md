@@ -188,7 +188,8 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
   launchers mostram (o Pixel não).
 - **Testar no iPhone antes de publicar:** a documentação do plugin diz que zerar o número também limpa as
   notificações da central. Nada disso foi testado em celular.
-- "Anotar dose avulsa", no pé da lista de Remédios: remédio cadastrado ou nome digitado, sem marcar nem gastar dose
+- "Anotar dose avulsa", no pé da lista de Remédios e da tela de cada remédio (item 124, 13/12; nesta, o remédio já vem
+  escolhido, e voltar ou salvar levam de volta a ela): remédio cadastrado ou nome digitado, sem marcar nem gastar dose
   programada. O aviso de dose recente só existe no "Quando precisar" com intervalo.
 
 ## Remédios e tarefas: telas novas (27/11, item 113, no código, falta publicar)
