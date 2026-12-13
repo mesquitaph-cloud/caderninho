@@ -3480,7 +3480,7 @@ function drawMed() {
       + (loose.length ? `<div class="hist2">${loose.map(e => `<div><span>${hm(e.t)} · dose avulsa</span><span>por ${esc(whoGave(e))}</span></div>`).join('')}</div>` : '') + '</div>';
   }
   body += pastRows(mine.filter(e => e.t < t0 && e.t >= addDays(t0, -7)).slice(-5).reverse().map(e => [cap1(whenText(e.t)), (e.skipped ? 'pulada por ' : 'por ') + whoGave(e)]));
-  rPanel(rHead(m.name, [m.amount, prn ? 'quando precisar' : 'todo dia', medUntil(m)].filter(Boolean).join(' · '), { back: fromList(S.from) ? 'toMeds' : '', edit: 'editMed' }), body, foot);
+  rPanel(rHead(m.name, [m.amount, prn ? 'quando precisar' : 'todo dia', medUntil(m)].filter(Boolean).join(' · '), { back: fromList(S.from) ? 'toMeds' : '', edit: 'editMed' }), body, foot + '<button class="rlink" data-act="looseMed">Anotar dose avulsa</button>');
 }
 const redrawMeds = () => { if (S?.mode === 'meds') drawMeds(); else if (S?.mode === 'med') drawMed(); };
 // "N doses sem marcar" no Diário: se são de um remédio só, abre a tela dele.
@@ -3540,12 +3540,15 @@ function drawDose() {
 const leaveDose = () => S.back === 'meds' ? medsSheet() : S.back === 'med' ? medItem(S.mid, S.from) : closeSheet();
 
 /* Dose avulsa: um remédio dado fora do programado. Vai sem dose_at, então não marca nem gasta nenhuma dose.
-   Com nome digitado, vai também sem medicine_id (precisa do supabase/032). */
-function looseSheet() {
-  S = { mode: 'loose', k: 'med', pick: activeMeds().length ? null : 'other', name: '', amount: '',
+   Com nome digitado, vai também sem medicine_id (precisa do supabase/032).
+   Aberta da tela de um remédio (mid), ele já vem escolhido, e voltar ou salvar levam de volta a ela (item 124). */
+function looseSheet(mid, from) {
+  const m = activeMeds().find(x => x.id === mid);
+  S = { mode: 'loose', k: 'med', mid: m?.id, from, pick: m ? m.id : activeMeds().length ? null : 'other', name: '', amount: m?.amount || '',
         base: startOfDay(Date.now()), time: hm(Date.now()), by: null, openT: false, err: '' };
   drawLoose();
 }
+const leaveLoose = () => S.mid ? medItem(S.mid, S.from) : medsSheet();
 const looseMed = () => activeMeds().find(m => m.id === S.pick) || null;
 function drawLoose() {
   const meds = activeMeds(), last = S.prnAsk && lastGiven(looseMed());
@@ -3570,7 +3573,7 @@ async function saveLoose(btn) {
   if (!row) return stopConfirm(btn, conf);
   buzz();
   await conf?.done;
-  if (S === s0) medsSheet();
+  if (S === s0) leaveLoose();
   toast('Dose de ' + name + ' marcada às ' + hm(t), async () => { if (await deleteEntry(row.id)) redrawMeds(); });
 }
 function looseAction(a, v, btn) {
@@ -3785,7 +3788,7 @@ function medInput(el) {
   if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
 }
 async function medAction(a, v, btn) {
-  if (a === 'toMeds') return medsSheet();
+  if (a === 'toMeds') return S.mode === 'loose' ? leaveLoose() : medsSheet();
   if (S.mode === 'loose') return looseAction(a, v, btn);
   if (S.mode === 'meds') {
     if (a === 'newMed') return medForm(null);
@@ -3796,6 +3799,7 @@ async function medAction(a, v, btn) {
   if (S.mode === 'med') {
     const m = st.meds.find(x => x.id === S.id);
     if (a === 'editMed') return medForm(m, S.from);
+    if (a === 'looseMed') return looseSheet(S.id, S.from);
     if (a === 'prnNow') {
       if (m && prnNext(m) && !S.prnAsk) { S.prnAsk = true; return drawMed(); }
       S.prnAsk = false;
