@@ -19,6 +19,7 @@
 - [Saltos de desenvolvimento: eles mudam o sono do bebê?](https://soneca.app.br/guias/saltos-de-desenvolvimento): de onde vem a tabela de saltos, o que foi medido no sono por idade e como a rotina muda o sono.
 - [Bebê com sono e não dorme: por que isso acontece?](https://soneca.app.br/guias/bebe-com-sono-nao-dorme): motivos comuns, o que anotar, o que observar e quando falar com o pediatra.
 - [Bebê chora dormindo e não acorda: o que fazer?](https://soneca.app.br/guias/bebe-chora-dormindo): o que observar no recém-nascido e aos 4 meses, o que anotar e quando procurar o pediatra.
+- [Bebê acorda muito à noite: quantas vezes e o que ajuda](https://soneca.app.br/guias/bebe-acorda-muito-a-noite): quantas vezes por noite, por idade, o que fazer de madrugada, o que anotar e quando falar com o pediatra.
 - [Calculadora de janela de sono do bebê](https://soneca.app.br/ferramentas/janela-de-sono): informe a idade e a hora que o bebê acordou e veja a faixa da próxima soneca.
 - [Calculadora de sono do bebê por idade](https://soneca.app.br/ferramentas/horas-de-sono-por-idade): escolha a idade e veja as horas de sono em 24 horas e as sonecas por dia.
 - [Quantos ml o bebê toma na mamadeira, por idade](https://soneca.app.br/guias/ml-por-idade): ml de fórmula por quilo e exemplos por idade.
