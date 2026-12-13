@@ -999,6 +999,88 @@ A hora em que acordou e dormiu, a hora da última mamada, o que aconteceu no dia
 
 ---
 
+## Bebê chora dormindo e não acorda: o que fazer?
+
+URL: https://soneca.app.br/guias/bebe-chora-dormindo
+Revisado em: dez. 2026
+
+O bebê pode resmungar e até chorar um pouco sem ter acordado: é o sono ativo, e faz parte do sono dele. Nessa hora, não pegue no colo ainda. Observe para ver se ele acorda ou segue dormindo.
+
+Choro diferente, febre ou dificuldade para respirar pedem atendimento.
+
+### Sono ativo: o bebê faz barulho e continua dormindo
+
+No sono ativo, uma fase leve do sono, o bebê pode:
+
+- fazer sons curtos de resmungo ou de choro;
+- mexer o rosto, os braços ou as pernas;
+- mexer os olhos por baixo das pálpebras, às vezes piscando;
+- respirar de forma irregular.
+
+Parece que ele acordou, mas muitas vezes não acordou.
+
+### Não pegue no colo de imediato
+
+Fique por perto, em silêncio, e observe. Pegar no colo nessa hora pode acordar um bebê que ia seguir dormindo. Se ele abrir os olhos e continuar chorando, aí sim atenda: veja fome, fralda e temperatura.
+
+### Bebê recém-nascido chora dormindo
+
+O recém-nascido costuma dormir em pedaços de 1 ou 2 horas. No sono ativo, a respiração pode parar por 5 a 10 segundos e voltar mais rápida, sem mudar a cor da pele. A Academia Americana de Pediatria chama isso de respiração periódica e diz que não é motivo de preocupação.
+
+Pausas mais longas, ou pele azulada, acinzentada ou muito pálida, pedem pronto-socorro na hora.
+
+### Bebê de 4 meses chora dormindo
+
+Por volta dos 4 meses, o bebê começa a ter ciclos de sono regulares. A partir dessa idade, a Academia Americana de Pediatria orienta não correr para acalmar o bebê que chora à noite: ele precisa de um tempo para voltar a dormir sozinho. Se for fome, fralda suja ou doença, atenda.
+
+Se o sono mudou de repente nessa idade, veja o guia da [regressão do sono](https://soneca.app.br/guias/regressao-do-sono).
+
+### O que fazer na hora
+
+- Espere um pouco e observe se ele acorda ou segue dormindo.
+- Confira se ele respira bem e se não está quente ou frio demais.
+- Se ele acordar, veja fome e fralda.
+- Deite o bebê sempre de barriga para cima, em todo sono, até 1 ano.
+
+E o terror noturno? O Manual MSD descreve esses episódios em crianças de 3 a 8 anos.
+
+### O que anotar
+
+A hora em que o choro aconteceu, a hora da última mamada, quanto durou, o que ajudou e se havia febre ou outro sinal. Com alguns dias de anotações, fica mais fácil contar para o pediatra.
+
+### Quando falar com o pediatra
+
+Fale com o pediatra se o bebê:
+
+- continua chorando depois de mamar, arrotar, trocar a fralda e receber colo;
+- está vomitando ou parou de mamar ou comer;
+- está muito irritado, e até o manejo comum provoca choro.
+
+Procure um pronto-socorro na hora (ou ligue 192) se ele:
+
+- tem o choro fraco, muito agudo ou que não para;
+- está difícil de acordar ou não acorda;
+- respira com esforço ou muito rápido, ou faz pausas longas;
+- está com a pele ou os lábios azulados, acinzentados ou muito pálidos;
+- tem 38 °C ou mais antes dos 3 meses, 39 °C ou mais dos 3 aos 6 meses, ou menos de 36 °C;
+- tem uma convulsão ou movimentos estranhos.
+
+Fontes:
+
+American Academy of Pediatrics. [Stages of Newborn Sleep](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/Phases-of-Sleep.aspx), 2013.
+
+American Academy of Pediatrics. [Getting Your Baby to Sleep](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/getting-your-baby-to-sleep.aspx), 2024.
+
+NHS. [Understanding your baby](https://www.nhs.uk/best-start-in-life/baby/baby-basics/bonding-with-your-baby/understanding-your-baby/).
+
+Sociedade de Pediatria do Rio Grande do Sul. [Pediatras desmistificam o sono dos bebês e tranquilizam os pais](https://sprs.com.br/sprs2013/noticias/detalhe.php?id=23&detalhe=382), 2013.
+
+NHS. [When to get urgent medical help for babies and children under 5](https://www.nhs.uk/baby/health/when-to-get-urgent-medical-help-for-babies-and-children-under-5/), 2026.
+
+Manual MSD. [Choro em crianças](https://www.msdmanuals.com/pt/casa/problemas-de-sa%C3%BAde-infantil/sintomas-em-beb%C3%AAs-e-crian%C3%A7as/choro-em-crian%C3%A7as), 2026.
+
+---
+
 ## Calculadora de janela de sono do bebê
 
 URL: https://soneca.app.br/ferramentas/janela-de-sono
