@@ -81,7 +81,8 @@ export function growthCardHtml(chart = '') {
 // Linha do tempo. Os cartões são posicionados depois de desenhados (layoutTimeline, no app.js), porque a
 // altura de cada um depende da foto e do texto. Aqui só o miolo: o alto (capivara e "Hoje"), os cartões,
 // os pontos das medidas, os marcadores de mês e o pé ("Nasceu").
-export function timelineHtml(b, moments, measures, today, photos = {}) {
+export function timelineHtml(b, moments, measures, today, photos = {}, birth = '') {
+  const born = `Nasceu · ${esc(b.birth_date.split('-').reverse().join('/'))}`;
   const card = (m, i) => {
     const idade = ageText(b.birth_date, m.happened_on), ph = photos[m.id] || [];
     return `<article class="tlc ${i % 2 ? 'r' : 'l'}" data-t="${Date.parse(m.happened_on + 'T12:00')}" data-id="${esc(m.id)}">
@@ -94,7 +95,9 @@ export function timelineHtml(b, moments, measures, today, photos = {}) {
     <div class="tlbox" id="tlBox"><span class="tlline" aria-hidden="true"></span>
       <div class="tltop" id="tlTop"><span class="tlcapi" aria-hidden="true">${CAPI}</span><b>Hoje</b></div>
       ${moments.map(card).join('')}${dots}
-      <div class="tlbirth" id="tlBirth"><i></i><span>Nasceu · ${esc(b.birth_date.split('-').reverse().join('/'))}</span></div></div></section>`;
+      <div class="tlbirth${birth ? ' has' : ''}" id="tlBirth"><i></i>${birth
+        ? `<div class="tlbc"><img src="${esc(birth)}" alt="Foto: nascimento" data-act="mbView"><button data-act="mbBirth">${born}</button></div>`
+        : `<span>${born}</span><button class="tlf" data-act="mbBirthPhoto">+ foto</button>`}</div></div></section>`;
 }
 
 // "2 meses" nos marcadores da linha ("1 mês", "1 ano", "1 ano e 2 meses").

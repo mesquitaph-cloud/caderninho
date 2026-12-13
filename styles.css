@@ -1814,6 +1814,11 @@ svg .m-lull{fill:var(--ninar)}
 .tlbirth{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--bg);z-index:2;white-space:nowrap}
 .tlbirth i{width:12px;height:12px;border-radius:50%;background:var(--accent);display:block}
 .tlbirth span{font-size:13px;font-weight:500;color:var(--muted)}
+.tlbirth .tlf{margin:0}
+.tlbirth.has{left:0;width:100%;transform:none}
+.tlbc{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tlbc img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;cursor:pointer}
+.tlbc button{width:100%;min-height:44px;padding:8px 16px;text-align:center;font-size:13px;font-weight:500;color:var(--muted)}
 .mbrec{flex-direction:column;align-items:flex-start;gap:4px;padding:12px 16px}
 .mbrec .v{font-size:16px;white-space:normal}
 /* Tabela das medidas, como a Caderneta: a coluna das medidas fica parada e as datas rolam (a anterior aparece cortada na borda) */
