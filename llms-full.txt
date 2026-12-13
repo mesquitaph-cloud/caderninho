@@ -131,6 +131,97 @@ Galland BC e colaboradores. [Normal sleep patterns in infants and children](http
 
 ---
 
+## Bebê só quer dormir no colo (ou no peito): o que ajuda
+
+URL: https://soneca.app.br/guias/bebe-so-quer-dormir-no-colo
+Revisado em: dez. 2026
+
+Bebê só quer dormir no colo porque ali ele encontra calor, cheiro e movimento. Nas primeiras semanas, isso é muito comum.
+
+Colo não estraga o bebê. O cuidado é outro: se você também estiver com sono, passe o bebê para o berço, de barriga para cima.
+
+### Bebê de 1 mês só quer dormir no colo: por quê?
+
+Ele acabou de chegar. Movimentos calmos lembram o que sentia dentro da barriga. O sono ainda vem em ciclos curtos, de 40 a 50 minutos, e se repete muitas vezes entre o dia e a noite.
+
+O choro costuma aumentar por volta das 2 semanas e diminuir perto dos 3 meses. Nesse período, o pedido de colo pode ficar mais forte.
+
+### Dar muito colo mima o bebê?
+
+Não. A Academia Americana de Pediatria diz que não dá para mimar um bebê pequeno com atenção.
+
+Um estudo com 99 mães e bebês pediu a parte delas que carregasse o bebê por mais tempo ao longo do dia. Com 6 semanas, o choro desses bebês caiu de cerca de 2h10 para 1h15 por dia. O sono não mudou. Um estudo maior, de 1995, não encontrou diferença no choro.
+
+### Bebê só dorme no peito: tem problema?
+
+Não. Mamar acalma, e adormecer mamando acontece muito. Se está bom para vocês, pode continuar.
+
+Se ele parece querer só sugar, a chupeta é uma opção. Para quem amamenta, o ideal é esperar a amamentação se firmar.
+
+### Bebê não dorme fora do colo: o que dá para tentar?
+
+- Deite quando ele já estiver dormindo ou bem sonolento, sempre de barriga para cima.
+- Use uma superfície firme, plana e sem inclinação.
+- Deixe o ambiente calmo, com pouca luz à noite. Um ruído baixo e constante ajuda algumas famílias.
+- Se ele acordar, tudo bem pegar de novo e tentar depois.
+- Revezem o colo, se houver com quem.
+
+Não há um jeito que funcione com todo bebê.
+
+### Como dar colo com segurança?
+
+- **Sofá e poltrona:** evite, pois corre o risco de os pais dormirem e o bebê escorregar.
+- **Na cama:** se for amamentar deitada, depois coloque o bebê no berço. Se puder pegar no sono, afaste travesseiro e cobertor. A Academia Americana de Pediatria orienta não dividir a cama.
+- **Berço:** no seu quarto, pelo menos nos primeiros 6 meses, sem travesseiro, cobertor solto ou brinquedo.
+- **Sling ou canguru:** bebê firme junto ao corpo, rosto à vista, queixo longe do peito e costas apoiadas. Não amamente com ele no sling.
+- **Carrinho, cadeirinha e sling:** dormiu ali? Passe para uma superfície firme assim que der.
+
+### Quando falar com o pediatra?
+
+Fale com o pediatra se o choro não passa de jeito nenhum, soa diferente do de sempre, ou se ele está mamando menos ou ganhando pouco peso.
+
+Procure um pronto-socorro na hora (ou ligue 192) se ele:
+
+- tem 38 °C ou mais antes dos 3 meses;
+- está molinho ou difícil de acordar;
+- não consegue mamar;
+- respira com esforço ou com pausas;
+- está azulado, acinzentado ou muito pálido.
+
+### Perguntas frequentes
+
+#### Colo demais deixa o bebê mal-acostumado?
+
+Não. Bebê pequeno pede colo porque precisa, e atender não o estraga.
+
+#### Até quando o bebê só quer dormir no colo?
+
+Não há data certa. É mais forte nas primeiras semanas e cada bebê muda no seu ritmo.
+
+Fontes:
+
+American Academy of Pediatrics. [How to Keep Your Sleeping Baby Safe: AAP Policy Explained](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/a-parents-guide-to-safe-sleep.aspx), 2026.
+
+American Academy of Pediatrics. [How to Calm a Fussy Baby](https://www.healthychildren.org/English/ages-stages/baby/crying-colic/Pages/Calming-A-Fussy-Baby.aspx), 2022.
+
+American Academy of Pediatrics. [Responding To Your Baby's Cries](https://www.healthychildren.org/English/ages-stages/baby/crying-colic/Pages/Responding-to-Your-Babys-Cries.aspx), 2025.
+
+NHS. [Helping your baby to sleep](https://www.nhs.uk/baby/caring-for-a-newborn/helping-your-baby-to-sleep/), 2025.
+
+NHS. [Sudden infant death syndrome (SIDS)](https://www.nhs.uk/baby/caring-for-a-newborn/reduce-the-risk-of-sudden-infant-death-syndrome/), 2025.
+
+NHS. [Soothing a crying baby](https://www.nhs.uk/baby/caring-for-a-newborn/soothing-a-crying-baby/), 2026.
+
+NHS. [When to get urgent medical help for babies and children under 5](https://www.nhs.uk/baby/health/is-your-baby-or-toddler-seriously-ill/), 2026.
+
+Sociedade Brasileira de Pediatria. [Higiene do sono, atualização 2021](https://www.sbp.com.br/fileadmin/user_upload/23196c-DC_Higiene_do_Sono_-_Atualizacao_2021.pdf).
+
+Hunziker UA, Barr RG. [Increased carrying reduces infant crying: a randomized controlled trial](https://pubmed.ncbi.nlm.nih.gov/3517799/). Pediatrics, 1986.
+
+St James-Roberts I, Hurry J, Bowyer J, Barr RG. [Supplementary carrying compared with advice to increase responsive parenting as interventions to prevent persistent infant crying](https://pubmed.ncbi.nlm.nih.gov/7862477/). Pediatrics, 1995.
+
+---
+
 ## Bebê trocou o dia pela noite: o que ajuda
 
 URL: https://soneca.app.br/guias/bebe-trocou-o-dia-pela-noite
@@ -426,6 +517,8 @@ O recém-nascido dorme em vários períodos curtos ao longo do dia e da noite, e
 
 Não encontrei estudo que mostre que balanço, ruído ou colo façam o recém-nascido dormir mais. Isso vem da experiência de quem cuida de bebês, não de pesquisa.
 
+Seu bebê só dorme no colo? [Veja o que ajuda.](https://soneca.app.br/guias/bebe-so-quer-dormir-no-colo)
+
 ### Como colocar o bebê no berço sem ele acordar?
 
 Não há estudo que mostre um jeito que funcione melhor. Para muitas famílias, ajuda deitar o bebê quando ele já está sonolento, ainda um pouco desperto. Se ele acordar, pegar no colo de novo é uma escolha válida e não estraga nada.
@@ -530,6 +623,8 @@ Se o bebê está doente, mama mal ou não está ganhando peso, converse com o pe
 ### E se eu não quiser treinar?
 
 Tudo bem. Ninar, dar colo ou amamentar até dormir é uma escolha. Só mantenha o sono seguro: se o bebê pegar no sono no seu colo, passe para o berço, e evite adormecer com ele no sofá ou na poltrona.
+
+Seu bebê só dorme no colo? [Veja o que ajuda.](https://soneca.app.br/guias/bebe-so-quer-dormir-no-colo)
 
 Fontes:
 
