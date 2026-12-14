@@ -127,6 +127,19 @@ export function ageText(birth, at) {
   return (m === 1 ? '1 mês' : m + ' meses') + (d ? ' e ' + (d === 1 ? '1 dia' : d + ' dias') : '');
 }
 
+// Atalhos de ml da mamadeira (item 114): seis múltiplos de 30, o preparo da fórmula, a partir de um
+// primeiro que sobe com o mês de vida: 30 no 1º, 60 no 2º, 90 no 3º e 4º, 120 do 5º em diante. Sem a data
+// de nascimento, 30 a 180.
+export function bottleMls(birth, now = Date.now()) {
+  let m = 0;
+  if (birth) {
+    const b = new Date(birth + 'T00:00'), n = new Date(now);
+    m = (n.getFullYear() - b.getFullYear()) * 12 + n.getMonth() - b.getMonth() - (n.getDate() < b.getDate() ? 1 : 0);
+  }
+  const first = m >= 4 ? 120 : m >= 2 ? 90 : m === 1 ? 60 : 30;
+  return [0, 30, 60, 90, 120, 150].map(v => first + v);
+}
+
 // Sono = intervalo entre um "dormiu" e o "acordou" seguinte. Um "Dormiu" sem "Acordou" há mais de
 // 14 horas (decidido em 27/10) foi esquecido: um "Dormiu" novo depois disso começa outro sono, em vez
 // de o próximo "Acordou" fechar um sono de um dia inteiro.

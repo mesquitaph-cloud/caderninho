@@ -2,7 +2,7 @@ import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { homeBar, swapBar, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
-         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime } from './util.js';
+         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime, bottleMls } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
 import { MILESTONES, motorRange, motorChart, refHtml, kg, parseKg, parseCm, cmText, ageOn, sortWeights, sortMilestones, weightChart, growthChart, growthWindow, MAX_MONTHS } from './growth.js';
@@ -2691,7 +2691,7 @@ const askWhen = t => { const d = new Date(t), d0 = startOfDay(Date.now()), day =
 const ymdDdmm = ymd => ymd.slice(8, 10) + '/' + ymd.slice(5, 7);   // "2026-10-01" vira "01/10"
 const head = t => `<div class="grab"></div><div class="shead"><h3>${esc(t)}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>`;
 const opt = (txt, on, act, val, big) => `<button class="opt${big ? ' big' : ''}${on ? ' on' : ''}" data-act="${act}" data-val="${val}">${txt}</button>`;
-const mlBlock = k => `<div><div class="lbl">Quantidade</div><div class="seg k-${k}" style="background:none;margin-bottom:10px">${[30,60,90,120,150,180].map(v => opt(v + ' ml', +S.ml === v, 'ml', v)).join('')}</div>
+const mlBlock = k => `<div><div class="lbl">Quantidade</div><div class="seg k-${k}" style="background:none;margin-bottom:10px">${bottleMls(st.baby.birth_date).map(v => opt(v + ' ml', +S.ml === v, 'ml', v)).join('')}</div>
   <div class="ml"><button data-act="mlstep" data-val="-10" aria-label="Menos 10 ml">−</button><input id="mlIn" inputmode="numeric" value="${esc(S.ml)}" placeholder="0" aria-label="Mililitros"><em>ml</em><button data-act="mlstep" data-val="10" aria-label="Mais 10 ml">+</button></div></div>`;
 // Quem fez (02/11): opcional, nada marcado de saída; um toque escolhe, outro desmarca. Só com duas
 // pessoas ou mais na família. Não têm: peito e ordenha (só quem amamenta faz), o Acordou e o sono que
@@ -2819,6 +2819,9 @@ setInterval(() => {
 // A Mamada nova abre em Mamadeira para quem só mama na mamadeira ou marcou só Fórmula no que vai nela (Leite + Fórmula não conta).
 // Com o cronômetro do peito rodando, abre no Peito, onde ele está.
 const newFeedSrc = () => !ftGet() && (st.baby.feeding === 'bottle' || st.baby.bottle_milk === 'formula') ? 'bottle' : 'breast';
+// A Mamadeira nova abre no volume da última anotada; na primeira, em 90 se houver o botão, senão vazia.
+const firstMl = () => sortedEntries().findLast(e => e.kind === 'feed' && e.src === 'bottle' && e.ml > 0)?.ml
+  ?? (bottleMls(st.baby.birth_date).includes(90) ? 90 : '');
 function openEntry(k, edit, avulsa) {
   if (!st.baby) return babySheet(null);
   if (k === 'med' && !edit) return medsSheet();
@@ -2830,7 +2833,7 @@ function openEntry(k, edit, avulsa) {
   const open = liveOpen(sleepIntervals(sortedEntries()).open, Date.now());
   const t = edit ? edit.t : Date.now(), side = edit?.side;
   S = { mode: 'entry', k: k === 'wake' ? 'sleep' : CARE[k] ? 'care' : k, edit, ck: CARE[k] && k !== 'care' || edit?.kind === 'care' ? k : null, base: startOfDay(t), time: hm(t),
-        milk: edit ? (edit.milk || '') : ({ formula: 'formula', breast_milk: 'breast_milk', both: 'breast_milk' }[st.baby.bottle_milk] || ''), src: edit ? (edit.src || '') : newFeedSrc(), ml: edit ? (edit.ml || '') : k === 'pump' ? '' : 90,
+        milk: edit ? (edit.milk || '') : ({ formula: 'formula', breast_milk: 'breast_milk', both: 'breast_milk' }[st.baby.bottle_milk] || ''), src: edit ? (edit.src || '') : newFeedSrc(), ml: edit ? (edit.ml || '') : k === 'pump' ? '' : firstMl(),
         l: side === 'left' || side === 'both', r: side === 'right' || side === 'both',
         lmin: edit?.left_min || '', rmin: edit?.right_min || '',
         pee: edit ? !!edit.pee : false, poo: edit ? !!edit.poo : false, bput: edit?.burp === 'put' || edit?.burp === 'both', bdone: edit?.burp === 'done' || edit?.burp === 'both', psize: edit?.poo_size || null, palert: !!edit?.poo_alert,
@@ -3008,7 +3011,7 @@ function drawFeedCompact() {
   }
   // Mamadeira: os atalhos e, ao lado de 150 e 180, o campo de ml com − e + (dá para digitar qualquer valor).
   h += milkRow();
-  h += `<div class="mlg" role="group" aria-label="Quantidade">${[30, 60, 90, 120, 150, 180].map(v => opt(v + ' ml', +S.ml === v, 'ml', v)).join('')}
+  h += `<div class="mlg" role="group" aria-label="Quantidade">${bottleMls(st.baby.birth_date).map(v => opt(v + ' ml', +S.ml === v, 'ml', v)).join('')}
     <div class="mls"><button data-act="mlstep" data-val="-10" aria-label="Menos 10 ml">−</button><label><input id="mlIn" inputmode="numeric" value="${esc(S.ml)}" placeholder="0" aria-label="Mililitros"><em>ml</em></label><button data-act="mlstep" data-val="10" aria-label="Mais 10 ml">+</button></div></div>`;
   if (canBy()) { h += orow('openO', 'Outras opções', S.openO); if (S.openO) h += `<div class="ofold">${byHtml('feed', 'Quem fez')}</div>`; }
   h += timeRow('feed') + sfoot('feed', 'Salvar');

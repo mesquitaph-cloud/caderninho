@@ -9,6 +9,13 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Mamadeira: atalhos de ml pelo mês de vida (13/12, item 114, no código, falta publicar)
+
+- Seis botões de 30 em 30 ml, o preparo da fórmula. O primeiro sobe com o mês de vida: 30 no 1º, 60 no 2º,
+  90 no 3º e 4º, 120 do 5º em diante (`bottleMls`, `util.js`). Sem a data de nascimento, 30 a 180.
+- A Mamadeira nova abre no volume da última anotada; na primeira, em 90 se houver o botão, senão vazia.
+- Regra escolhida pelo Patrick. Sem texto na tela e sem mudança no banco. A Ordenha continua de 30 a 180.
+
 ## Cada pessoa escolhe os botões da barra (13/12, item 127, no código, falta rodar o SQL e publicar)
 
 - A barra tem sempre **4 botões + Outros** (fixo). A escolha é **por pessoa**, guardada na conta
