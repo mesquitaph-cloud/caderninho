@@ -1327,9 +1327,12 @@ function renderLast(last, open, now, evs, intervals) {
   const ml = evs.reduce((a, e) => a + (e.kind === 'feed' && e.t >= d0 && e.t <= now && e.ml || 0), 0);
   const since = x => x ? ago(x) : 'sem registro';
   const vol = ml ? ml + ' ml hoje' : '';
+  // Fraldas de hoje (item 136): a que tem xixi e cocô conta nos dois.
+  const dia = evs.filter(e => e.kind === 'diaper' && e.t >= d0 && e.t <= now);
+  const trocas = dia.length ? dia.filter(e => e.pee).length + ' xixi · ' + dia.filter(e => e.poo).length + ' cocô' : '';
   el.innerHTML = (t ? cell('feed', 'Mamando', ago(t.start), vol) : cell('feed', 'Última mamada', since(f?.t), vol))
     + (open !== null ? cell('sleep', 'Dormindo', ago(open), total) : cell('sleep', 'Acordou', since(w?.t), total))
-    + cell('diaper', 'Última fralda', since(d?.t));
+    + cell('diaper', 'Última fralda', since(d?.t), trocas);
   stickLast();
 }
 // A faixa grudou no cartão do bebê? Então os dois viram um cartão só.
