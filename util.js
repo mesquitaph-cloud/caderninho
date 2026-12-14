@@ -13,6 +13,7 @@ export const ICON = {
   diaper: `<svg viewBox="0 0 24 24" ${P}><path d="M4.5 6h15v3.6c-2.8.4-4.3 2.9-4.9 8.4H9.4c-.6-5.5-2.1-8-4.9-8.4z"/><path d="M4.5 9.6h15"/><path d="M2.5 7.4l2 .4M21.5 7.4l-2 .4"/></svg>`,
   vomit: `<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="9"/><path d="M9 10h.01M15 10h.01"/><path d="M8.5 15.5c1-1 2-1 3.5 0s2.5 1 3.5 0"/></svg>`,
   pump: `<svg viewBox="0 0 24 24" ${P}><path d="M5.5 3h13l-4 5.5h-5z"/><path d="M10 8.5v1.8a2 2 0 0 0-1.5 1.9V19a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-6.8a2 2 0 0 0-1.5-1.9V8.5"/><path d="M10.5 15h3M10.5 17.8h3"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24" ${P}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
   other: `<svg viewBox="0 0 24 24" ${P}><path d="M12 5v14M5 12h14"/></svg>`,
   med: `<svg viewBox="0 0 24 24" ${P}><rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-45 12 12)"/><path d="M9.3 9.3l5.4 5.4"/></svg>`,
   symptom: `<svg viewBox="0 0 24 24" ${P}><path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>`,
@@ -264,3 +265,25 @@ export const CAPI = CAPI_PLAIN.replace('<path vector-effect="non-scaling-stroke"
 // De 1º a 31 de dezembro, pela data do celular.
 export const isNatal = t => new Date(t).getMonth() === 11;
 export const atTime = (d0, hhmm) => { const d = new Date(d0), [H, M] = hhmm.split(':').map(Number); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), H, M).getTime(); };
+
+/* Botões da barra inicial (item 127): quatro lugares escolhidos pela pessoa. */
+// O que foi salvo vale lugar a lugar; o que não existe para o bebê aberto (Ordenha na mamadeira, Comida antes
+// de "Já come") ou veio repetido dá a vez ao primeiro do padrão que ainda não está na barra.
+export function homeBar(saved, available, fallback) {
+  const bar = fallback.map((_, i) => { const k = saved?.[i] ?? null; return available.includes(k) && saved.indexOf(k) === i ? k : null; });
+  return bar.map((k, i) => {
+    if (k) return k;
+    const next = [fallback[i], ...fallback, ...available].find(x => !bar.includes(x));
+    return bar[i] = next;
+  });
+}
+// Arrastar um botão sobre outro: os dois trocam de lugar (dentro da barra ou entre a barra e a caixa).
+// Devolve a barra nova, ou null se nada muda (caixa com caixa, ou o botão sobre ele mesmo).
+export function swapBar(bar, a, b) {
+  const i = bar.indexOf(a), j = bar.indexOf(b);
+  if (a === b || (i < 0 && j < 0)) return null;
+  const out = [...bar];
+  if (i >= 0) out[i] = b;
+  if (j >= 0) out[j] = a;
+  return out;
+}
