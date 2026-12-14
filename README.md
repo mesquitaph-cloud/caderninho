@@ -92,6 +92,12 @@ Aparece ao completar 7 dias com registro e de novo 30 dias depois. Regra e texto
 - **Swift, Java, SQL e a função ainda não foram compilados nem testados.** Teste: `node --no-warnings
   testes/push126.mjs`; no computador, `?cenario=app-sono` (`window.chegarPush()`).
 
+## Xixi e cocô de hoje na faixa do alto (13/12, item 136, no código, falta publicar)
+
+- Embaixo de "Última fralda", uma linha como "5 xixi · 3 cocô", das trocas anotadas desde a meia-noite. A fralda
+  com os dois conta nos dois. Sem fralda no dia, a linha não aparece. Colunas iguais, como antes: em 360 px,
+  uma linha como "12 xixi · 10 cocô" é cortada (escolha do Patrick, 13/12). Sem mudança no banco.
+
 ## Perto da noite: a frase faltando 2h (02/12, item 132, no código, falta publicar)
 
 - Faltando 2h ou menos para o começo da noite do bebê, "Uma soneca agora pode atrapalhar o sono da noite."
