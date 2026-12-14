@@ -309,6 +309,7 @@ $('backPass').onclick = () => { $('fPass').hidden = true; $('fEmail').hidden = f
 // e-mail" na Apple vira uma conta nova.
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 const ANDROID = NATIVE && window.Capacitor.getPlatform() === 'android';
+const barsPlugin = ANDROID ? window.Capacitor.registerPlugin('Barras') : null;
 const IOS_APP = NATIVE && !ANDROID;
 if (NATIVE) document.documentElement.dataset.app = ANDROID ? 'android' : 'ios';
 // Link que vai para outra pessoa (convite, indicação): no app, location.origin é o endereço interno
@@ -5115,8 +5116,10 @@ function drawProfilePane() {
 // "Do celular" apaga a escolha: o app volta a seguir o modo noturno do aparelho.
 function setTheme(v) {
   if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
-  lsSet('cad-theme', v || null); render();
+  lsSet('cad-theme', v || null); barsSync(v); render();
 }
+// Item 161: no Android, os ícones das barras do celular seguem o tema escolhido aqui, não o do aparelho.
+function barsSync(v) { barsPlugin?.tema({ tema: v || '' }).catch(() => {}); }
 
 /* ---------- apagar a conta ---------- */
 // Mostra antes o que acontece com cada família. Quem criou uma família com outras pessoas passa a
@@ -5975,6 +5978,7 @@ addEventListener('touchcancel', () => { if (pull) { pull = null; pullHide(); } }
 
 // Aparência escolhida em Perfil (claro ou escuro); sem escolha, segue o celular.
 const savedTheme = lsGet('cad-theme'); if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+barsSync(savedTheme);
 
 startApp();
 
