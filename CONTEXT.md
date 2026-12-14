@@ -105,7 +105,8 @@ _Evite_: responsável, executor
 
 **Mamada**:
 Registro de alimentação, feita no peito ou na mamadeira; na mamadeira, com a quantidade em ml. No
-peito, pode dizer qual peito e quantos minutos em cada um; nada disso é obrigatório.
+peito, pode dizer qual peito e quantos minutos em cada um; nada disso é obrigatório. Os atalhos de ml da
+mamadeira vão de 30 em 30, a partir de um valor que sobe com o mês de vida.
 _Evite_: refeição, alimentação, "comeu"
 
 **Peito**:
