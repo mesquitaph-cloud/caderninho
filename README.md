@@ -16,6 +16,13 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - A Mamadeira nova abre no volume da última anotada; na primeira, em 90 se houver o botão, senão vazia.
 - Regra escolhida pelo Patrick. Sem texto na tela e sem mudança no banco. A Ordenha continua de 30 a 180.
 
+## Ml de cada peito na Ordenha (13/12, item 112, no código, falta rodar o SQL e publicar)
+
+- Com os dois peitos marcados, um campo de ml para cada um (só − e +) e a soma em "Total". **Antes de juntar o PR
+  (o site publica sozinho), rodar `supabase/044_ml_por_peito.sql`**: sem ele a ordenha com os dois campos não salva.
+- Só um campo preenchido vira o total, sem divisão. No Diário: "esquerdo 90 ml, direito 60 ml". Semana e
+  relatório seguem só com o total; registros antigos ficam como estavam.
+
 ## Cada pessoa escolhe os botões da barra (13/12, item 127, no código, falta rodar o SQL e publicar)
 
 - A barra tem sempre **4 botões + Outros** (fixo). A escolha é **por pessoa**, guardada na conta

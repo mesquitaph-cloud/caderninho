@@ -251,10 +251,14 @@ export const MED_SCHED = new Map();
 // Dose sem horário programado: a de remédio digitado ou de remédio com horário é avulsa; a de remédio
 // "Quando precisar" continua "quando precisou" (o banco não guarda por onde foi anotada).
 const looseDose = e => !e.medicine_id || (MED_SCHED.has(e.medicine_id) && MED_SCHED.get(e.medicine_id) !== 'prn');
+// Ml de cada peito na Ordenha (044): [esquerdo, direito], ou nulo. Só vale com os dois peitos e a soma
+// conferindo: um app antigo muda o total sem mexer nas duas partes.
+export const splitMl = e => e?.kind === 'pump' && e.side === 'both' && e.left_ml && e.right_ml && e.left_ml + e.right_ml === e.ml ? [e.left_ml, e.right_ml] : null;
 // Linha de baixo do registro: minutos de cada peito, de qual peito saiu a ordenha ou qual dose do remédio.
 export function detail(e) {
   if (e.kind === 'feed' && e.side === 'both' && (e.left_min || e.right_min))
     return 'esquerdo' + (e.left_min ? ' ' + e.left_min + ' min' : '') + ', direito' + (e.right_min ? ' ' + e.right_min + ' min' : '');
+  if (splitMl(e)) return 'esquerdo ' + e.left_ml + ' ml, direito ' + e.right_ml + ' ml';
   if (e.kind === 'pump' && e.side) return SIDE[e.side];
   if (e.kind === 'med') return e.dose_at ? 'dose das ' + hm(Date.parse(e.dose_at)) + (e.skipped ? ' pulada' : '') : looseDose(e) ? 'dose avulsa' : 'quando precisou';
   return '';

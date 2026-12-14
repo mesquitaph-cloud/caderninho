@@ -1,7 +1,7 @@
 import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { homeBar, swapBar, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
-         sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
+         sleepIntervals, label, detail, splitMl, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime, bottleMls } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
@@ -2332,6 +2332,8 @@ function fields(ev) {
   if (CARE[ev.kind]) f.duration_min = ev.duration_min ?? null;
   // A tarefa avulsa não dá baixa na rotina (037). Só vai quando é avulsa; editar não mexe.
   if (ev.loose) f.loose = true;
+  // Ml de cada peito na Ordenha (044): só vai quando há o que mandar (ou limpar).
+  if ('left_ml' in ev) Object.assign(f, { left_ml: ev.left_ml ?? null, right_ml: ev.right_ml ?? null });
   // Tipo de leite da mamadeira (029): só vai quando há o que mandar (ou limpar).
   if ('milk' in ev) f.milk = ev.milk ?? null;
   if ('lap_min' in ev) f.lap_min = ev.lap_min ?? null;
@@ -2836,6 +2838,7 @@ function openEntry(k, edit, avulsa) {
         milk: edit ? (edit.milk || '') : ({ formula: 'formula', breast_milk: 'breast_milk', both: 'breast_milk' }[st.baby.bottle_milk] || ''), src: edit ? (edit.src || '') : newFeedSrc(), ml: edit ? (edit.ml || '') : k === 'pump' ? '' : firstMl(),
         l: side === 'left' || side === 'both', r: side === 'right' || side === 'both',
         lmin: edit?.left_min || '', rmin: edit?.right_min || '',
+        lml: splitMl(edit)?.[0] || '', rml: splitMl(edit)?.[1] || '',
         pee: edit ? !!edit.pee : false, poo: edit ? !!edit.poo : false, bput: edit?.burp === 'put' || edit?.burp === 'both', bdone: edit?.burp === 'done' || edit?.burp === 'both', psize: edit?.poo_size || null, palert: !!edit?.poo_alert,
         sk: edit ? edit.kind : (open !== null ? 'wake' : 'sleep'), note: edit?.note || '', err: '',
         sym: edit?.symptom || null, temp: edit?.temp_c != null ? String(edit.temp_c).replace('.', ',') : '', dmin: edit?.duration_min || edit?.lap_min || '',
@@ -3047,7 +3050,7 @@ function drawPumpCompact() {
   const lp = sortedEntries().findLast(e => e.kind === 'pump');
   const last = lp ? 'Última ordenha: ' + [lp.ml ? lp.ml + ' ml' : '', SIDE_SHORT[lp.side] || '', ago(lp.t)].filter(Boolean).join(', ') : '';
   let h = head('Ordenha') + `<div>${last ? `<div class="hint">${esc(last)}</div>` : ''}<div class="seg k-pump" style="background:none">${opt('Esquerdo', S.l, 'pick', 'l', 1)}${opt('Direito', S.r, 'pick', 'r', 1)}</div></div>`;
-  h += `<div><div class="lbl">Quantidade</div><div class="mlg k-pump" role="group" aria-label="Quantidade" style="background:none">${[30, 60, 90, 120, 150, 180].map(v => opt(v + ' ml', +S.ml === v, 'ml', v)).join('')}
+  h += S.l && S.r ? sideMl() : `<div><div class="lbl">Quantidade</div><div class="mlg k-pump" role="group" aria-label="Quantidade" style="background:none">${[30, 60, 90, 120, 150, 180].map(v => opt(v + ' ml', +S.ml === v, 'ml', v)).join('')}
     <div class="mls"><button data-act="mlstep" data-val="-10" aria-label="Menos 10 ml">−</button><label><input id="mlIn" inputmode="numeric" value="${esc(S.ml)}" placeholder="0" aria-label="Mililitros"><em>ml</em></label><button data-act="mlstep" data-val="10" aria-label="Mais 10 ml">+</button></div></div></div>`;
   h += timeRow('pump') + sfoot('pump', 'Salvar');
   openPanel(h);
@@ -3058,10 +3061,18 @@ function drawPumpEditCompact() {
   S.sfix = true;
   const tc = timeCells(' tbig span2', 'pump');
   let h = editHead() + `<div class="sbody"><div class="g2 k-pump" style="background:none">${opt('Esquerdo', S.l, 'pick', 'l', 1)}${opt('Direito', S.r, 'pick', 'r', 1)}</div>`;
-  h += `<div class="g2 k-pump" style="background:none"><div class="cell mlcell span2"><div class="step"><button data-act="mlstep" data-val="-10" aria-label="Menos 10 ml">−</button><input id="mlIn" inputmode="numeric" value="${esc(S.ml)}" placeholder="0" aria-label="Mililitros"><em>ml</em><button data-act="mlstep" data-val="10" aria-label="Mais 10 ml">+</button></div></div></div>`;
+  h += S.l && S.r ? sideMl() : `<div class="g2 k-pump" style="background:none"><div class="cell mlcell span2"><div class="step"><button data-act="mlstep" data-val="-10" aria-label="Menos 10 ml">−</button><input id="mlIn" inputmode="numeric" value="${esc(S.ml)}" placeholder="0" aria-label="Mililitros"><em>ml</em><button data-act="mlstep" data-val="10" aria-label="Mais 10 ml">+</button></div></div></div>`;
   h += `<div class="g2">${tc.cell}</div></div>` + sfoot('pump', 'Salvar') + tc.rest;
   openPanel(h);
 }
+// Os dois peitos marcados (item 112): um campo de ml para cada um, e a soma em "Total". Com os dois vazios,
+// vale o total que já estava (registro antigo, ou digitado antes de marcar o segundo peito).
+function sideMl() {
+  const col = (s, lado) => `<div class="mls"><button data-act="mlstep" data-val="-10" data-side="${s}" aria-label="Menos 10 ml, ${lado}">−</button><label><input id="ml-${s}" data-side="${s}" inputmode="numeric" value="${esc(S[s + 'ml'])}" placeholder="0" aria-label="Mililitros, ${lado}"><em>ml</em></label><button data-act="mlstep" data-val="10" data-side="${s}" aria-label="Mais 10 ml, ${lado}">+</button></div>`;
+  return `<div><div class="lbl" id="mlTotal">${mlTotalText()}</div><div class="g2 mlsides">${col('l', 'peito esquerdo')}${col('r', 'peito direito')}</div></div>`;
+}
+const mlTotalText = () => 'Total: ' + (+S.ml || 0) + ' ml';
+const sideSum = () => (+S.lml || 0) + (+S.rml || 0) || '';
 const noteField = ph => `<input class="field" id="noteIn" maxlength="300" placeholder="${ph}" value="${esc(S.note)}">`;
 // O tamanho do cocô e, embaixo, o alerta marrom, para quando vazou da fralda.
 const pooHtml = () => `<div class="psize">${Object.entries(POO_SIZE).map(([id, n]) => opt(n[0].toUpperCase() + n.slice(1), S.psize === id, 'psize', id)).join('')}</div>
@@ -3290,7 +3301,13 @@ async function saveEntry(btn) {
     if (S.src === 'bottle' ? (S.milk || S.edit?.milk) : S.edit?.milk) ev.milk = S.src === 'bottle' && S.milk ? S.milk : null;
     if (S.src === 'breast') { ev.side = side; if (S.l && +S.lmin) ev.left_min = +S.lmin; if (S.r && +S.rmin) ev.right_min = +S.rmin; }
   }
-  if (k === 'pump') { ev.side = side; ev.ml = +S.ml; }
+  if (k === 'pump') {
+    ev.side = side; ev.ml = +S.ml;
+    // Cada peito só vai com os dois campos preenchidos; com um só, fica o total. Sem o 044, o resto
+    // continua salvando: só manda quando há o que mandar (ou limpar).
+    const each = side === 'both' && +S.lml > 0 && +S.rml > 0;
+    if (each || S.edit?.left_ml) { ev.left_ml = each ? +S.lml : null; ev.right_ml = each ? +S.rml : null; }
+  }
   if (k === 'diaper') {
     ev.pee = !!S.pee; ev.poo = !!S.poo;
     // Só manda o tamanho e o alerta quando há o que mandar (ou apagar): sem o 009, o resto continua salvando.
@@ -5611,6 +5628,11 @@ $('sheetIn').addEventListener('input', e => {
   if (id === 'durIn') S.dmin = e.target.value.replace(/\D/g, '').slice(0, 3);
   if ((id === 'tempIn' || id === 'durIn') && S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
   if (id === 'mlIn') S.ml = e.target.value.replace(/\D/g, '').slice(0, 4);
+  if (id === 'ml-l' || id === 'ml-r') {
+    S[e.target.dataset.side + 'ml'] = e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    S.ml = sideSum(); $('mlTotal').textContent = mlTotalText();
+    if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
+  }
   if (id === 'min-l' || id === 'min-r') {
     const key = id.slice(4); S[key + 'min'] = e.target.value.replace(/\D/g, '').slice(0, 3);
     if (S[key + 'min']) { S[key] = true; markSide(key); }
@@ -5649,8 +5671,13 @@ $('sheetIn').addEventListener('click', async e => {
   if (S.mode !== 'entry') return;
   if (a === 'src') S.src = v;
   else if (a === 'ml') S.ml = +v;
+  else if (a === 'mlstep' && b.dataset.side) { const key = b.dataset.side + 'ml'; S[key] = Math.max(0, (+S[key] || 0) + (+v)) || ''; S.ml = sideSum(); }
   else if (a === 'mlstep') S.ml = Math.max(0, (+S.ml || 0) + (+v)) || '';
-  else if (a === 'pick') { S[v] = !S[v]; if (!S[v]) S[v + 'min'] = ''; }
+  else if (a === 'pick') {
+    S[v] = !S[v]; if (!S[v]) S[v + 'min'] = '';
+    // Desmarcou um peito na Ordenha: o campo único fica com o que era do outro.
+    if (!S[v] && (S.lml || S.rml)) { S.ml = S[(v === 'l' ? 'r' : 'l') + 'ml'] || S.ml; S.lml = S.rml = ''; }
+  }
   else if (a === 'minstep') { const [key, d] = v.split(':'); S[key + 'min'] = Math.min(180, Math.max(0, (+S[key + 'min'] || 0) + (+d))) || ''; if (S[key + 'min']) S[key] = true; }
   else if (a === 'sk') S.sk = v;
   else if (a === 'sym') { S.sym = v; if (v !== 'febre') S.temp = ''; if (!withDuration(v)) S.dmin = ''; }
