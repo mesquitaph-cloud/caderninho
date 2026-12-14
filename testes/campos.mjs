@@ -10,3 +10,8 @@ assert.equal(fields({ ...base, milk: 'formula' }).milk, 'formula');
 assert.equal(fields({ ...base, milk: null }).milk, null);
 assert.equal('milk' in fields(base), false);
 console.log('ok: tipo de leite da mamadeira vai para o banco');
+
+const pump = { kind: 'pump', t: 0, side: 'both', ml: 150 };
+assert.deepEqual([fields({ ...pump, left_ml: 90, right_ml: 60 }).left_ml, fields({ ...pump, left_ml: 90, right_ml: 60 }).right_ml], [90, 60]);
+assert.equal('left_ml' in fields(pump), false);
+console.log('ok: ml de cada peito só vai quando há o que mandar');

@@ -1112,6 +1112,7 @@ body>.rb.dragging{position:fixed;transition:none;z-index:20;margin:0;pointer-eve
 .mlg .opt.on{background:var(--feed);color:var(--feed-ink)}
 .mlg.k-pump .opt.on{background:var(--pump);color:var(--pump-ink)}
 .mls{grid-column:span 2;display:flex;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.g2.mlsides{margin:0}.mlsides .mls{grid-column:auto;min-height:48px}
 .mls label{flex:1;display:flex;align-items:baseline;justify-content:center;gap:3px;min-width:0}
 .mls input{width:3.2ch;border:none;background:none;text-align:right;font-family:var(--display);font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--ink);padding:0}
 .mls em{font-style:normal;color:var(--muted);font-size:13px}
