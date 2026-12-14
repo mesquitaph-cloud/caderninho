@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Item 161. De dia os ícones das barras são escuros; de noite (values-night), claros. -->
+    <bool name="soneca_barras_claras">true</bool>
+    <!-- Antes do Android 8.1 os botões de baixo são sempre brancos: ganham um fundo escurecido (values-v27 tira). -->
+    <color name="soneca_barra_nav">#80000000</color>
+</resources>
