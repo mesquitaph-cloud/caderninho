@@ -70,6 +70,6 @@ ok(notifOn() === true, "o 'cad-ninar' = '0' antigo não desliga nada (nem a noti
 store['cad-ninar-notif'] = '0';
 ok(notifOn() === false, 'a chave nova desliga a notificação');
 ok(!/ninarOn\b|NINAR_KEY|'cad-ninar'\)/.test(app.replace(/'cad-ninar' antigo/g, '')), 'nada em app.js lê mais a chave antiga');
-ok(/const popKeys = \(\) => \['ninar', /.test(app), 'Outros: o Ninar aparece sem olhar a chave');
+ok(/\.\.\.\(st\.baby\?\.eats_food \? \['food'\] : \[\]\), 'ninar', /.test(app), 'Outros: o Ninar aparece sem olhar a chave');
 ok(/S\.sk === 'sleep' && !ninarOpen\(\) && !S\.seg/.test(app), '"Começar a ninar" na folha do Sono aparece sem olhar a chave');
 ok(/lull: n && ninarNotifOn\(\) \?/.test(app), 'só a tela de bloqueio olha a chave do Ninar');

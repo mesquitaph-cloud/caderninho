@@ -9,6 +9,21 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Cada pessoa escolhe os botões da barra (13/12, item 127, no código, falta rodar o SQL e publicar)
+
+- A barra tem sempre **4 botões + Outros** (fixo). A escolha é **por pessoa**, guardada na conta
+  (`profiles.home_buttons`), e segue para qualquer celular. **Antes de publicar, rodar
+  `supabase/043_botoes_da_barra.sql`**: sem ele a troca não é salva.
+- Padrão: Mamada, Sono, Fralda e Ordenha; na mamadeira, o quarto é Comida (se o bebê já come) ou Ninar. Quem via
+  5 botões (Ordenha e Comida) passa a ter o Comida na caixa Outros.
+- Na caixa Outros, "Editar" (preto de dia, claro à noite) faz os botões tremerem, com "Segure e arraste". Arrastar
+  um sobre outro troca os dois de lugar: da caixa para a barra, da barra para a caixa ou dentro da barra. Cada troca
+  é gravada na hora; "Pronto" confirma e fecha. Fora da edição, um toque anota e segurar abre os últimos 3 dias.
+- Botão que não existe para o bebê aberto (Ordenha na mamadeira, Comida antes de "Já come") dá a vez a um do
+  padrão. Regra em `util.js` (`homeBar`, `swapBar`); testes em `testes/barra.mjs`.
+- Prévia aprovada em 13/12: https://claude.ai/artifact/YEYcDUKJpiVohT6WEbAx1Q. **Falta conferir o arrasto num
+  iPhone e num Android de verdade** (testado com toque simulado no Chrome).
+
 ## Árvore do Nosso time: só o primeiro nome (13/12, item 159, no código, falta publicar)
 
 - Na árvore e nas pessoas soltas embaixo vai só o primeiro nome ("Vó Lúcia" e "Tia Bia" ficam inteiros); o nome

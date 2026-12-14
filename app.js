@@ -1,6 +1,6 @@
 import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
-import { ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
+import { homeBar, swapBar, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
@@ -2036,13 +2036,14 @@ $('paneHome').addEventListener('click', async e => {
 // Os botões ficam presos embaixo, em cima das abas, numa linha só (prévia aprovada em 06/11:
 // https://claude.ai/artifact/K2FDN2JaaYbKBhc937hAHE): Mamada, Sono, Fralda, Ordenha (se a família ligou) e
 // Outros. Outros abre, logo acima, uma linha com Remédio, Sintomas e Tarefas (os que a família ligou) e
-// Anotação livre. Um toque anota; segurar abre os últimos 3 dias daquele registro. Desde 07/11 toda família
-// tem os mesmos botões (saiu Família › Botões da tela inicial).
+// Anotação livre. Um toque anota; segurar abre os últimos 3 dias daquele registro.
+// Item 127 (prévia aprovada em 13/12: https://claude.ai/artifact/YEYcDUKJpiVohT6WEbAx1Q): cada pessoa escolhe
+// os quatro botões da barra, guardados na conta (profiles.home_buttons, supabase/043); o resto fica na caixa.
 const BTN = {
   feed: ['Mamada', 'k-feed'], sleep: ['Sono', 'k-sleep'], ninar: ['Ninar', 'k-ninar'], diaper: ['Fralda', 'k-diaper'],
   med: ['Remédio', 'k-med'], symptom: ['Sintomas', 'k-symptom'], pump: ['Ordenha', 'k-pump'], care: ['Tarefas', 'k-care'],
+  food: ['Comida', 'k-food'], other: ['Livre', 'k-other'],
 };
-const FIXED = ['feed', 'sleep', 'diaper'];
 // Todos os registros ligados para todas as famílias (Patrick, 07/11). Fica a função para os resumos e
 // gráficos, que perguntam por ela; o que as versões antigas guardaram em family_settings não vale mais.
 const isOn = () => true;
@@ -2052,11 +2053,16 @@ function symptomSub(last, now) {
   if (!e || e.t < startOfDay(now)) return 'nada hoje';
   return (e.kind === 'vomit' ? 'vômito' : e.symptom === 'outro' ? 'outro' : (SYMPTOM[e.symptom] || 'sintoma').toLowerCase()) + ' ' + ago(e.t);
 }
-// Desde o onboarding novo (itens 40 e 61, 13/11), a linha segue as respostas do bebê aberto: na mamadeira,
-// sem Ordenha; com "Já come", o botão Comida. Nenhum registro some dos resumos.
-const rowKeys = () => [...FIXED, ...(isOn('pump') && st.baby?.feeding !== 'bottle' ? ['pump'] : []),
-  ...(st.baby?.eats_food ? ['food'] : []), 'more'];
-const popKeys = () => ['ninar', ...['med', 'symptom', 'care'].filter(isOn), 'other'];
+// Desde o onboarding novo (itens 40 e 61, 13/11), os botões seguem as respostas do bebê aberto: na mamadeira,
+// sem Ordenha; com "Já come", existe o botão Comida. Nenhum registro some dos resumos.
+const allKeys = () => ['feed', 'sleep', 'diaper', ...(isOn('pump') && st.baby?.feeding !== 'bottle' ? ['pump'] : []),
+  ...(st.baby?.eats_food ? ['food'] : []), 'ninar', ...['med', 'symptom', 'care'].filter(isOn), 'other'];
+// Sem nada escolhido: Mamada, Sono, Fralda e Ordenha; na mamadeira, Comida (se já come) ou Ninar.
+const defaultKeys = () => ['feed', 'sleep', 'diaper',
+  st.baby?.feeding !== 'bottle' ? 'pump' : st.baby?.eats_food ? 'food' : 'ninar'];
+const barKeys = () => homeBar(st.profile?.home_buttons, allKeys(), defaultKeys());
+const rowKeys = () => [...barKeys(), 'more'];
+const popKeys = () => { const bar = barKeys(); return allKeys().filter(k => !bar.includes(k)); };
 // Contador de pendências (item 113): doses e tarefas de hoje que passaram da hora e ninguém marcou nem pulou
 // ("Hoje não" conta como pulada, só neste celular). Tarefa sem horário não conta. Sem nada, some.
 const lateMeds = id => todayDoses().filter(d => d.state === 'late' && (!id || d.m.id === id)).length;
@@ -2065,7 +2071,18 @@ const lateTasks = id => st.routines.filter(r => r.schedule === 'fixed' && (!id |
 const pendingOf = k => k === 'med' ? lateMeds() : k === 'care' ? lateTasks() : k === 'more' ? popKeys().reduce((n, x) => n + (x === 'med' || x === 'care' ? pendingOf(x) : 0), 0) : 0;
 const badge = n => n ? `<i class="bdg" aria-hidden="true">${n}</i>` : '';
 const pendingText = n => !n ? '' : n === 1 ? ', 1 pendente' : `, ${n} pendentes`;
+// Um botão de registro, igual na barra e na caixa. Na barra, `sub` é o "há quanto tempo" para o leitor de tela.
+function keyBtn(k, sub = '', joined = '') {
+  if (k === 'more') return `<button class="rb k-other" data-k="more" aria-haspopup="dialog" aria-expanded="false" aria-label="Outros${pendingText(pendingOf('more'))}">${ICON.other}<b>Outros</b>${badge(pendingOf('more'))}</button>`;
+  const neck = joined ? '<span class="neck" aria-hidden="true"><i class="l"></i><i class="r"></i></span>' : '';
+  if (k === 'food') return `<button class="rb k-food" data-k="food" aria-haspopup="dialog">${ICON.food}<b>Comida</b></button>`;
+  if (k === 'other') return `<button class="rb k-other" data-k="other">${ICON.edit}<b>Livre</b></button>`;
+  if (k === 'ninar') return `<button class="rb k-ninar" data-k="ninar" aria-label="Anotar ninar"><span class="sgi">${ICON.ninar}<b>Ninar</b></span></button>`;
+  const hold = HIST[k] ? '. Segure para ver os últimos 3 dias' : '';
+  return `<button class="rb ${BTN[k][1]}${joined}" data-k="${k}" aria-label="Anotar ${esc(ADD[k])}${sub ? ` (${esc(sub)})` : ''}${pendingText(pendingOf(k))}${hold}">${ICON[k]}<b>${BTN[k][0]}</b>${badge(pendingOf(k))}${neck}</button>`;
+}
 function renderGrid(last, open, now, joined) {
+  if (drag) return;   // no meio de um arrasto a barra não é redesenhada: o botão sumiria debaixo do dedo
   // Há quanto tempo, só para o leitor de tela: na tela, a linha do tempo logo acima já mostra a hora.
   const sub = k => {
     const e = last([k === 'sleep' ? 'wake' : k]);
@@ -2077,25 +2094,18 @@ function renderGrid(last, open, now, joined) {
     if (k === 'care') { const c = last(Object.keys(CARE)); return c ? (c.kind === 'care' ? 'outra tarefa' : c.kind === 'burp' ? (c.burp === 'put' ? 'pôs para arrotar' : 'arrotou') : CARE[c.kind].toLowerCase()) + ' ' + ago(c.t) : 'sem registro'; }
     return e ? ago(e.t) : 'sem registro';
   };
-  const ks = rowKeys();
-  $('grid').style.setProperty('--n', ks.length);
-  $('grid').classList.toggle('n6', ks.length > 5);   // com Comida e Ordenha: seis botões, letra menor
-  $('grid').innerHTML = ks.map((k, i) => {
-    if (k === 'more') return `<button class="rb k-other" data-k="more" aria-haspopup="dialog" aria-expanded="false" aria-label="Outros${pendingText(pendingOf('more'))}">${ICON.other}<b>Outros</b>${badge(pendingOf('more'))}</button>`;
-    if (k === 'food') return `<button class="rb k-food" data-k="food" aria-haspopup="dialog">${ICON.food}<b>Comida</b></button>`;
-    const j = k === joined ? ` joined${i === 0 ? ' jl' : ''}` : '';
-    return `<button class="rb ${BTN[k][1]}${j}" data-k="${k}" aria-label="Anotar ${esc(ADD[k])} (${esc(sub(k))})${pendingText(pendingOf(k))}. Segure para ver os últimos 3 dias">${ICON[k]}<b>${BTN[k][0]}</b>${badge(pendingOf(k))}${j ? '<span class="neck" aria-hidden="true"><i class="l"></i><i class="r"></i></span>' : ''}</button>`;
-  }).join('');
+  $('grid').innerHTML = rowKeys().map((k, i) =>
+    keyBtn(k, ['more', 'food', 'ninar', 'other'].includes(k) ? '' : sub(k), k === joined ? ` joined${i === 0 ? ' jl' : ''}` : '')).join('');
 }
-// Outros: a linha com os outros registros, do mesmo tamanho, logo acima dos botões; um toque fora fecha.
+// Outros: a caixa com o que não está na barra, logo acima dela; um toque fora fecha.
+function drawPop() {
+  $('popIn').innerHTML = `<div class="ptop">${btnEdit ? '<span class="phint">Segure e arraste</span>' : ''}<button class="rb k-edit" data-k="edit" aria-pressed="${btnEdit}"><span class="sgi">${btnEdit ? CHECK : ICON.gear}<b>${btnEdit ? 'Pronto' : 'Editar'}</b></span></button></div>`
+    + popKeys().map(k => keyBtn(k)).join('');
+}
 function openPop() {
-  const ks = popKeys(), bt = $('grid').querySelector('.rb').getBoundingClientRect();
-  $('popIn').style.setProperty('--n', rowKeys().length);
-  $('popIn').classList.toggle('n6', rowKeys().length > 5);
-  $('popIn').innerHTML = ks.map(k => k === 'other'
-    ? `<button class="rb k-other" data-k="other">${ICON.edit}<b>Livre</b></button>`
-    : k === 'ninar' ? `<button class="rb k-ninar" data-k="ninar" aria-label="Anotar ninar"><span class="sgi">${ICON.ninar}<b>Ninar</b></span></button>`
-    : `<button class="rb ${BTN[k][1]}" data-k="${k}" aria-label="Anotar ${esc(ADD[k])}${pendingText(pendingOf(k))}. Segure para ver os últimos 3 dias">${ICON[k]}<b>${BTN[k][0]}</b>${badge(pendingOf(k))}</button>`).join('');
+  const bt = $('grid').querySelector('.rb').getBoundingClientRect();
+  $('popIn').classList.remove('still');
+  drawPop();
   $('pop').style.bottom = (window.innerHeight - bt.top + 12) + 'px';
   $('pop').hidden = $('popScrim').hidden = false;
   document.body.classList.add('pop-open');
@@ -2103,10 +2113,91 @@ function openPop() {
 }
 function closePop() {
   if ($('pop').hidden) return false;
+  dragStop(); setEdit(false);
   $('pop').hidden = $('popScrim').hidden = true;
   document.body.classList.remove('pop-open');
   document.querySelector('#grid [data-k="more"]')?.setAttribute('aria-expanded', 'false');
   return true;
+}
+
+/* ---------- editar os botões (item 127) ---------- */
+// "Editar" faz os botões tremerem; segurar e arrastar um sobre outro troca os dois de lugar. Cada troca é
+// guardada na hora (na ordem em que foi feita); "Pronto" confirma e fecha a caixa.
+let btnEdit = false, barChanged = false, barSaving = Promise.resolve(), drag = null;
+function setEdit(on) {
+  btnEdit = on;
+  if (on) barChanged = false;
+  document.body.classList.toggle('btn-edit', on);
+}
+function saveBar(bar) {
+  const p = st.profile; if (!p) return;
+  const before = p.home_buttons ?? null;
+  p.home_buttons = bar; barChanged = true;
+  barSaving = barSaving.then(async () => {
+    const { error } = await sb.from('profiles').update({ home_buttons: bar }).eq('id', p.id);
+    if (!error || p.home_buttons !== bar) return;   // uma troca mais nova já vai gravar a barra inteira
+    p.home_buttons = before;
+    toast('Não foi possível salvar. Confira a conexão.');
+    render(); if (!$('pop').hidden) drawPop();
+  });
+}
+let editBusy = false;
+async function editTap(btn) {
+  if (editBusy) return;
+  $('popIn').classList.add('still');   // redesenhar a caixa não repete a entrada dos botões
+  if (!btnEdit) { setEdit(true); return drawPop(); }
+  if (barChanged) {
+    editBusy = true;
+    const conf = confirmSave(btn, CHECK);
+    await Promise.all([barSaving, conf?.done]);
+    editBusy = false;
+  }
+  closePop();
+}
+// O arrasto é feito com os eventos de ponteiro, que valem para dedo e mouse (o arrastar-e-soltar do
+// navegador não funciona com o toque no iPhone). O botão levanta depois de um instante parado ou assim
+// que o dedo anda; a cópia dele segue o dedo, um pouco acima, para não ficar escondida.
+function dragDown(e) {
+  const b = e.target.closest('[data-k]');
+  if (!btnEdit || drag || !e.isPrimary || !b || b.dataset.k === 'more' || b.dataset.k === 'edit') return;
+  e.preventDefault();
+  drag = { id: e.pointerId, k: b.dataset.k, el: b, x: e.clientX, y: e.clientY, ghost: null, over: null };
+  drag.t = setTimeout(dragLift, 150);
+}
+function dragLift() {
+  if (!drag || drag.ghost) return;
+  clearTimeout(drag.t);
+  const r = drag.el.getBoundingClientRect(), g = drag.el.cloneNode(true);
+  g.classList.add('dragging'); g.classList.remove('joined', 'jl'); g.querySelector('.neck')?.remove();
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  document.body.appendChild(g);
+  drag.ghost = g; drag.el.classList.add('lifted');
+  buzz();
+}
+function dragMove(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.ghost) { if (Math.hypot(dx, dy) < 5) return; dragLift(); }
+  drag.ghost.style.transform = `translate(${dx}px,${dy - 24}px) scale(1.12)`;
+  const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('#grid [data-k], #popIn [data-k]');
+  const over = t && t.dataset.k !== 'more' && t.dataset.k !== 'edit' && swapBar(barKeys(), drag.k, t.dataset.k) ? t : null;
+  if (over === drag.over) return;
+  drag.over?.classList.remove('over'); over?.classList.add('over');
+  drag.over = over;
+}
+// Encerra o arrasto sem trocar nada.
+function dragStop() {
+  if (!drag) return;
+  clearTimeout(drag.t); drag.ghost?.remove();
+  drag.el.classList.remove('lifted'); drag.over?.classList.remove('over');
+  drag = null;
+}
+function dragUp(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const bar = e.type === 'pointerup' && drag.over ? swapBar(barKeys(), drag.k, drag.over.dataset.k) : null;
+  dragStop();
+  if (bar) { saveBar(bar); buzz(); }
+  render(); drawPop();
 }
 
 /* ---------- faixa do sono e da mamada ---------- */
@@ -5611,25 +5702,35 @@ let holdT = 0, held = false;
 for (const box of [$('grid'), $('popIn')]) {
   box.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-k]'); held = false; clearTimeout(holdT);
-    if (!b || b.dataset.k === 'more' || b.dataset.k === 'other' || !HIST[b.dataset.k]) return;
+    if (!b || btnEdit || !HIST[b.dataset.k]) return;
     holdT = setTimeout(() => { held = true; closePop(); histSheet(b.dataset.k); }, 500);
   });
   for (const t of ['pointerup', 'pointerleave', 'pointercancel']) box.addEventListener(t, () => clearTimeout(holdT));
   box.addEventListener('contextmenu', e => { if (e.target.closest('[data-k]')) e.preventDefault(); });
+  box.addEventListener('pointerdown', dragDown);
+}
+document.addEventListener('pointermove', dragMove);
+for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, dragUp);
+// Um toque num botão de registro, na barra ou na caixa. Os da caixa crescem do próprio botão e voltam
+// para o Outros.
+function tapKey(b, home) {
+  const k = b.dataset.k;
+  if (k === 'food') { closePop(); return foodSoon(); }
+  if (k === 'ninar' && !ninarOpen() && liveOpen(sleepIntervals(sortedEntries()).open, Date.now()) !== null) return ninarFromSleep(b);
+  const from = fromBtn(b, home);
+  closePop(); sheetFrom = from; openEntry(k); sheetFrom = null;
 }
 $('grid').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b || held) return;
-  if (closePop()) return;
+  if (btnEdit) { if (b.dataset.k === 'more') closePop(); return; }
+  if (!$('pop').hidden) return closePop();
   if (b.dataset.k === 'more') return openPop();
-  if (b.dataset.k === 'food') return foodSoon();
-  sheetFrom = fromBtn(b, b.dataset.k); openEntry(b.dataset.k); sheetFrom = null;
+  tapKey(b, b.dataset.k);
 });
 $('popIn').addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b || held) return;
-  if (b.dataset.k === 'ninar' && !ninarOpen() && liveOpen(sleepIntervals(sortedEntries()).open, Date.now()) !== null) return ninarFromSleep(b);
-  // Os de Outros crescem do próprio botão e voltam para o Outros.
-  const from = fromBtn(b, 'more');
-  closePop(); sheetFrom = from; openEntry(b.dataset.k); sheetFrom = null;
+  if (b.dataset.k === 'edit') return editTap(b);
+  if (!btnEdit) tapKey(b, 'more');
 });
 $('popScrim').addEventListener('click', closePop);
 // A faixa: Acordou salva na hora, como antes; na da mamada, Terminar salva e o resto abre o cronômetro.
@@ -5800,6 +5901,7 @@ if (ANDROID) window.Capacitor.registerPlugin('App').addListener('backButton', ()
   else if (!$('ask').hidden) closeAsk();
   else if (!$('rpView').hidden) closeReportView();
   else if (S) closeSheet();
+  else if (closePop()) return;
   else if (!$('scrMain').hidden && st.tab !== 'home') goTab('home');
   else window.Capacitor.registerPlugin('App').minimizeApp();
 });
