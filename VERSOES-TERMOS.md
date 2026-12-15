@@ -30,6 +30,10 @@ Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.6 ficou em `termos
 - **Prazo:** decisão do Patrick (10/12): vale em 15/12. Fica abaixo dos 30 dias de aviso prometidos na seção 9
   dos Termos, e o advogado ainda não revisou.
 - **Nada é calculado nem publicado** por esta versão.
+- **Acréscimo de 14/12, antes de entrar em vigor (itens 172 e 148):** na linha "Dias em que você abriu o app"
+  da seção 3, a plataforma (iPhone ou Android) e se os avisos estão permitidos e ligados, para saber quantas
+  famílias os recebem (legítimo interesse). Sem versão nova nem aceite de novo; quem aceitou a 1.7 antes do
+  acréscimo não é perguntado outra vez.
 
 ## 1.6 (09/12/2026): todos os membros convidam (item 05)
 
