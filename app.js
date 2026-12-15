@@ -1,6 +1,6 @@
 import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
-import { homeBar, swapBar, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
+import { homeBar, swapBar, n1, temp as tempText, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, splitMl, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime, bottleMls } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
@@ -3259,7 +3259,7 @@ const savedText = (ev, fresh) => ev.poo_alert ? 'Alerta marrom às ' + hm(ev.t) 
   : ev.poo_size === 'gigante' ? 'Salvo às ' + hm(ev.t) + '. Que fralda!'
   // Febre: o aviso repete o que foi anotado, sem interpretar ("Febre de 38,5 °C anotada às 03:12").
   : ev.kind === 'symptom' && ev.symptom === 'febre' ? 'Febre' + (ev.temp_c != null
-    ? ' de ' + ev.temp_c.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' °C' : '') + ' anotada às ' + hm(ev.t)
+    ? ' de ' + tempText(ev.temp_c) : '') + ' anotada às ' + hm(ev.t)
   : 'Salvo às ' + hm(ev.t) + (fresh ? cheer(ev) : '');
 function computeT() {
   const [H, M] = (S.time || hm(Date.now())).split(':').map(Number);
@@ -4598,8 +4598,8 @@ function logForm(kind, row, back) {
   const today = localDate(Date.now());
   S = { mode: kind, edit: row || null, back: back || null, date: row?.[LOG[kind].day] || today, note: row?.note || '', err: '',
         kg: row?.grams ? (row.grams / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 3 }) : '',
-        cm: row?.cm != null ? Number(row.cm).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '', title: row?.title || '',
-        hd: row?.head_cm != null ? Number(row.head_cm).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '' };
+        cm: row?.cm != null ? n1(Number(row.cm)) : '', title: row?.title || '',
+        hd: row?.head_cm != null ? n1(Number(row.head_cm)) : '' };
   drawLog(); $('sheet').scrollTop = 0;
 }
 function drawLog() {
