@@ -229,7 +229,7 @@ if (CEN === 'app-lembrete' || CEN === 'app-avaliar') {
   window.Capacitor = { ...real, isNativePlatform: () => true, getPlatform: () => 'android',
     registerPlugin: name => name === 'LocalNotifications' ? LN
       : name === 'AppReview' ? { requestReview: async () => { window.avaliacoes.push(new Date().toISOString()); } }
-      : name === 'App' ? { getLaunchUrl: async () => ({}), addListener: () => ({ remove() {} }) }
+      : name === 'App' ? { getLaunchUrl: async () => ({}), addListener: () => ({ remove() {} }), getInfo: async () => ({ version: '' }) }
       : new Proxy({}, { get: () => async () => ({}) }) };
 }
 
@@ -399,6 +399,11 @@ createClient = (...a) => {
   c.auth.updateUser = async () => { window.escritas.push('auth:updateUser'); return { error: null }; };
   c.rpc = async (name, args) => {
     if (!/^invite_(info|baby)$/.test(name)) window.escritas.push('rpc:' + name);
+    // O que o app manda ao abrir (itens 93 e 172), para testes/abertura.mjs. ?antes045=1: o banco sem o supabase/045.
+    if (name === 'log_open') {
+      (window.aberturas ||= []).push(args || null);
+      if (args && new URLSearchParams(location.search).get('antes045')) return { data: null, error: { code: 'PGRST202' } };
+    }
     const r = RPC[name] ? RPC[name](args || {}) : null;
     if (r && (r.error || 'data' in r)) return { data: r.data ?? null, error: r.error ?? null };
     return { data: r, error: null };
