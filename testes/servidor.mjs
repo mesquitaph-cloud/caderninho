@@ -39,6 +39,10 @@ const fake = () => fs.readFileSync(path.join(REPO, 'loja/ferramentas/fake-sb.js'
 
 http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  // Só para os testes do vídeo: com SALVAR_EM=pasta, a página pode gravar um arquivo lá (PUT /__salvar/nome).
+  if (req.method === 'PUT' && process.env.SALVAR_EM && /^\/__salvar\/[\w.-]+$/.test(p)) {
+    const parts = []; req.on('data', d => parts.push(d)); req.on('end', () => { fs.writeFileSync(path.join(process.env.SALVAR_EM, p.slice(10)), Buffer.concat(parts)); res.end('ok'); }); return;
+  }
   if (p === '/') p = '/index.html';
   if (/^\/vendor\/supabase-js-/.test(p)) { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(fake()); }
   const f = path.join(REPO, p);

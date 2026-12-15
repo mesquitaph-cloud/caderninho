@@ -12,6 +12,7 @@ import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phasesHtml, growthCardHtml, timelineHtml, monthMark } from './meubebe.js';
 import { openRetro, retroData, retroAge, retroTitle, allEntries } from './retro.js';
+import { canMakeVideo, makeRetroVideo, videoBlob } from './retro-video.js';
 import { openCrop, closeCrop, cropOpen, loadPhoto } from './crop.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
@@ -5412,6 +5413,25 @@ function retroInvite() {
   $('ask').querySelector('.cbox').classList.add('rtinv');
   $('ask').querySelector('h3').insertAdjacentHTML('beforebegin', CAPI);
 }
+// A retrospectiva em vídeo (item 150): gerada no celular, sem mandar nada a servidor. No app, o arquivo vai para o cache
+// aos pedaços (não vira um texto gigante na memória) e o menu do aparelho recebe o endereço; no navegador, o
+// compartilhar do próprio navegador. O menu só abre num toque, depois do vídeo pronto (o iPhone exige o toque).
+const retroVideo = {
+  pode: async () => (await canMakeVideo()) && (NATIVE || !!navigator.canShare?.({ files: [new File([''], 'a.mp4', { type: 'video/mp4' })] })),
+  async fazer(data, { onProgress, signal }) {
+    const v = await makeRetroVideo(data, { onProgress, signal });
+    const blob = videoBlob(v);
+    if (!NATIVE) { const f = new File([blob], 'soneca-retrospectiva.mp4', { type: 'video/mp4' }); return () => navigator.share({ files: [f] }); }
+    const b64 = part => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(part); });
+    const path = 'soneca-retrospectiva.mp4', PIECE = 768 * 1024;
+    let uri = (await filePlugin.writeFile({ path, data: await b64(blob.slice(0, PIECE)), directory: 'CACHE' })).uri;
+    for (let at = PIECE; at < blob.size; at += PIECE) {
+      if (signal.aborted) throw new DOMException('cancelado', 'AbortError');
+      await filePlugin.appendFile({ path, data: await b64(blob.slice(at, at + PIECE)), directory: 'CACHE' });
+    }
+    return () => sharePlugin.share({ files: [uri] });
+  },
+};
 let retroBusy = false;
 async function startRetro() {
   if (retroBusy) return;
@@ -5427,7 +5447,7 @@ async function startRetro() {
     if (!entries) { toast('Não foi possível carregar os registros.'); return; }
     $('toast').hidden = true;
     openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => url(m.id), birthPhoto: url(birthMoment()?.id), measures: st.measures,
-      members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro });
+      members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro, video: retroVideo, onVideoErro: msg => toast(msg) });
   } catch (e) { toast('Não foi possível abrir a retrospectiva. Tente de novo.'); }
   finally { retroBusy = false; }
 }
