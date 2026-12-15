@@ -37,6 +37,14 @@ ok(!fila().length && !ler('cad-eventos-id'), 'conta apagada: some a fila e o nú
 const quebrado = criarEventos({ ler, gravar: () => { throw new Error('cheio'); }, espera: 1e9, contexto: async () => ({}), enviar: async () => true });
 quebrado.registrar('abriu'); quebrado.umaVez('z', 'abriu'); await quebrado.descarregar();
 ok(true, 'armazenamento com defeito não lança erro');
+const n0 = fila().length;
+ev.umaVezPorDia('sessao', { logado: false }, '2026-12-15'); ev.umaVezPorDia('sessao', { logado: false }, '2026-12-15');
+ok(fila().length === n0 + 1, 'sessao: uma só no mesmo dia');
+ev.umaVezPorDia('sessao', { logado: true }, '2026-12-16');
+ok(fila().length === n0 + 2 && fila().at(-1).nome === 'sessao' && fila().at(-1).detalhes.logado === true, 'sessao: no dia seguinte grava de novo');
+ev.esquecer(); ev.umaVezPorDia('sessao', {}, '2026-12-16');
+ok(fila().length === 1, 'conta apagada: a marca do dia some junto');
+ev.esquecer();
 ok(passoDe('mamadeira') === null && passoDe('comida') === null && passoDe('dormindo') === 'sono' && passoDe('acordada') === 'sono', 'o nome do passo não entrega resposta sobre o bebê');
 
 /* ---------- a entrada até o primeiro registro ---------- */
@@ -79,7 +87,7 @@ try {
   await page.fill('#codeIn', '000000'); await page.click('#fCode .save');
   await page.click('[data-ask="no"]');
   const antes = await chegou();
-  const esperado = ['abriu:false', 'tela:boas_vindas', 'tela:bebe', 'tela:mama', 'tela:quem', 'tela:gancho', 'tela:agora',
+  const esperado = ['abriu:false', 'sessao:false', 'tela:boas_vindas', 'tela:bebe', 'tela:mama', 'tela:quem', 'tela:gancho', 'tela:agora',
     'tela:sono', 'tela:janela', 'tela:login', 'entrar_toque:email', 'codigo_enviado', 'entrar_falhou:email'];
   ok(JSON.stringify(antes) === JSON.stringify(esperado), 'antes do login: ' + antes.join(', '));
 
@@ -93,6 +101,8 @@ try {
 
   const tudo = JSON.stringify(await page.evaluate(() => window.eventos));
   ok(!/Marina|nova@|Nova Pessoa|Família Nova|formula|bottle/i.test(tudo), 'nenhum nome, e-mail ou dado do bebê nos eventos');
+  await page.reload(); await page.waitForTimeout(800);   // reabrir no mesmo dia não grava outra sessao
+  ok(!(await chegou()).some(x => x.startsWith('sessao')), 'sessao: reabrir no mesmo dia não repete');
 } catch (e) { falhas++; console.log('FALHOU (erro):', e.message.split('\n')[0]); }
 ok(!erros.length, 'sem erro de JavaScript' + (erros.length ? ': ' + erros[0] : ''));
 

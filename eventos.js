@@ -3,19 +3,22 @@
 //
 // Nunca vai nome, e-mail, texto digitado nem dado do bebê. Os eventos (nome · detalhes):
 //   abriu             { logado }  primeira abertura deste aparelho com o app que grava eventos
+//   sessao            { logado }  abriu o app, no máximo uma vez por dia (dia do celular) por aparelho: é o que
+//                                 mostra quem volta em 24 h (item 174)
 //   tela              { passo }   cada passo da entrada, uma vez: boas_vindas, ja_tenho_conta, bebe, mama,
 //                                 quem, gancho, agora, sono, janela, login, quase
 //   entrar_toque      { metodo }  tocou em entrar: google, apple ou email
 //   codigo_enviado    {}          o código por e-mail saiu
-//   entrar_falhou     { metodo }  código recusado ou erro no Google/Apple (fechar a janela não conta)
+//   entrar_falhou     { metodo }  código recusado ou erro no Google/Apple
+//   entrar_cancelou   { metodo }  fechou a janela do Google/Apple sem entrar (item 174: separa quem desistiu de quem errou)
 //   login             { metodo }  entrou
 //   convite_aberto    {}          chegou por um convite
 //   convite_aceito    {}          entrou na família pelo convite
 //   familia_criada    { outra }   "Criar família" (outra: mais uma família, pelo Perfil)
 //   primeiro_registro { origem }  'perguntas' (o sono respondido na entrada) ou 'app' (anotado pela pessoa)
-import { lsGet, lsSet } from './util.js';
+import { lsGet, lsSet, localDate } from './util.js';
 
-const FILA = 'cad-eventos', APARELHO = 'cad-eventos-id', FEITOS = 'cad-eventos-feitos';
+const FILA = 'cad-eventos', APARELHO = 'cad-eventos-id', FEITOS = 'cad-eventos-feitos', DIAS = 'cad-eventos-dias';
 export const MAX_FILA = 200, LOTE = 50;
 
 // O passo da entrada (onboarding.js) que vai no evento. As telas que só aparecem conforme a resposta sobre
@@ -43,6 +46,16 @@ export function criarEventos({ enviar, contexto, ler = lsGet, gravar = lsSet, es
       const ev = { id: uuid(), nome, detalhes, em: new Date().toISOString() };
       gravar(FILA, JSON.stringify([...lista(FILA), ev].slice(-MAX_FILA)));
       agendar();
+    } catch {}
+  }
+  // No máximo uma vez por dia do celular (o dia é de quem usa, não do servidor).
+  function umaVezPorDia(nome, detalhes, hoje = localDate(Date.now())) {
+    try {
+      let dias; try { dias = JSON.parse(ler(DIAS)); } catch {}
+      if (!dias || typeof dias !== 'object') dias = {};
+      if (dias[nome] === hoje) return;
+      gravar(DIAS, JSON.stringify({ ...dias, [nome]: hoje }));
+      registrar(nome, detalhes);
     } catch {}
   }
   // Só na primeira vez neste aparelho (chave: o que não deve se repetir).
@@ -74,7 +87,7 @@ export function criarEventos({ enviar, contexto, ler = lsGet, gravar = lsSet, es
     return enviando ||= mandar().finally(() => { enviando = null; });
   }
   // Conta apagada: a fila e o número do aparelho somem. O que já foi registrado uma vez não se repete.
-  function esquecer() { clearTimeout(timer); gravar(FILA, null); gravar(APARELHO, null); }
+  function esquecer() { clearTimeout(timer); gravar(FILA, null); gravar(APARELHO, null); gravar(DIAS, null); }
 
-  return { registrar, umaVez, descarregar, esquecer };
+  return { registrar, umaVez, umaVezPorDia, descarregar, esquecer };
 }
