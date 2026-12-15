@@ -1500,10 +1500,14 @@ Cocô claro, quase branco ou acinzentado, que não escurece, pede atendimento co
 | Verde | Se vier aguado e o bebê estiver inquieto ou diferente do usual. | Não |
 | Amarelo | Não precisa. | Não |
 | Vermelho ou com sangue | Sempre. Leve a foto da fralda. | Fale com o pediatra |
-| Branco, pálido, cinza ou barro | Imediatamente, mesmo sem outro sintoma. | **Sim** |
+| Branco, pálido ou cinza | Imediatamente, mesmo sem outro sintoma. | **Sim** |
 | Preto depois dos primeiros dias | Sempre. | Fale com o pediatra |
 
 Bebê com menos de 2 meses e cocô claro: procure o serviço de saúde na hora.
+
+### Por que o primeiro cocô é escuro e depois muda?
+
+O mecônio, o primeiro cocô, se forma antes do nascimento, com secreções do intestino, bile e líquido amniótico. Por isso é escuro e pegajoso. Quando o bebê começa a mamar, o intestino passa a trabalhar com o leite: o cocô clareia, fica amarelado ao longo da primeira semana e, às vezes, esverdeado ou mais líquido. Se o bebê está bem, isso não é diarreia.
 
 ### Por que o cocô claro é urgente?
 
@@ -1531,6 +1535,8 @@ SBP. [Atresia de vias biliares](https://www.sbp.com.br/pediatria-para-familias/d
 
 SBP. [Pais, fiquem atentos: cor do cocô é um indicador da saúde do bebê](https://www.sbp.com.br/pais-fiquem-atentos-cor-do-coco-e-um-indicador-da-saude-do-bebe/), 09/01/2020.
 
+BVS/DeCS. [Mecônio](https://decs.bvsalud.org/ths/resource/?id=8640).
+
 NHS Derbyshire Family Health Service. [A guide to your baby's poo and wee](https://derbyshirefamilyhealthservice.nhs.uk/our-services/0-5-years/babies-health-and-wellbeing/baby-poo-wee).
 
 ---
@@ -1548,7 +1554,9 @@ Não. O Manual MSD diz que a duração de cada mamada deve se ajustar às necess
 
 ### Por que deixar o bebê esvaziar um peito antes de oferecer o outro?
 
-O leite muda ao longo da mamada: no começo é mais claro, no fim fica mais espesso. A SBP explica que o bebê precisa do leite do início ao fim da mamada, e que a mama produz mais à medida que é esvaziada. Por isso, ofereça o outro peito só depois que ele terminar o primeiro.
+O leite muda ao longo da mamada: no começo é mais claro, no fim fica mais espesso. A SBP explica que o bebê precisa do leite do início ao fim da mamada, e que a mama produz mais à medida que é esvaziada.
+
+Ofereça o outro peito só depois que ele terminar o primeiro.
 
 ### E se ele dormir no primeiro peito?
 
@@ -1769,7 +1777,7 @@ Muitas famílias usam ruído branco, um chiado constante, para acalmar o bebê n
 
 ### Pode usar com o bebê?
 
-Pode, com cuidado. Não encontramos orientação oficial brasileira específica sobre o tema. O que há de mais sólido é um estudo publicado na revista Pediatrics (2014): 14 aparelhos foram medidos no volume máximo. Todos passaram de 50 dB a 30 cm, o limite recomendado para berçários de hospital. Três passaram de 85 dB, nível que, se mantido por mais de 8 horas, pode lesar a audição.
+Pode, com cuidado. Não encontramos orientação oficial brasileira específica sobre o tema. O que há de mais sólido é um estudo publicado na revista Pediatrics (2014). Pesquisadores testaram 14 aparelhos de som para bebê no volume máximo: todos ficaram mais altos do que o recomendado para um berçário de hospital, e três ficaram tão altos que, ligados por muitas horas, podem prejudicar a audição do bebê. Por isso, não deixe o volume alto.
 
 ### Quais cuidados ter?
 
@@ -1796,7 +1804,7 @@ O estudo alerta para o risco quando o som fica alto por muitas horas. Prefira vo
 
 #### Qual volume é seguro?
 
-Não há um número oficial para a casa. Como referência, 50 dB é o limite recomendado em berçário de hospital. Na dúvida, mantenha o som baixo, bem mais baixo do que uma conversa.
+Não há um número oficial para a casa. Na dúvida, mantenha o som baixo, mais baixo do que uma conversa, e o aparelho longe do bebê.
 
 #### Posso usar o celular ou um app?
 
