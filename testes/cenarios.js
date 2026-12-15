@@ -699,6 +699,7 @@ if (CEN === 'despertar-111') {
 
 // "retro-150" (prévia do item 150): a Helena faz 3 meses hoje, com momentos e "fotos" desenhadas (dados inventados).
 if (CEN === 'retro-150') {
+  window.testeRetro = true;   // o app deixa a animação parada e à mão em window.__retro
   const n3 = new Date(NOW); n3.setMonth(n3.getMonth() - 3);
   const nasc = sod(n3.getTime()), dias = Math.round((sod(NOW) - nasc) / DAY), d = k => nasc + k * DAY;
   T.babies[0].birth_date = ymd(nasc);
@@ -733,6 +734,9 @@ if (CEN === 'retro-150') {
   add(ini, 'sleep'); add(fim, 'wake');
   entries.sort((a, b) => at(a) - at(b));
 }
+
+// O convite da retrospectiva (item 150) só aparece no cenário retro-150; nos outros conta como já visto.
+if (CEN !== 'retro-150') localStorage.setItem('cad-retro150-' + B, '99');
 
 // O popup do criador (item 105) só aparece com ?opiniao=1; nos outros testes conta como já visto.
 if (new URLSearchParams(location.search).get('opiniao')) localStorage.removeItem('cad-opiniao105-' + ME);

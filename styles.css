@@ -1940,7 +1940,7 @@ svg .m-lull{fill:var(--ninar)}
 .rt-tip::before{content:"";width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--accent)}
 .rt-bar{position:absolute;left:16px;right:64px;top:calc(22px + env(safe-area-inset-top,0px));height:3px;border-radius:2px;background:var(--line);overflow:hidden}
 .rt-bar i{display:block;height:100%;background:var(--ink)}
-.rt-x{position:absolute;right:12px;top:calc(4px + env(safe-area-inset-top,0px));width:40px;height:40px;font-size:26px;line-height:1;color:var(--muted);z-index:3}
+.rt-x{background:none;border:0;padding:0;position:absolute;right:12px;top:calc(4px + env(safe-area-inset-top,0px));width:40px;height:40px;font-size:26px;line-height:1;color:var(--muted);z-index:3}
 .rt-big{position:absolute;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px var(--scrim);z-index:2;text-align:center}
 .rt-big[hidden],.rt-end[hidden]{display:none}
 .rt-big .rt-txt{align-items:center}.rt-big p{margin:6px 0 0;font-size:15px;color:var(--ink);line-height:1.35}

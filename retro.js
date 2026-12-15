@@ -1,8 +1,8 @@
-// Retrospectiva do bebê (item 150, PRÉVIA). A linha desce a velocidade constante do nascimento até hoje; cada
-// destaque surge grande e voa para o lugar, sem a linha parar; no fim, os totais. Só junta o que foi anotado:
-// sem avaliar, sem "faltou" e sem comparar. Os textos ainda não foram aprovados.
-// Tudo é desenhado em função do tempo (draw(t)), para as capturas e o vídeo saírem quadro a quadro.
-import { esc, ageText, shortDate, ICON, CAPI, sleepIntervals, localDate, dur } from './util.js';
+// Retrospectiva do bebê (item 150). A linha desce a velocidade constante do nascimento até hoje; cada
+// destaque (foto ou texto) surge grande e voa para o lugar, sem a linha parar; no fim, os totais. Só junta o que
+// foi anotado: sem avaliar, sem "faltou" e sem comparar. Textos aprovados pelo Patrick em 15/12.
+// Tudo é desenhado em função do tempo (draw(t)): nos testes (`test`), draw fica à mão em window.__retro.
+import { esc, ageText, shortDate, CAPI, sleepIntervals, localDate, dur, reduceMotion } from './util.js';
 import { kg, cmText } from './growth.js';
 
 const V = 80;                 // velocidade da linha, px por segundo
@@ -110,7 +110,7 @@ const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const ease = v => v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
 const mix = (a, z, k) => a + (z - a) * k;
 
-export function openRetro(data, { paused = false, onClose } = {}) {
+export function openRetro(data, { test = false, onClose } = {}) {
   const { items, totals, months, name, tEnd } = data;
   const yToday = place(items, items[0].t, tEnd);
   const el = document.createElement('div');
@@ -172,9 +172,9 @@ export function openRetro(data, { paused = false, onClose } = {}) {
       const artH = it.img ? mix(bImg, CARD_IMG, k) : 0;
       big.querySelector('.rt-art').style.height = artH + 'px';
       big.style.borderRadius = mix(20, 16, k) + 'px';
-      big.style.boxShadow = `0 14px 40px rgba(0,0,0,${.45 * (1 - k)})`;
+      big.style.boxShadow = `0 14px 40px color-mix(in srgb, var(--scrim) ${Math.round(100 * (1 - k))}%, transparent)`;
       big.querySelector('.rt-tb').style.opacity = 1 - clamp(k / (it.img ? .4 : .5));
-      const ts = big.querySelector('.rt-ts'); ts.style.top = artH + 'px'; ts.style.opacity = it.img ? clamp((k - .6) / .4) : clamp((k - .25) / .5);
+      const ts = big.querySelector('.rt-ts'); ts.style.top = artH + 'px'; ts.style.opacity = it.img ? clamp((k - .35) / .4) : clamp((k - .25) / .5);
     }
     const e = clamp((t - tArrive - .8) / .6);
     end.hidden = e <= 0; end.style.opacity = e;
@@ -184,15 +184,17 @@ export function openRetro(data, { paused = false, onClose } = {}) {
   const play = () => { cancelAnimationFrame(raf); start = null; raf = requestAnimationFrame(frame); };
   const close = () => { cancelAnimationFrame(raf); el.remove(); delete window.__retro; onClose?.(); };
   $('.rt-x').onclick = close;
+  el.tabIndex = -1; el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); $('.rt-x').focus({ preventScroll: true });
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-rt]')?.dataset.rt;
     if (a === 'close') close();
     else if (a === 'again') { at = 0; cur = -1; play(); }
   });
-  window.__retro = { total, tArrive, seek: t => { cancelAnimationFrame(raf); at = t; draw(t); }, play,
+  if (test) window.__retro = { total, tArrive, seek: t => { cancelAnimationFrame(raf); at = t; draw(t); }, play,
     bigs: items.filter(i => i.big).map(i => ({ title: i.title, t: when(i.y) })) };
   draw(0);
-  if (!paused) play();
+  if (reduceMotion() && !test) draw(total);   // sem movimento: direto nos totais
+  else if (!test) play();
   return close;
 }
 

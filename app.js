@@ -5402,7 +5402,7 @@ function drawMbPane() {
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
   bindCarousel(ph); layoutTimeline(); bindZoom(); retroInvite();
 }
-// Retrospectiva (item 150, prévia): o convite aparece uma vez por idade, ao abrir a aba.
+// Retrospectiva (item 150): o convite aparece uma vez por idade, ao abrir a aba.
 function retroInvite() {
   const b = st.baby, m = retroAge(b.birth_date), k = 'cad-retro150-' + b.id;
   if (!m || st.tab !== 'mb' || !$('ask').hidden || lsGet(k) === String(m)) return;
@@ -5411,15 +5411,16 @@ function retroInvite() {
   $('ask').querySelector('.cbox').classList.add('rtinv');
   $('ask').querySelector('h3').insertAdjacentHTML('beforebegin', CAPI);
 }
-async function startRetro(opts) {
+async function startRetro() {
   const b = st.baby, months = retroAge(b.birth_date);
   const entries = await allEntries(sb, b.id, new Date(b.birth_date + 'T00:00').toISOString());
   if (!entries) return toast('Não foi possível carregar os registros.');
   const url = id => PHOTO_URL.get(photosOf(id)[0]?.path) || '';
+  // As fotos já carregadas, para não aparecerem em branco no meio da animação.
+  await Promise.all([...new Set(st.milestones.flatMap(m => photosOf(m.id).map(p => PHOTO_URL.get(p.path))).filter(Boolean))].map(u => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = u; setTimeout(r, 3000); })));
   openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => url(m.id), birthPhoto: url(birthMoment()?.id), measures: st.measures,
-    members: st.members, creator: st.family.creator_id, names: st.names, months }), opts);
+    members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro });
 }
-window.__retroStart = startRetro;   // só da prévia, para as capturas
 
 // Carrossel das fases (item 154): abre na de hoje e, ao redesenhar a aba, volta para a que estava à vista.
 // Os cartões têm todos a mesma altura, para o vizinho aparecer inteiro e se ver que é um carrossel.
