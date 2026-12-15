@@ -23,13 +23,15 @@ export function retroAge(birth, now = Date.now()) {
 }
 
 async function allEntries(sb, babyId, since) {
-  const out = [];
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await sb.from('entries').select('*').eq('baby_id', babyId).gte('at', since).order('at').range(from, from + 999);
-    if (error) return null;
-    out.push(...data);
-    if (data.length < 1000) return out.map(e => ({ ...e, t: Date.parse(e.at) }));
-  }
+  // A primeira página traz também o total; as demais vêm todas ao mesmo tempo, não uma depois da outra.
+  const page = from => sb.from('entries').select('*', from ? undefined : { count: 'exact' }).eq('baby_id', babyId).gte('at', since).order('at').range(from, from + 999);
+  const first = await page(0);
+  if (first.error) return null;
+  const rest = [];
+  for (let from = 1000; from < (first.count || 0); from += 1000) rest.push(page(from));
+  const more = await Promise.all(rest);
+  if (more.some(r => r.error)) return null;
+  return [first, ...more].flatMap(r => r.data).map(e => ({ ...e, t: Date.parse(e.at) }));
 }
 
 // O que entra na linha e nos totais. O que não foi anotado não aparece.
