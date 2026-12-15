@@ -11,6 +11,7 @@ import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phasesHtml, growthCardHtml, timelineHtml, monthMark } from './meubebe.js';
+import { openRetro, retroData, retroAge, retroTitle, allEntries } from './retro.js';
 import { openCrop, closeCrop, cropOpen, loadPhoto } from './crop.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
@@ -5394,13 +5395,32 @@ function drawMbPane() {
   const today = localDate(Date.now());
   if (!b.birth_date) { el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
   const ph = phaseOf(daysOld(b.birth_date));
-  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
+  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + (retroAge(b.birth_date) ? '<button class="ghost rtbtn" data-act="mbRetro">Ver a retrospectiva</button>' : '') + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
     + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
     + timelineHtml(b, mbMoments(), st.measures, today, Object.fromEntries(st.milestones.map(m => [m.id, photosOf(m.id).map(p => PHOTO_URL.get(p.path)).filter(Boolean)])),
       PHOTO_URL.get(photosOf(birthMoment()?.id)[0]?.path) || '');
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
-  bindCarousel(ph); layoutTimeline(); bindZoom();
+  bindCarousel(ph); layoutTimeline(); bindZoom(); retroInvite();
 }
+// Retrospectiva (item 150, prévia): o convite aparece uma vez por idade, ao abrir a aba.
+function retroInvite() {
+  const b = st.baby, m = retroAge(b.birth_date), k = 'cad-retro150-' + b.id;
+  if (!m || st.tab !== 'mb' || !$('ask').hidden || lsGet(k) === String(m)) return;
+  lsSet(k, String(m));
+  askConfirm(retroTitle(b.name, m), 'Com o que vocês guardaram.', 'Ver', () => { startRetro(); }, 'save', 'Agora não');
+  $('ask').querySelector('.cbox').classList.add('rtinv');
+  $('ask').querySelector('h3').insertAdjacentHTML('beforebegin', CAPI);
+}
+async function startRetro(opts) {
+  const b = st.baby, months = retroAge(b.birth_date);
+  const entries = await allEntries(sb, b.id, new Date(b.birth_date + 'T00:00').toISOString());
+  if (!entries) return toast('Não foi possível carregar os registros.');
+  const url = id => PHOTO_URL.get(photosOf(id)[0]?.path) || '';
+  openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => url(m.id), birthPhoto: url(birthMoment()?.id), measures: st.measures,
+    members: st.members, creator: st.family.creator_id, names: st.names, months }), opts);
+}
+window.__retroStart = startRetro;   // só da prévia, para as capturas
+
 // Carrossel das fases (item 154): abre na de hoje e, ao redesenhar a aba, volta para a que estava à vista.
 // Os cartões têm todos a mesma altura, para o vizinho aparecer inteiro e se ver que é um carrossel.
 let mbCar = null; // { bebê, índice }
@@ -5626,6 +5646,7 @@ $('paneMb').addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, v = b.dataset.val;
   if (a === 'mbNew') return mbForm();
+  if (a === 'mbRetro') return startRetro();
   if (a === 'mbEdit') return mbForm(st.milestones.find(m => m.id === v));
   if (a === 'mbQuick') return mbQuick(b, v);
   if (a === 'gKind') { G.kind = v; G.win = null; return drawMbPane(); }

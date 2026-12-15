@@ -44,7 +44,7 @@ Q.prototype.then = function (ok, ko) {
 
 // "nascimento": a rotina vai até o dia em que a Helena nasceu (97 dias), para a aba Mês voltar até
 // julho. "sem-nascimento": o mesmo, sem a data de nascimento anotada (a aba Mês volta até o cadastro).
-if (CEN === 'nascimento' || CEN === 'sem-nascimento') {
+if (CEN === 'nascimento' || CEN === 'sem-nascimento' || CEN === 'retro-150') {
   for (let d = 96; d > 40; d--) {
     const base = sod(NOW) - d * DAY, h = (hh, mm = 0) => base + hh * 36e5 + mm * MIN + Math.round((rnd() - .5) * 20) * MIN;
     for (const hh of [0, 3, 6, 9, 12, 15, 18, 21]) {
@@ -695,6 +695,43 @@ if (CEN === 'despertar-111') {
     sono(dia(d, 9, j), dia(d, 10, 20 + j)); sono(dia(d, 12, 40 + j), dia(d, 14, 10 - j)); sono(dia(d, 16, j), dia(d, 17, j));
   }
   window.testeRegistros = entries;
+}
+
+// "retro-150" (prévia do item 150): a Helena faz 3 meses hoje, com momentos e "fotos" desenhadas (dados inventados).
+if (CEN === 'retro-150') {
+  const n3 = new Date(NOW); n3.setMonth(n3.getMonth() - 3);
+  const nasc = sod(n3.getTime()), dias = Math.round((sod(NOW) - nasc) / DAY), d = k => nasc + k * DAY;
+  T.babies[0].birth_date = ymd(nasc);
+  for (const u of Object.values(U)) localStorage.setItem('cad-nov60-' + u, '1'); // sem o aviso da janela de sono por cima
+  const cena = (bg, fg, corpo) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" fill="${bg}"/><g fill="none" stroke="${fg}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${corpo}</g></svg>`;
+  const rosto = '<circle cx="200" cy="200" r="96"/><path d="M160 185q12-12 24 0M216 185q12-12 24 0M165 235q35 32 70 0M190 104q4-34 34-26"/>';
+  const FOTOS = {
+    nascimento: cena('#F5CDB0', '#76401E', '<circle cx="200" cy="165" r="62"/><path d="M176 160q8-8 16 0M208 160q8-8 16 0M188 192q12 8 24 0M128 250q72-50 144 0l-30 80q-42 26-84 0z M150 262l100 44"/>'),
+    banho: cena('#9CC8F0', '#1F4E80', '<path d="M80 220h240q0 90-70 90H150q-70 0-70-90zM120 220v-90q0-30 30-30t30 30"/><circle cx="225" cy="160" r="20"/><circle cx="270" cy="125" r="13"/>'),
+    sorriso: cena('#9ED9B8', '#1F5A3B', rosto),
+    passeio: cena('#F2D49A', '#68521E', '<path d="M110 220h170q0 60-85 60t-85-60zM195 220V130q85 6 85 90M110 220 90 150H65"/><circle cx="145" cy="312" r="20"/><circle cx="245" cy="312" r="20"/><circle cx="315" cy="90" r="30"/>'),
+  };
+  window.__blobs ||= {}; T.milestone_photos = []; T.milestones = [];
+  const marco = (id, k, title, note, foto, extra = {}) => {
+    T.milestones.push({ id, family_id: F, baby_id: B, happened_on: ymd(d(k)), title, note, kind: 'primeira_vez', created_at: new Date(d(k)).toISOString(), ...extra });
+    if (foto) { const path = `r150/${id}.jpg`; window.__blobs[path] = new Blob([FOTOS[foto]], { type: 'image/svg+xml' }); T.milestone_photos.push({ id: 'p' + id, family_id: F, milestone_id: id, path, position: 0 }); }
+  };
+  marco('r0', 0, 'Nascimento', null, 'nascimento', { key: 'nascimento' });
+  marco('r1', 7, 'Primeiro banho', 'Chorou antes, amou depois.', 'banho');
+  marco('r2', 40, 'Primeiro sorriso', 'Foi para o pai, na troca de fralda.', 'sorriso');
+  marco('r3', 49, 'Conheceu os avós', null, null);
+  marco('r4', 72, 'Primeira saída de casa', 'Dormiu o passeio inteiro.', 'passeio');
+  T.family_members.find(m => m.user_id === U.v).joined_at = new Date(d(14)).toISOString();
+  T.weights = [[0, 3250, 49], [30, 4450, 54], [61, 5400, 57.5], [dias - 3, 6150, 60]].map(([k, g, cm], i) => ({ id: 'w' + i, family_id: F, baby_id: B, measured_on: ymd(d(k)), grams: g, cm, note: null }));
+  rmWhere(e => at(e) < nasc);
+  for (let k = 3; k < dias - 40; k++) { if (k % 3 === 0) add(d(k) + 15 * 36e5, 'tummy', { duration_min: 5 }); if (k % 2) add(d(k) + 19 * 36e5, 'bath'); if (k % 5 === 0) add(d(k) + 9 * 36e5, 'sunbath', { duration_min: 10 }); }
+  // O primeiro alerta marrom (dia 24), um cocolossal (dia 33) e a noite mais longa (dia 58, 6h20).
+  add(d(24) + 15 * 36e5 + 7 * MIN, 'diaper', { pee: true, poo: true, poo_size: 'grande', poo_alert: true });
+  add(d(33) + 11 * 36e5, 'diaper', { pee: true, poo: true, poo_size: 'gigante' });
+  const ini = d(58) + 23 * 36e5, fim = ini + 380 * MIN;
+  rmWhere(e => (e.kind === 'sleep' || e.kind === 'wake') && at(e) >= ini - 4 * 36e5 && at(e) <= fim + 36e5);
+  add(ini, 'sleep'); add(fim, 'wake');
+  entries.sort((a, b) => at(a) - at(b));
 }
 
 // O popup do criador (item 105) só aparece com ?opiniao=1; nos outros testes conta como já visto.
