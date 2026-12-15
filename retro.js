@@ -47,8 +47,8 @@ export function retroData({ sb, baby: b, entries, moments, photoOf, birthPhoto, 
   const when = ymd => shortDate(ymd) + (ageText(birth, ymd) && ymd !== birth ? ' · ' + ageText(birth, ymd) : '');
   const items = [{ big: true, t: t0 - 1, ymd: birth, title: `${b.name} nasceu`, sub: br(birth), img: birthPhoto }];
   for (const m of moments) if (inside(m.happened_on)) {
-    const img = photoOf(m);
-    items.push({ big: true, t: at12(m.happened_on), ymd: m.happened_on, title: m.title, sub: when(m.happened_on), note: m.note, img });
+    const [img, img2] = [].concat(photoOf(m)).filter(Boolean);   // até 2 fotos por momento
+    items.push({ big: true, t: at12(m.happened_on), ymd: m.happened_on, title: m.title, sub: when(m.happened_on), note: m.note, img, img2 });
   }
   const first = ok => evs.find(ok);
   const alert = first(e => e.poo_alert);
@@ -57,14 +57,14 @@ export function retroData({ sb, baby: b, entries, moments, photoOf, birthPhoto, 
   const longest = sleeps.reduce((m, s) => !m || s[1] - s[0] > m[1] - m[0] ? s : m, null);
   if (longest) items.push({ big: true, t: longest[1], ymd: day(longest[1]), title: 'Maior sono seguido: ' + dur(longest[1] - longest[0]), sub: when(day(longest[1])), note: 'A casa agradece.', quote: false });
   const coco = first(e => e.poo_size === 'gigante');
-  if (coco) items.push({ t: coco.t, ymd: day(coco.t), pill: 'Primeiro cocolossal', small: 'Que fralda!' });
+  if (coco) items.push({ big: true, t: coco.t, ymd: day(coco.t), title: 'Primeiro cocolossal', sub: when(day(coco.t)), note: 'Que fralda!', quote: false });
   for (const m of members) {
     const d = day(Date.parse(m.joined_at));
     if (m.user_id !== creator && inside(d) && names[m.user_id]) items.push({ t: at12(d), ymd: d, pill: `${names[m.user_id]} começou a anotar`, small: shortDate(d) });
   }
   for (const w of measures) if (w.measured_on > birth && inside(w.measured_on)) {
     const txt = [w.grams != null ? kg(w.grams) : '', w.cm != null ? cmText(w.cm) : ''].filter(Boolean).join(' · ');
-    if (txt) items.push({ t: at12(w.measured_on), ymd: w.measured_on, pill: txt, small: shortDate(w.measured_on) });
+    if (txt) items.push({ t: at12(w.measured_on), ymd: w.measured_on, pill: txt, small: shortDate(w.measured_on), hl: true });
   }
   for (let n = 1; n <= months; n++) {
     const d = new Date(t0); d.setMonth(d.getMonth() + n);
@@ -100,7 +100,7 @@ export function place(items, t0, tEnd) {
       if (it.big) { y = Math.max(y, lastBig + BIG_GAP); lastBig = y; }
       bottom[it.lado] = y + (it.img ? CARD_IMG + 62 : 62);
     } else {
-      const h = it.mes ? 24 : 48;
+      const h = it.mes ? 24 : it.hl ? 58 : 48;
       y = Math.max(y, bottom.l + h / 2 + 10, bottom.r + h / 2 + 10);
       bottom.l = bottom.r = y + h / 2;
     }
@@ -109,7 +109,7 @@ export function place(items, t0, tEnd) {
   return Math.max(bottom.l, bottom.r, Y0 + (tEnd - t0) / 864e5 * PXD) + 40;
 }
 
-const art = it => it.img ? `<img src="${esc(it.img)}" alt="">` : '';
+const art = it => [it.img, it.img2].filter(Boolean).map(u => `<img src="${esc(u)}" alt="">`).join('');
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const ease = v => v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
 const mix = (a, z, k) => a + (z - a) * k;
@@ -139,7 +139,7 @@ export function frameState(t, { items, yToday, tArrive, W, H, slot }) {
     const it = items[show], since = t - tOf(it.y), s = slot(show);
     // Grande no alto; no voo, o mesmo cartão encolhe até o lugar dele, que continua subindo com a linha.
     const k = ease(clamp((since - POP - HOLD) / FLY));
-    const bw = Math.min(W - 48, 342), bImg = it.img ? Math.min(bw, H * .42) : 0, bx = (W - bw) / 2, by = it.img ? 56 : 150;
+    const bw = Math.min(W - 48, 342), bImg = it.img ? Math.min(it.img2 ? bw * .8 : bw, H * .42) : 0, bx = (W - bw) / 2, by = it.img ? 56 : 150;
     const sx = s.x, sy = s.y - cam, pop = clamp(since / POP), capH = it.note ? 116 : 84;
     // O texto grande some na primeira metade do voo e o do cartão pequeno (o mesmo do lugar) entra na segunda:
     // assim não há salto no meio e o fim é igual ao cartão da linha.
@@ -161,8 +161,8 @@ export function openRetro(data, { test = false, onClose, video = null } = {}) {
   el.className = 'rtov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', retroTitle(name, months));
   el.innerHTML = `<div class="rt-track"><span class="rt-line"></span>
       ${items.map((it, i) => it.mes ? `<span class="rt-mes" data-i="${i}" style="top:${it.y}px">${it.mes}</span>`
-        : it.pill ? `<div class="rt-pill" data-i="${i}" style="top:${it.y}px"><small>${esc(it.small)}</small><b>${esc(it.pill)}</b></div>`
-        : `<article class="rt-card ${it.lado}" data-i="${i}" style="top:${it.y - 22}px"><i></i>${it.img ? `<div class="rt-art">${art(it)}</div>` : ''}<div class="rt-txt"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></div></article>`).join('')}
+        : it.pill ? `<div class="rt-pill${it.hl ? ' hl' : ''}" data-i="${i}" style="top:${it.y}px"><small>${esc(it.small)}</small><b>${esc(it.pill)}</b></div>`
+        : `<article class="rt-card ${it.lado}" data-i="${i}" style="top:${it.y - 22}px"><i></i>${it.img ? `<div class="rt-art${it.img2 ? ' dois' : ''}">${art(it)}</div>` : ''}<div class="rt-txt"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></div></article>`).join('')}
       <div class="rt-tip">${CAPI}<span hidden>Hoje</span></div></div>
     <div class="rt-bar"><i></i></div><button class="rt-x" aria-label="Fechar">×</button>
     <div class="rt-big" hidden><div class="rt-art"></div><div class="rt-txt rt-tb"><b></b><span></span><p></p></div><div class="rt-txt rt-ts"><b></b><span></span></div></div>
@@ -191,7 +191,7 @@ export function openRetro(data, { test = false, onClose, video = null } = {}) {
       if (cur !== g.i) {
         cur = g.i;
         big.className = 'rt-big'; big.querySelector('.rt-art').style.display = it.img ? '' : 'none';
-        big.querySelector('.rt-art').innerHTML = art(it);
+        big.querySelector('.rt-art').innerHTML = art(it); big.querySelector('.rt-art').classList.toggle('dois', !!it.img2);
         for (const t of big.querySelectorAll('.rt-txt')) { t.querySelector('b').textContent = it.title; t.querySelector('span').textContent = it.sub; }
         big.querySelector('.rt-tb p').textContent = it.note ? (it.quote === false ? it.note : '“' + it.note + '”') : '';
       }
