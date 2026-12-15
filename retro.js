@@ -5,13 +5,15 @@
 import { esc, ageText, shortDate, CAPI, sleepIntervals, localDate, dur, reduceMotion } from './util.js';
 import { kg, cmText } from './growth.js';
 
-const V = 80;                 // velocidade da linha, px por segundo
+export const V = 80;                 // velocidade da linha, px por segundo
 const PXD = 12;               // px por dia, quando não há nada apertado
-const INTRO = .4, POP = .35, HOLD = 1.7, FLY = .9, BIG_GAP = V * (POP + HOLD + FLY) + 16;
-const CARD_IMG = 104;         // altura da foto no cartão pequeno (o mesmo da linha do tempo)
+export const INTRO = .4, POP = .35, HOLD = 1.7, FLY = .9, CARD_IMG = 104, BIG_GAP = V * (POP + HOLD + FLY) + 16;
 const at12 = ymd => Date.parse(ymd + 'T12:00');
 const br = ymd => ymd.split('-').reverse().join('/');
 const num = v => v.toLocaleString('pt-BR');
+
+// Textos do vídeo (PROVISÓRIOS, à espera do OK do Patrick, palavra por palavra).
+export const VIDEO_TEXTO = { botao: 'Compartilhar em vídeo', fazendo: 'Preparando o vídeo…', cancelar: 'Cancelar', salvo: 'Compartilhar vídeo salvo', refazer: 'Gerar de novo', titulo: 'Seu vídeo está pronto', compartilhar: 'Compartilhar', agoraNao: 'Agora não', erro: 'Não foi possível fazer o vídeo. Tente de novo.' };
 
 export const retroTitle = (name, m) => m === 12 ? `O primeiro ano de ${name}` : m === 1 ? `O primeiro mês de ${name}` : `Os ${m} primeiros meses de ${name}`;
 export const retroShort = (name, m) => (m === 12 ? '1 ano' : m === 1 ? '1 mês' : m + ' meses') + ' de ' + name;
@@ -87,7 +89,7 @@ export function retroData({ sb, baby: b, entries, moments, photoOf, birthPhoto, 
 
 // A altura de cada item: proporcional à data, afastando só o que encostaria (assim a linha nunca muda de
 // velocidade). Os cartões alternam esquerda e direita; o resto vai no meio da linha.
-function place(items, t0, tEnd) {
+export function place(items, t0, tEnd) {
   const Y0 = 0, bottom = { l: 0, r: 0 };
   let lastY = 0, lastBig = -BIG_GAP, side = 'l';
   for (const it of items) {
@@ -112,7 +114,47 @@ const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const ease = v => v < .5 ? 4 * v * v * v : 1 - Math.pow(-2 * v + 2, 3) / 2;
 const mix = (a, z, k) => a + (z - a) * k;
 
-export function openRetro(data, { test = false, onClose } = {}) {
+// Tudo o que muda a cada instante, sem tocar na tela: a mesma conta serve à animação (DOM, em openRetro) e ao
+// vídeo (canvas, em retro-video.js), assim os dois nunca divergem. `slot(i)` devolve onde o cartão pequeno do
+// item i está na linha ({x, y, w, h}, y contado da linha, não da tela); cada desenho sabe responder.
+export const tOf = y => INTRO + y / V;   // a ponta da linha chega em y neste instante, sempre na mesma velocidade
+export function retroTimes(items, yToday) {
+  const lastBig = items.filter(i => i.big).pop();
+  const tArrive = Math.max(tOf(yToday), lastBig ? tOf(lastBig.y) + POP + HOLD + FLY + .2 : 0);
+  return { tArrive, total: tArrive + 1.6 };
+}
+export function frameState(t, { items, yToday, tArrive, W, H, slot }) {
+  const anchor = Math.round(H * .76);
+  const tipY = Math.min(yToday, Math.max(0, (t - INTRO) * V)), cam = tipY - anchor;
+  let show = -1;
+  const nodes = items.map((it, i) => {
+    const since = t - tOf(it.y);
+    if (!it.big) return { op: clamp(since / .3), wait: false };
+    const wait = since < POP + HOLD + FLY;
+    if (since >= 0 && wait) show = i;
+    return { op: since >= 0 ? 1 : 0, wait };
+  });
+  let bigBox = null;
+  if (show >= 0) {
+    const it = items[show], since = t - tOf(it.y), s = slot(show);
+    // Grande no alto; no voo, o mesmo cartão encolhe até o lugar dele, que continua subindo com a linha.
+    const k = ease(clamp((since - POP - HOLD) / FLY));
+    const bw = Math.min(W - 48, 342), bImg = it.img ? Math.min(bw, H * .42) : 0, bx = (W - bw) / 2, by = it.img ? 56 : 150;
+    const sx = s.x, sy = s.y - cam, pop = clamp(since / POP), capH = it.note ? 116 : 84;
+    // O texto grande some na primeira metade do voo e o do cartão pequeno (o mesmo do lugar) entra na segunda:
+    // assim não há salto no meio e o fim é igual ao cartão da linha.
+    const artH = it.img ? mix(bImg, CARD_IMG, k) : 0;
+    bigBox = { i: show, k, left: mix(bx, sx, k), top: mix(by, sy, k), width: mix(bw, s.w, k), height: mix(bImg + capH, s.h, k), opacity: pop,
+      scale: .92 + .08 * ease(pop), artH, radius: mix(20, 16, k), shadow: Math.round(100 * (1 - k)),
+      tbOp: 1 - clamp(k / (it.img ? .4 : .5)), tsTop: artH, tsOp: it.img ? clamp((k - .35) / .4) : clamp((k - .25) / .5) };
+  }
+  const e = clamp((t - tArrive - .8) / .6);
+  return { cam, tipY, atToday: tipY >= yToday, bar: clamp(t / tArrive), nodes, big: bigBox, end: e };
+}
+
+// video (opcional): o gerenciador do app { pode, estado, iniciar, cancelar, compartilhar, assinar, aberto }.
+// O botão só aparece se o aparelho consegue; o menu de compartilhar só abre num toque.
+export function openRetro(data, { test = false, onClose, video = null } = {}) {
   const { items, totals, months, name, tEnd } = data;
   const yToday = place(items, items[0].t, tEnd);
   const el = document.createElement('div');
@@ -126,74 +168,75 @@ export function openRetro(data, { test = false, onClose } = {}) {
     <div class="rt-big" hidden><div class="rt-art"></div><div class="rt-txt rt-tb"><b></b><span></span><p></p></div><div class="rt-txt rt-ts"><b></b><span></span></div></div>
     <div class="rt-end" hidden><div class="rt-head">${CAPI}<h2>${esc(retroShort(name, months))}</h2></div>
       <div class="rt-grid">${totals.map(([v, l]) => `<div class="rt-tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
-      <div class="rt-foot"><button class="save" data-rt="again">Ver de novo</button><button class="ghost" data-rt="close">Fechar</button><small>soneca.app.br</small></div></div>`;
+      <div class="rt-foot"><button class="save" data-rt="again">Ver de novo</button>${video ? `<button class="ghost" data-rt="video" hidden>${VIDEO_TEXTO.botao}</button><button class="ghost" data-rt="refazer" hidden>${VIDEO_TEXTO.refazer}</button><div class="rt-prog" hidden><div class="rt-pg" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div><button class="ghost" data-rt="cancel">${VIDEO_TEXTO.cancelar}</button></div>` : ''}<button class="ghost" data-rt="close">Fechar</button><small>soneca.app.br</small></div></div>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s), track = $('.rt-track'), line = $('.rt-line'), tip = $('.rt-tip'), big = $('.rt-big'), end = $('.rt-end'), bar = $('.rt-bar i');
   const nodes = [...track.querySelectorAll('[data-i]')];
-  // A ponta da linha chega em y no instante INTRO + y / V, sempre na mesma velocidade.
-  const when = y => INTRO + y / V;
-  const lastBig = items.filter(i => i.big).pop();
-  const tArrive = Math.max(when(yToday), lastBig ? when(lastBig.y) + POP + HOLD + FLY + .2 : 0);
-  const total = tArrive + 1.6;
+  const byItem = new Map(nodes.map(n => [+n.dataset.i, n]));
+  const { tArrive, total } = retroTimes(items, yToday);
   let cur = -1;
   function draw(t) {
-    const W = el.clientWidth, H = el.clientHeight, anchor = Math.round(H * .76);
-    const tipY = Math.min(yToday, Math.max(0, (t - INTRO) * V)), cam = tipY - anchor;
-    track.style.transform = `translateY(${-cam}px)`;
-    line.style.height = tipY + 'px';
-    tip.style.top = tipY + 'px'; tip.querySelector('span').hidden = tipY < yToday;
-    bar.style.width = clamp(t / tArrive) * 100 + '%';
-    let show = -1;
-    for (const n of nodes) {
-      const it = items[+n.dataset.i], since = t - when(it.y);
-      if (it.big) {
-        n.style.opacity = since >= 0 ? 1 : 0;
-        n.classList.toggle('wait', since < POP + HOLD + FLY);
-        if (since >= 0 && since < POP + HOLD + FLY) show = +n.dataset.i;
-      } else n.style.opacity = clamp(since / .3);
-    }
-    if (show < 0) big.hidden = true;
+    const W = el.clientWidth, H = el.clientHeight;
+    const slot = i => { const n = byItem.get(i); return { x: n.offsetLeft + track.offsetLeft, y: n.offsetTop, w: n.offsetWidth, h: n.offsetHeight }; };
+    const f = frameState(t, { items, yToday, tArrive, W, H, slot });
+    track.style.transform = `translateY(${-f.cam}px)`;
+    line.style.height = f.tipY + 'px';
+    tip.style.top = f.tipY + 'px'; tip.querySelector('span').hidden = !f.atToday;
+    bar.style.width = f.bar * 100 + '%';
+    nodes.forEach(n => { const s = f.nodes[+n.dataset.i]; n.style.opacity = s.op; if (items[+n.dataset.i].big) n.classList.toggle('wait', s.wait); });
+    const g = f.big;
+    if (!g) big.hidden = true;
     else {
-      const it = items[show], since = t - when(it.y);
-      if (cur !== show) {
-        cur = show;
+      const it = items[g.i];
+      if (cur !== g.i) {
+        cur = g.i;
         big.className = 'rt-big'; big.querySelector('.rt-art').style.display = it.img ? '' : 'none';
         big.querySelector('.rt-art').innerHTML = art(it);
         for (const t of big.querySelectorAll('.rt-txt')) { t.querySelector('b').textContent = it.title; t.querySelector('span').textContent = it.sub; }
         big.querySelector('.rt-tb p').textContent = it.note ? (it.quote === false ? it.note : '“' + it.note + '”') : '';
       }
       big.hidden = false;
-      // Grande no alto; no voo, o mesmo cartão encolhe até o lugar dele, que continua subindo com a linha.
-      const slot = nodes.find(n => +n.dataset.i === show), k = ease(clamp((since - POP - HOLD) / FLY));
-      const bw = Math.min(W - 48, 342), bImg = it.img ? Math.min(bw, H * .42) : 0, bx = (W - bw) / 2, by = it.img ? 56 : 150;
-      const sx = slot.offsetLeft + track.offsetLeft, sy = slot.offsetTop - cam, sw = slot.offsetWidth, sh = slot.offsetHeight;
-      const pop = clamp(since / POP), capH = it.note ? 116 : 84;
-      Object.assign(big.style, { left: mix(bx, sx, k) + 'px', top: mix(by, sy, k) + 'px', width: mix(bw, sw, k) + 'px', height: mix(bImg + capH, sh, k) + 'px', opacity: pop, transform: `scale(${.92 + .08 * ease(pop)})` });
-      // O texto grande some na primeira metade do voo e o do cartão pequeno (o mesmo do lugar) entra na segunda:
-      // assim não há salto no meio e o fim é igual ao cartão da linha.
-      const artH = it.img ? mix(bImg, CARD_IMG, k) : 0;
-      big.querySelector('.rt-art').style.height = artH + 'px';
-      big.style.borderRadius = mix(20, 16, k) + 'px';
-      big.style.boxShadow = `0 14px 40px color-mix(in srgb, var(--scrim) ${Math.round(100 * (1 - k))}%, transparent)`;
-      big.querySelector('.rt-tb').style.opacity = 1 - clamp(k / (it.img ? .4 : .5));
-      const ts = big.querySelector('.rt-ts'); ts.style.top = artH + 'px'; ts.style.opacity = it.img ? clamp((k - .35) / .4) : clamp((k - .25) / .5);
+      Object.assign(big.style, { left: g.left + 'px', top: g.top + 'px', width: g.width + 'px', height: g.height + 'px', opacity: g.opacity, transform: `scale(${g.scale})` });
+      big.querySelector('.rt-art').style.height = g.artH + 'px';
+      big.style.borderRadius = g.radius + 'px';
+      big.style.boxShadow = `0 14px 40px color-mix(in srgb, var(--scrim) ${g.shadow}%, transparent)`;
+      big.querySelector('.rt-tb').style.opacity = g.tbOp;
+      const ts = big.querySelector('.rt-ts'); ts.style.top = g.tsTop + 'px'; ts.style.opacity = g.tsOp;
     }
-    const e = clamp((t - tArrive - .8) / .6);
-    end.hidden = e <= 0; end.style.opacity = e;
+    end.hidden = f.end <= 0; end.style.opacity = f.end;
   }
   let start = null, raf = 0, at = 0;
   const frame = now => { start ??= now - at * 1000; at = (now - start) / 1000; draw(Math.min(at, total)); if (at < total) raf = requestAnimationFrame(frame); };
   const play = () => { cancelAnimationFrame(raf); start = null; raf = requestAnimationFrame(frame); };
-  const close = () => { cancelAnimationFrame(raf); el.remove(); delete window.__retro; onClose?.(); };
+  // Vídeo (gerenciador global em app.js): botão → progresso (com Cancelar) → vídeo salvo. Fechar esta tela não cancela:
+  // a geração continua e a faixa do topo mostra o andamento.
+  const vBtn = $('[data-rt="video"]'), vRef = $('[data-rt="refazer"]'), vProg = $('.rt-prog');
+  let vOff = null, vOk = false;
+  const vRender = () => {
+    if (!vBtn || !vOk) return;
+    const e = video.estado(), fazendo = e.fase === 'fazendo';
+    vBtn.hidden = fazendo; vProg.hidden = !fazendo; vRef.hidden = fazendo || !e.salvo;
+    vBtn.textContent = e.salvo ? VIDEO_TEXTO.salvo : VIDEO_TEXTO.botao;
+    const pg = vProg.querySelector('.rt-pg'); pg.setAttribute('aria-valuenow', e.pct); pg.querySelector('i').style.width = e.pct + '%';
+    pg.querySelector('span').textContent = VIDEO_TEXTO.fazendo + ' ' + e.pct + ' %';
+  };
+  if (video) {
+    video.aberto?.(true);
+    video.pode().then(ok => { if (ok && el.isConnected) { vOk = true; vOff = video.assinar(vRender); vRender(); } }, () => {});
+  }
+  const close = () => { vOff?.(); video?.aberto?.(false); cancelAnimationFrame(raf); el.remove(); delete window.__retro; onClose?.(); };
   $('.rt-x').onclick = close;
   el.tabIndex = -1; el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); $('.rt-x').focus({ preventScroll: true });
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-rt]')?.dataset.rt;
     if (a === 'close') close();
     else if (a === 'again') { at = 0; cur = -1; play(); }
+    else if (a === 'video') { if (video.estado().salvo) video.compartilhar(); else video.iniciar(data); }
+    else if (a === 'refazer') video.iniciar(data);
+    else if (a === 'cancel') video.cancelar();
   });
-  if (test) window.__retro = { total, tArrive, seek: t => { cancelAnimationFrame(raf); at = t; draw(t); }, play,
-    bigs: items.filter(i => i.big).map(i => ({ title: i.title, t: when(i.y) })) };
+  if (test) window.__retro = { data, total, tArrive, seek: t => { cancelAnimationFrame(raf); at = t; draw(t); }, play,
+    bigs: items.filter(i => i.big).map(i => ({ title: i.title, t: tOf(i.y) })) };
   draw(0);
   if (reduceMotion() && !test) draw(total);   // sem movimento: direto nos totais
   else if (!test) play();

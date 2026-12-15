@@ -11,7 +11,8 @@ import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phasesHtml, growthCardHtml, timelineHtml, monthMark } from './meubebe.js';
-import { openRetro, retroData, retroAge, retroTitle, allEntries } from './retro.js';
+import { openRetro, retroData, retroAge, retroTitle, allEntries, VIDEO_TEXTO } from './retro.js';
+import { canMakeVideo, makeRetroVideo, videoBlob } from './retro-video.js';
 import { openCrop, closeCrop, cropOpen, loadPhoto } from './crop.js';
 import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
@@ -5253,7 +5254,7 @@ async function deleteAccount() {
   await sb.functions.invoke('apple-login', { body: { action: 'revoke' } }).catch(() => {});
   const { error } = await sb.rpc('delete_my_account');
   if (error) { S.err = 'Não foi possível apagar a conta. Confira a conexão e tente de novo.'; return drawAccount(); }
-  eventos.esquecer();
+  eventos.esquecer(); retroVideo.limpar();
   await sono?.clear();
   // O login já não existe no banco: basta esquecer a sessão neste celular.
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});
@@ -5382,7 +5383,7 @@ async function paneAction(a, v, btn) {
   if (a === 'nAll') return setAllNotif(!allOn());
   if (['nSono', 'nMed', 'nTask'].includes(a)) return notifSwitch(a);
   // Fora da conta, nenhum lembrete com o nome do bebê.
-  if (a === 'logout') { await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
+  if (a === 'logout') { retroVideo.limpar(); await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
   if (a === 'delAccount') return accountSheet();
 }
 
@@ -5412,6 +5413,92 @@ function retroInvite() {
   $('ask').querySelector('.cbox').classList.add('rtinv');
   $('ask').querySelector('h3').insertAdjacentHTML('beforebegin', CAPI);
 }
+// A retrospectiva em vídeo (item 150), modelo 2 aprovado em 15/12: a geração vive no app inteiro, não na tela da
+// retrospectiva. Uma faixa no topo mostra o andamento em qualquer aba; ao terminar, um popup oferece o menu de
+// compartilhar (só abre num toque). O vídeo fica salvo no app (um por bebê, até gerar outro) e sai ao sair da conta.
+// Nada vai a servidor. No navegador não há onde guardar: o vídeo fica só na memória, até fechar a página.
+const retroVideo = (() => {
+  let fase = 'ocioso', pct = 0, abort = null, aberto = false, strip = null;
+  const subs = new Set(), mem = {};
+  const KEY = id => 'cad-retrovid-' + id, PATH = id => 'retro-' + id + '.mp4', PIECE = 768 * 1024;
+  const salvo = () => !!(st.baby && (lsGet(KEY(st.baby.id)) || mem[st.baby.id]));
+  const estado = () => ({ fase, pct, salvo: salvo() });
+  const emit = () => {
+    if (!strip && fase === 'fazendo') {
+      strip = document.createElement('div'); strip.className = 'vstrip'; strip.hidden = true;
+      strip.innerHTML = `<div class="pg" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div><button class="ghost">${VIDEO_TEXTO.cancelar}</button>`;
+      strip.querySelector('button').onclick = () => cancelar();
+      document.body.appendChild(strip);
+    }
+    if (strip) {
+      strip.hidden = fase !== 'fazendo' || aberto;
+      strip.querySelector('i').style.width = pct + '%'; strip.querySelector('.pg').setAttribute('aria-valuenow', pct);
+      strip.querySelector('span').textContent = VIDEO_TEXTO.fazendo + ' ' + pct + ' %';
+    }
+    subs.forEach(f => f());
+  };
+  const b64 = part => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(part); });
+  async function guardar(id, v, signal) {
+    const blob = videoBlob(v);
+    if (!NATIVE) { mem[id] = new File([blob], 'soneca-retrospectiva.mp4', { type: 'video/mp4' }); return; }
+    lsSet(KEY(id), null);   // se o arquivo ficar pela metade, não conta como salvo
+    const path = PATH(id), directory = 'DATA';
+    await filePlugin.writeFile({ path, data: await b64(blob.slice(0, PIECE)), directory });
+    for (let at = PIECE; at < blob.size; at += PIECE) {
+      if (signal.aborted) throw new DOMException('cancelado', 'AbortError');
+      await filePlugin.appendFile({ path, data: await b64(blob.slice(at, at + PIECE)), directory });
+    }
+    lsSet(KEY(id), '1');
+  }
+  async function iniciar(data) {
+    if (fase === 'fazendo' || !st.baby) return;
+    const id = st.baby.id; abort = new AbortController(); const signal = abort.signal;
+    fase = 'fazendo'; pct = 0; emit();
+    try {
+      const v = await makeRetroVideo(data, { signal, onProgress: p => { if (!signal.aborted) { pct = Math.min(99, Math.floor(p * 100)); emit(); } } });
+      await guardar(id, v, signal);
+      fase = 'ocioso'; pct = 0; abort = null; emit();
+      if (!aberto) avisar(0);
+    } catch (e) {
+      fase = 'ocioso'; pct = 0; abort = null; emit();
+      if (e?.name !== 'AbortError') toast(VIDEO_TEXTO.erro);
+    }
+  }
+  const cancelar = () => abort?.abort();
+  async function compartilhar() {
+    const id = st.baby?.id; if (!id) return;
+    try {
+      if (!NATIVE) return await navigator.share({ files: [mem[id]] });
+      await filePlugin.stat({ path: PATH(id), directory: 'DATA' });
+      const { uri } = await filePlugin.getUri({ path: PATH(id), directory: 'DATA' });
+      await sharePlugin.share({ files: [uri] });
+    } catch (e) {
+      if (e?.name === 'AbortError' || /cancel/i.test(e?.message || '')) return;   // a pessoa fechou o menu
+      lsSet(KEY(id), null); delete mem[id]; emit(); toast(VIDEO_TEXTO.erro);
+    }
+  }
+  // O popup espera outra janela fechar (até ~1 min), para não atropelar nada.
+  function avisar(n) {
+    if (aberto || n > 24) return;
+    if (!$('ask').hidden) return void setTimeout(() => avisar(n + 1), 2500);
+    askConfirm(VIDEO_TEXTO.titulo, '', VIDEO_TEXTO.compartilhar, () => compartilhar(), 'save', VIDEO_TEXTO.agoraNao);
+    $('ask').querySelector('.cbox').classList.add('rtinv');
+  }
+  return {
+    pode: async () => (await canMakeVideo()) && (NATIVE || !!navigator.canShare?.({ files: [new File([''], 'a.mp4', { type: 'video/mp4' })] })),
+    estado, iniciar, cancelar, compartilhar,
+    assinar: f => { subs.add(f); return () => subs.delete(f); },
+    aberto: v => { aberto = v; emit(); },
+    // Sair da conta ou apagá-la: some o vídeo salvo deste celular.
+    limpar() {
+      for (const k of Object.keys(localStorage)) if (k.startsWith('cad-retrovid-')) {
+        if (NATIVE) filePlugin.deleteFile({ path: PATH(k.slice(13)), directory: 'DATA' }).catch(() => {});
+        localStorage.removeItem(k);
+      }
+      for (const k of Object.keys(mem)) delete mem[k];
+    },
+  };
+})();
 let retroBusy = false;
 async function startRetro() {
   if (retroBusy) return;
@@ -5427,7 +5514,7 @@ async function startRetro() {
     if (!entries) { toast('Não foi possível carregar os registros.'); return; }
     $('toast').hidden = true;
     openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => url(m.id), birthPhoto: url(birthMoment()?.id), measures: st.measures,
-      members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro });
+      members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro, video: retroVideo });
   } catch (e) { toast('Não foi possível abrir a retrospectiva. Tente de novo.'); }
   finally { retroBusy = false; }
 }
