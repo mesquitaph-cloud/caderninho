@@ -1270,6 +1270,83 @@ Academia Americana de Pediatria. [Getting your baby to sleep](https://www.health
 
 ---
 
+## Chupeta: dar ou não dar? O que dizem as orientações
+
+URL: https://soneca.app.br/guias/chupeta
+Revisado em: dez. 2026
+
+Não há uma resposta única. O Ministério da Saúde orienta não oferecer; a Sociedade Brasileira de Pediatria (SBP) deixa a decisão com os pais e o pediatra; a Academia Americana de Pediatria (AAP) sugere oferecer na hora de dormir.
+
+Converse com o pediatra.
+
+### O que diz cada orientação
+
+- **Ministério da Saúde:** não oferecer. A criança que usa chupeta tende a mamar menos tempo no peito.
+- **SBP:** os pais decidem com o pediatra, pesando prós e contras. Se usar, limitar até 1 ano.
+- **AAP:** oferecer nas sonecas e à noite, porque reduz o risco de morte súbita. Não forçar.
+- **Odontopediatras americanos (AAPD):** apoiam a escolha dos pais; a chupeta pode ajudar nos primeiros meses, com atenção ao tempo de uso.
+
+### O que eu penso
+
+Chupeta só com o bebê acordado. Se ele dormiu, tente tirar. Ela pode ajudar a acalmar, mas muitas vezes atrapalha o sono: cai da boca e o bebê acorda durante a noite.
+
+Essa é a minha opinião. Ela é diferente da orientação da AAP, que sugere chupeta para dormir.
+
+Patrick, criador do Soneca
+
+### Chupeta atrapalha a amamentação?
+
+O Ministério da Saúde e a SBP alertam que pode. SBP e AAP orientam, se for usar, esperar a amamentação se firmar, com o bebê ganhando peso.
+
+Há estudos em outra direção: uma revisão citada pela AAPD não encontrou diferença na amamentação até os 4 meses em bebês nascidos a termo e saudáveis.
+
+### Chupeta e sono: e a morte súbita?
+
+Estudos ligam a chupeta na hora de dormir a um risco menor de morte súbita. Segundo a AAP, se ela cair depois que o bebê dormir, não precisa colocar de volta.
+
+### Quais são os riscos do uso prolongado?
+
+- **Otite:** o risco aumenta, principalmente depois dos 6 a 12 meses.
+- **Dentes:** depois dos 18 meses pode alterar a mordida.
+- **Sapinho:** a chupeta pode juntar fungos e bactérias.
+
+### Quais cuidados tomar?
+
+- Modelo de peça única, com escudo firme, furos de ventilação e pelo menos 4 cm de largura.
+- Sem cordão ou prendedor na roupa para dormir: há risco de engasgo e sufocamento.
+- Nunca passar mel ou açúcar.
+- Lave, esterilize e troque se houver desgaste.
+
+### Quando e como tirar?
+
+A SBP fala em limitar até 1 ano; médicos de família americanos, em tirar entre 6 e 12 meses; os odontopediatras, em largar o hábito até os 3 anos, reduzindo por volta dos 18 meses.
+
+Elogie cada dia sem chupeta. Bronca e castigo podem prolongar o hábito.
+
+### Perguntas frequentes
+
+#### Sou obrigado a dar chupeta?
+
+Não. Há bebês que não querem, e não se deve forçar.
+
+#### Chupeta ortodôntica resolve o problema dos dentes?
+
+Não há prova suficiente de que ela evite alterações na mordida.
+
+Fontes:
+
+Ministério da Saúde. [Guia alimentar para menores de 2 anos, versão resumida](https://portaldeboaspraticas.iff.fiocruz.br/wp-content/uploads/2022/07/guia_alimentar_crianca_brasileira_versao_resumida.pdf).
+
+Sociedade Brasileira de Pediatria. [Uso de chupeta: os prós e os contras](https://www.sbp.com.br/pediatria-para-familias/primeira-infancia/uso-de-chupeta-os-pros-e-os-contras/), 2023.
+
+American Academy of Pediatrics. [Safe Sleep: 9 Ways to Reduce a Baby's Risk](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/Preventing-SIDS.aspx), atualizado em 2026.
+
+American Academy of Pediatric Dentistry. [Policy on Pacifiers](https://www.aapd.org/media/Policies_Guidelines/P_Pacifiers.pdf), 2024.
+
+Garcia DS, Garcia KW. [Pacifiers: Common Questions and Answers](https://www.aafp.org/afp/2025/0300/pacifiers). American Family Physician, 2025.
+
+---
+
 ## Calculadora de janela de sono do bebê
 
 URL: https://soneca.app.br/ferramentas/janela-de-sono
