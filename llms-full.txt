@@ -1635,6 +1635,8 @@ Segundo a SBP:
 - Ambiente calmo, com poucos estímulos e música suave.
 - Manter uma rotina para banho, sono e passeio.
 
+Muitas famílias também usam ruído branco. Se for o seu caso, veja [os cuidados com o volume e a distância do berço](https://soneca.app.br/guias/ruido-branco-para-o-bebe-dormir).
+
 Se nada acalmar, é comum precisar de um revezamento. Peça ajuda a alguém e descanse um pouco.
 
 ### O que evitar?
@@ -1649,7 +1651,7 @@ Se nada acalmar, é comum precisar de um revezamento. Peça ajuda a alguém e de
 Fale logo se o choro vem com:
 
 - Vômito verde, com sangue ou em jato.
-- Fezes com sangue ou muco, diarreia ou intestino preso.
+- [Fezes com sangue ou muco](https://soneca.app.br/guias/cor-do-coco-do-bebe), diarreia ou intestino preso.
 - Febre (acima de 38 ºC) ou temperatura baixa (abaixo de 36,1 ºC), medida no bumbum.
 - Muita sonolência, sem sorrir ou olhar com interesse, ou sucção fraca.
 - Pouco ganho de peso.
@@ -1675,7 +1677,7 @@ Pode ser outra coisa. Veja [Bebê chora dormindo e não acorda: o que fazer?](ht
 
 #### O choro pode ser fome?
 
-Sim, e em fases de mais fome o bebê pede mais mamadas. Veja [Pico de crescimento do bebê: por que ele mama toda hora](https://soneca.app.br/guias/pico-de-crescimento)
+Sim, e em fases de mais fome o bebê pede mais mamadas. Veja [Pico de crescimento do bebê: por que ele mama toda hora](https://soneca.app.br/guias/pico-de-crescimento). Na dúvida, veja [como saber se o bebê mamou o suficiente](https://soneca.app.br/guias/como-saber-se-o-bebe-mamou-o-suficiente).
 
 #### Posso dar remédio para gases?
 
@@ -1716,7 +1718,7 @@ Cada sinal sozinho diz pouco. Vale o conjunto.
 
 ### Quantas fraldas molhadas e sujas por dia?
 
-Do 5º dia em diante, o mínimo citado é de 6 molhadas em 24 horas. A conta dos primeiros dias, o teste da água e o cocô de bebê no peito e na fórmula estão em [quantas fraldas por dia](https://soneca.app.br/guias/fraldas-por-dia).
+Do 5º dia em diante, o mínimo citado é de 6 molhadas em 24 horas. A conta dos primeiros dias, o teste da água e o cocô de bebê no peito e na fórmula estão em [quantas fraldas por dia](https://soneca.app.br/guias/fraldas-por-dia). Sobre as cores, veja [cor do cocô do bebê](https://soneca.app.br/guias/cor-do-coco-do-bebe).
 
 ### Quantas vezes ele deve mamar?
 
@@ -1746,7 +1748,7 @@ Não. Isso não mede o quanto o bebê mamou. Se a dúvida é se há leite sufici
 
 #### Chorar depois de mamar é fome?
 
-Nem sempre: o choro também pode ser sono, calor, frio, cólica ou fralda suja. Se o choro é constante, fale com o pediatra.
+Nem sempre: o choro também pode ser sono, calor, frio, [cólica](https://soneca.app.br/guias/colica-do-bebe) ou fralda suja. Se o choro é constante, fale com o pediatra.
 
 #### Mamadas muito frequentes são sinal de pouco leite?
 
