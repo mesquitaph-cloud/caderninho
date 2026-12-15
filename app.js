@@ -962,7 +962,7 @@ async function loadRoutines() {
 // Ficam no bucket privado "momentos" (SQL 038), numa pasta por família. O app mostra por link temporário (6 horas),
 // guardado só na memória. Antes de enviar, a foto é reduzida no celular: no máximo 1.280 px e ~300 KB, e como o
 // desenho é refeito do zero, o JPEG sai sem os dados de local da câmera.
-const BUCKET = 'momentos', PHOTO_MAX = 3, PHOTO_PX = 1280, PHOTO_BYTES = 300 * 1024;
+const BUCKET = 'momentos', PHOTO_MAX = 3;
 const PHOTO_URL = new Map();
 const photoStore = () => sb.storage.from(BUCKET);
 async function signPaths(paths) {
