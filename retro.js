@@ -13,7 +13,7 @@ const br = ymd => ymd.split('-').reverse().join('/');
 const num = v => v.toLocaleString('pt-BR');
 
 // Textos do vídeo (PROVISÓRIOS, à espera do OK do Patrick, palavra por palavra).
-export const VIDEO_TEXTO = { botao: 'Compartilhar em vídeo', fazendo: 'Preparando o vídeo…', cancelar: 'Cancelar', pronto: 'Vídeo pronto. Compartilhar', erro: 'Não foi possível fazer o vídeo. Tente de novo.' };
+export const VIDEO_TEXTO = { botao: 'Compartilhar em vídeo', fazendo: 'Preparando o vídeo…', cancelar: 'Cancelar', salvo: 'Compartilhar vídeo salvo', refazer: 'Gerar de novo', titulo: 'Seu vídeo está pronto', compartilhar: 'Compartilhar', agoraNao: 'Agora não', erro: 'Não foi possível fazer o vídeo. Tente de novo.' };
 
 export const retroTitle = (name, m) => m === 12 ? `O primeiro ano de ${name}` : m === 1 ? `O primeiro mês de ${name}` : `Os ${m} primeiros meses de ${name}`;
 export const retroShort = (name, m) => (m === 12 ? '1 ano' : m === 1 ? '1 mês' : m + ' meses') + ' de ' + name;
@@ -152,9 +152,9 @@ export function frameState(t, { items, yToday, tArrive, W, H, slot }) {
   return { cam, tipY, atToday: tipY >= yToday, bar: clamp(t / tArrive), nodes, big: bigBox, end: e };
 }
 
-// video (opcional): { pode(): Promise<boolean>, fazer(data, { onProgress, signal }): Promise<() => Promise> }.
-// O botão só aparece se o aparelho consegue; o menu de compartilhar só abre num toque, depois do vídeo pronto.
-export function openRetro(data, { test = false, onClose, video = null, onVideoErro = null } = {}) {
+// video (opcional): o gerenciador do app { pode, estado, iniciar, cancelar, compartilhar, assinar, aberto }.
+// O botão só aparece se o aparelho consegue; o menu de compartilhar só abre num toque.
+export function openRetro(data, { test = false, onClose, video = null } = {}) {
   const { items, totals, months, name, tEnd } = data;
   const yToday = place(items, items[0].t, tEnd);
   const el = document.createElement('div');
@@ -168,7 +168,7 @@ export function openRetro(data, { test = false, onClose, video = null, onVideoEr
     <div class="rt-big" hidden><div class="rt-art"></div><div class="rt-txt rt-tb"><b></b><span></span><p></p></div><div class="rt-txt rt-ts"><b></b><span></span></div></div>
     <div class="rt-end" hidden><div class="rt-head">${CAPI}<h2>${esc(retroShort(name, months))}</h2></div>
       <div class="rt-grid">${totals.map(([v, l]) => `<div class="rt-tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
-      <div class="rt-foot"><button class="save" data-rt="again">Ver de novo</button>${video ? `<button class="ghost" data-rt="video" hidden>${VIDEO_TEXTO.botao}</button><div class="rt-prog" hidden><div class="rt-pg" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div><button class="ghost" data-rt="cancel">${VIDEO_TEXTO.cancelar}</button></div>` : ''}<button class="ghost" data-rt="close">Fechar</button><small>soneca.app.br</small></div></div>`;
+      <div class="rt-foot"><button class="save" data-rt="again">Ver de novo</button>${video ? `<button class="ghost" data-rt="video" hidden>${VIDEO_TEXTO.botao}</button><button class="ghost" data-rt="refazer" hidden>${VIDEO_TEXTO.refazer}</button><div class="rt-prog" hidden><div class="rt-pg" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div><button class="ghost" data-rt="cancel">${VIDEO_TEXTO.cancelar}</button></div>` : ''}<button class="ghost" data-rt="close">Fechar</button><small>soneca.app.br</small></div></div>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s), track = $('.rt-track'), line = $('.rt-line'), tip = $('.rt-tip'), big = $('.rt-big'), end = $('.rt-end'), bar = $('.rt-bar i');
   const nodes = [...track.querySelectorAll('[data-i]')];
@@ -208,35 +208,32 @@ export function openRetro(data, { test = false, onClose, video = null, onVideoEr
   let start = null, raf = 0, at = 0;
   const frame = now => { start ??= now - at * 1000; at = (now - start) / 1000; draw(Math.min(at, total)); if (at < total) raf = requestAnimationFrame(frame); };
   const play = () => { cancelAnimationFrame(raf); start = null; raf = requestAnimationFrame(frame); };
-  // Vídeo: botão → progresso (com Cancelar) → pronto (um toque abre o menu do aparelho).
-  const vBtn = $('[data-rt="video"]'), vProg = $('.rt-prog');
-  let vAbort = null, vShare = null;
-  const vSet = (state, pct = 0) => {
-    if (!vBtn) return;
-    vBtn.hidden = state === 'fazendo'; vProg.hidden = state !== 'fazendo';
-    vBtn.textContent = state === 'pronto' ? VIDEO_TEXTO.pronto : VIDEO_TEXTO.botao;
-    const pg = vProg.querySelector('.rt-pg'); pg.setAttribute('aria-valuenow', pct); pg.querySelector('i').style.width = pct + '%';
-    pg.querySelector('span').textContent = VIDEO_TEXTO.fazendo + ' ' + pct + ' %';
+  // Vídeo (gerenciador global em app.js): botão → progresso (com Cancelar) → vídeo salvo. Fechar esta tela não cancela:
+  // a geração continua e a faixa do topo mostra o andamento.
+  const vBtn = $('[data-rt="video"]'), vRef = $('[data-rt="refazer"]'), vProg = $('.rt-prog');
+  let vOff = null, vOk = false;
+  const vRender = () => {
+    if (!vBtn || !vOk) return;
+    const e = video.estado(), fazendo = e.fase === 'fazendo';
+    vBtn.hidden = fazendo; vProg.hidden = !fazendo; vRef.hidden = fazendo || !e.salvo;
+    vBtn.textContent = e.salvo ? VIDEO_TEXTO.salvo : VIDEO_TEXTO.botao;
+    const pg = vProg.querySelector('.rt-pg'); pg.setAttribute('aria-valuenow', e.pct); pg.querySelector('i').style.width = e.pct + '%';
+    pg.querySelector('span').textContent = VIDEO_TEXTO.fazendo + ' ' + e.pct + ' %';
   };
-  const vErro = e => { vAbort = null; vSet('ocioso'); onVideoErro?.(VIDEO_TEXTO.erro, e); };
-  async function vFazer() {
-    vAbort = new AbortController(); const sig = vAbort.signal; vSet('fazendo', 0);
-    try {
-      const share = await video.fazer(data, { signal: sig, onProgress: p => { if (!sig.aborted) vSet('fazendo', Math.min(99, Math.floor(p * 100))); } });
-      if (sig.aborted) return;
-      vShare = share; vAbort = null; vSet('pronto');
-    } catch (e) { if (!sig.aborted) vErro(e); }
+  if (video) {
+    video.aberto?.(true);
+    video.pode().then(ok => { if (ok && el.isConnected) { vOk = true; vOff = video.assinar(vRender); vRender(); } }, () => {});
   }
-  video?.pode().then(ok => { if (ok && el.isConnected) vSet('ocioso'); }, () => {});
-  const close = () => { vAbort?.abort(); cancelAnimationFrame(raf); el.remove(); delete window.__retro; onClose?.(); };
+  const close = () => { vOff?.(); video?.aberto?.(false); cancelAnimationFrame(raf); el.remove(); delete window.__retro; onClose?.(); };
   $('.rt-x').onclick = close;
   el.tabIndex = -1; el.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); $('.rt-x').focus({ preventScroll: true });
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-rt]')?.dataset.rt;
     if (a === 'close') close();
     else if (a === 'again') { at = 0; cur = -1; play(); }
-    else if (a === 'video') { if (vShare) vShare().catch(() => {}); else vFazer(); }
-    else if (a === 'cancel') { vAbort?.abort(); vAbort = null; vSet('ocioso'); }
+    else if (a === 'video') { if (video.estado().salvo) video.compartilhar(); else video.iniciar(data); }
+    else if (a === 'refazer') video.iniciar(data);
+    else if (a === 'cancel') video.cancelar();
   });
   if (test) window.__retro = { data, total, tArrive, seek: t => { cancelAnimationFrame(raf); at = t; draw(t); }, play,
     bigs: items.filter(i => i.big).map(i => ({ title: i.title, t: tOf(i.y) })) };
