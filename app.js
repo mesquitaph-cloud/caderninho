@@ -25,7 +25,7 @@ import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
-import { criarEventos, passoDe } from './eventos.js';
+import { criarEventos, passoDe, uuid } from './eventos.js';
 import { seenKey as semanaKey, weekData, weekPopHtml, weekFile, canShareImage } from './semana.js';
 import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pediatra.js';
 
@@ -994,7 +994,7 @@ const pickPhoto = () => new Promise(res => {
 });
 // Ajustar (item 153): a cortada leva o enquadramento no nome (<id>_x_y_w.jpg) e a inteira reduzida fica ao lado
 // (<id>-o.jpg), para reajustar depois sem perder o que ficou de fora. Sem mudança no banco.
-const photoName = rect => `${crypto.randomUUID()}_${rect.join('_')}.jpg`;
+const photoName = rect => `${uuid()}_${rect.join('_')}.jpg`;
 const origPath = p => p.replace(/(_\d+){3}\.jpg$|\.jpg$/, '-o.jpg');
 async function sendPhoto(dir, foto) {
   const path = `${dir}/${photoName(foto.rect)}`;

@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { criarEventos, passoDe, MAX_FILA } from '../eventos.js';
+import { criarEventos, passoDe, uuid, MAX_FILA } from '../eventos.js';
 
 let falhas = 0;
 const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU:', m); } else console.log('ok:', m); };
@@ -46,6 +46,16 @@ ev.esquecer(); ev.umaVezPorDia('sessao', {}, '2026-12-16');
 ok(fila().length === 1, 'conta apagada: a marca do dia some junto');
 ev.esquecer();
 ok(passoDe('mamadeira') === null && passoDe('comida') === null && passoDe('dormindo') === 'sono' && passoDe('acordada') === 'sono', 'o nome do passo não entrega resposta sobre o bebê');
+
+/* ---------- número do aparelho e nome da foto ---------- */
+// iPhone com iOS 15.0 a 15.3 e Android com WebView antigo não têm crypto.randomUUID: o app.js (nome da foto) usa o mesmo uuid().
+{
+  const orig = Object.getOwnPropertyDescriptor(globalThis.crypto, 'randomUUID') || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(globalThis.crypto), 'randomUUID');
+  Object.defineProperty(globalThis.crypto, 'randomUUID', { value: undefined, configurable: true });
+  const v4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  ok(v4.test(uuid()) && uuid() !== uuid(), 'sem crypto.randomUUID, uuid() ainda devolve um UUID v4 diferente a cada chamada');
+  if (orig) Object.defineProperty(globalThis.crypto, 'randomUUID', orig); else delete globalThis.crypto.randomUUID;
+}
 
 /* ---------- a entrada até o primeiro registro ---------- */
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
