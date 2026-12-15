@@ -5514,7 +5514,7 @@ async function startRetro() {
     const [entries] = await Promise.all([allEntries(sb, b.id, new Date(b.birth_date + 'T00:00').toISOString()), fotos]);
     if (!entries) { toast('Não foi possível carregar os registros.'); return; }
     $('toast').hidden = true;
-    openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => url(m.id), birthPhoto: url(birthMoment()?.id), measures: st.measures,
+    openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => photosOf(m.id).slice(0, 2).map(p => PHOTO_URL.get(p.path)).filter(Boolean), birthPhoto: url(birthMoment()?.id), measures: st.measures,
       members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro, video: retroVideo });
   } catch (e) { toast('Não foi possível abrir a retrospectiva. Tente de novo.'); }
   finally { retroBusy = false; }

@@ -24,10 +24,13 @@ const entries = [
 const d = retroData({
   baby, entries, months: 3, creator: 'u1', names: { u1: 'Carol', u2: 'Vó Lúcia' },
   moments: [{ id: 'a', title: 'Primeiro banho', happened_on: '2026-09-21', note: 'Chorou antes.' }, { id: 'b', title: 'Conheceu os avós', happened_on: '2026-11-02', note: null }, { id: 'c', title: 'Fora do período', happened_on: '2026-12-20', note: null }],
-  photoOf: m => m.id === 'a' ? 'foto.jpg' : '', birthPhoto: '', measures: [{ measured_on: '2026-09-14', grams: 3250, cm: 49 }, { measured_on: '2026-12-10', grams: 6150, cm: 60 }],
+  photoOf: m => m.id === 'a' ? ['foto.jpg', 'foto2.jpg', 'foto3.jpg'].slice(0, 2) : '', birthPhoto: '', measures: [{ measured_on: '2026-09-14', grams: 3250, cm: 49 }, { measured_on: '2026-12-10', grams: 6150, cm: 60 }],
   members: [{ user_id: 'u1', joined_at: '2026-07-01T00:00:00Z' }, { user_id: 'u2', joined_at: '2026-09-28T12:00:00Z' }],
 });
 const t = d.items.map(i => i.title || i.pill || i.mes);
+const banho = d.items.find(i => i.title === 'Primeiro banho');
+ok(banho.img === 'foto.jpg' && banho.img2 === 'foto2.jpg', 'momento com 2 fotos leva as duas');
+ok(d.items.find(i => i.title === 'Primeiro cocolossal')?.big && d.items.filter(i => i.pill && i.hl).length === 1, 'cocolossal vira cartão grande e o peso ganha realce');
 ok(t[0] === 'Helena nasceu', 'começa em "Helena nasceu"');
 ok(t.includes('Primeiro banho') && t.includes('Conheceu os avós') && !t.includes('Fora do período'), 'momentos do período, com ou sem foto');
 ok(d.items.find(i => i.title === 'Primeiro banho').img === 'foto.jpg' && !d.items.find(i => i.title === 'Conheceu os avós').img, 'só o momento com foto leva imagem');

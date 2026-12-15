@@ -62,7 +62,7 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
   const F = (w, px) => `${w} ${px}px "DM Sans", system-ui, sans-serif`;
   const LH = 1.45;
   const TRACK_L = 16, TRACK_W = W - 32, CW = TRACK_W / 2 - 14;
-  const photos = new Map();           // índice do item → canvas da foto (ou null)
+  const photos = new Map();           // índice do item → canvases das fotos (até 2; null se falhou)
   const loading = new Map();
 
   const round = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -92,6 +92,12 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
     const s = Math.max(w / src.width, h / src.height), sw = w / s, sh = h / s;
     g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, x, y, w, h);
   };
+  // Uma ou duas fotos lado a lado (2 px entre elas), cada uma cortada para preencher a sua metade.
+  const coverRow = (arr, x, y, w, h) => {
+    const n = arr.length; if (!n) return;
+    const cw = (w - 2 * (n - 1)) / n;
+    arr.forEach((p, j) => { if (!p) return; g.save(); g.beginPath(); g.rect(x + j * (cw + 2), y, cw, h); g.clip(); cover(p, x + j * (cw + 2), y, cw, h); g.restore(); });
+  };
   const capy = (cx, top, w) => {
     const s = w / 120; g.save(); g.translate(cx - w / 2, top); g.scale(s, s); g.lineCap = g.lineJoin = 'round';
     for (const p of capiPaths) {
@@ -102,7 +108,7 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
     }
     g.restore();
   };
-  const card = (x, y, w, h, r, fill = colors.surface) => { round(x, y, w, h, r); g.fillStyle = fill; g.fill(); round(x + .5, y + .5, w - 1, h - 1, r - .5); g.strokeStyle = colors.line; g.lineWidth = 1; g.stroke(); };
+  const card = (x, y, w, h, r, fill = colors.surface, stroke = colors.line) => { round(x, y, w, h, r); g.fillStyle = fill; g.fill(); round(x + .5, y + .5, w - 1, h - 1, r - .5); g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); };
 
   function smallCard(it, i, y0, wait) {
     const s = slot(i), x = s.x, y = s.y - y0;
@@ -111,7 +117,7 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
       let ty = y + 1;
       if (it.img) {
         g.save(); round(x + 1, y + 1, s.w - 2, CARD_IMG, 15); g.clip(); round(x + 1, y + 1, s.w - 2, CARD_IMG, 0); g.fillStyle = colors.surface2; g.fill();
-        const p = photos.get(i); if (p) cover(p, x + 1, y + 1, s.w - 2, CARD_IMG); g.restore(); ty += CARD_IMG;
+        coverRow(photos.get(i) || [], x + 1, y + 1, s.w - 2, CARD_IMG); g.restore(); ty += CARD_IMG;
       }
       const c = cardLines(it);
       ty = lines(c.t, x + 13, ty + 8, 15 * 1.25, F(500, 15), colors.ink);
@@ -133,7 +139,7 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
     g.save(); round(1, 1, w - 2, h - 2, b.radius - 1); g.clip();
     if (it.img) {
       g.fillStyle = colors.surface2; g.fillRect(1, 1, w - 2, b.artH);
-      const p = photos.get(b.i); if (p) { g.save(); g.beginPath(); g.rect(1, 1, w - 2, b.artH); g.clip(); cover(p, 1, 1, w - 2, b.artH); g.restore(); }
+      coverRow(photos.get(b.i) || [], 1, 1, w - 2, b.artH);
     }
     const inner = w - 2 - 24, note = it.note ? (it.quote === false ? it.note : '“' + it.note + '”') : '';
     if (b.tbOp > 0) {
@@ -178,7 +184,7 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
     const want = [];
     items.forEach((it, i) => { if (!it.img) return; const since = t - tOf(it.y); if (since > -2 && since < 30) want.push(i); });
     for (const i of [...photos.keys()]) if (!want.includes(i)) photos.delete(i);
-    await Promise.all(want.filter(i => !photos.has(i)).map(i => loading.get(i) || (loading.set(i, loadPhoto(items[i].img).then(p => { photos.set(i, p); loading.delete(i); })), loading.get(i))));
+    await Promise.all(want.filter(i => !photos.has(i)).map(i => loading.get(i) || (loading.set(i, Promise.all([items[i].img, items[i].img2].filter(Boolean).map(loadPhoto)).then(p => { photos.set(i, p); loading.delete(i); })), loading.get(i))));
   }
 
   function draw(t) {
@@ -196,10 +202,11 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
         round(W / 2 - w / 2, y - h / 2, w, h, 999); g.fillStyle = colors.surface2; g.fill();
         lines([it.mes], W / 2, y - h / 2 + 2, 13 * LH, F(500, 13), colors.muted, 'center');
       } else if (it.pill) {
-        g.font = F(500, 14); const w = Math.min(TRACK_W, Math.max(g.measureText(it.pill).width, (g.font = F(400, 12), g.measureText(it.small).width)) + 34), h = 2 + 12 * LH + 14 * LH + 12;
-        card(W / 2 - w / 2, y - h / 2, w, h, 14);
-        lines([it.small], W / 2, y - h / 2 + 7, 12 * LH, F(400, 12), colors.muted, 'center');
-        lines([it.pill], W / 2, y - h / 2 + 7 + 12 * LH, 14 * LH, F(500, 14), colors.ink, 'center');
+        const fs = it.hl ? 17 : 14, pd = it.hl ? 8 : 6;   // o peso tem realce: letra maior e borda caramelo
+        g.font = F(500, fs); const w = Math.min(TRACK_W, Math.max(g.measureText(it.pill).width, (g.font = F(400, 12), g.measureText(it.small).width)) + (it.hl ? 42 : 34)), h = 2 + 2 * pd + 12 * LH + fs * LH;
+        card(W / 2 - w / 2, y - h / 2, w, h, 14, colors.surface, it.hl ? colors.accent : colors.line);
+        lines([it.small], W / 2, y - h / 2 + 1 + pd, 12 * LH, F(400, 12), colors.muted, 'center');
+        lines([it.pill], W / 2, y - h / 2 + 1 + pd + 12 * LH, fs * LH, F(500, fs), colors.ink, 'center');
       } else smallCard(it, i, f.cam, n.wait);
       g.restore();
     });
