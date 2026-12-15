@@ -5420,7 +5420,8 @@ function retroInvite() {
 const retroVideo = (() => {
   let fase = 'ocioso', pct = 0, abort = null, aberto = false, strip = null;
   const subs = new Set(), mem = {};
-  const KEY = id => 'cad-retrovid-' + id, PATH = id => 'retro-' + id + '.mp4', PIECE = 768 * 1024;
+  // CACHE e não DATA: o Android só compartilha arquivo de pastas listadas em file_paths.xml (a DATA não estava; dava erro ao compartilhar).
+  const DIR = 'CACHE', KEY = id => 'cad-retrovid-' + id, PATH = id => 'retro-' + id + '.mp4', PIECE = 768 * 1024;
   const salvo = () => !!(st.baby && (lsGet(KEY(st.baby.id)) || mem[st.baby.id]));
   const estado = () => ({ fase, pct, salvo: salvo() });
   const emit = () => {
@@ -5442,7 +5443,7 @@ const retroVideo = (() => {
     const blob = videoBlob(v);
     if (!NATIVE) { mem[id] = new File([blob], 'soneca-retrospectiva.mp4', { type: 'video/mp4' }); return; }
     lsSet(KEY(id), null);   // se o arquivo ficar pela metade, não conta como salvo
-    const path = PATH(id), directory = 'DATA';
+    const path = PATH(id), directory = DIR;
     await filePlugin.writeFile({ path, data: await b64(blob.slice(0, PIECE)), directory });
     for (let at = PIECE; at < blob.size; at += PIECE) {
       if (signal.aborted) throw new DOMException('cancelado', 'AbortError');
@@ -5469,8 +5470,8 @@ const retroVideo = (() => {
     const id = st.baby?.id; if (!id) return;
     try {
       if (!NATIVE) return await navigator.share({ files: [mem[id]] });
-      await filePlugin.stat({ path: PATH(id), directory: 'DATA' });
-      const { uri } = await filePlugin.getUri({ path: PATH(id), directory: 'DATA' });
+      await filePlugin.stat({ path: PATH(id), directory: DIR });
+      const { uri } = await filePlugin.getUri({ path: PATH(id), directory: DIR });
       await sharePlugin.share({ files: [uri] });
     } catch (e) {
       if (e?.name === 'AbortError' || /cancel/i.test(e?.message || '')) return;   // a pessoa fechou o menu
@@ -5492,7 +5493,7 @@ const retroVideo = (() => {
     // Sair da conta ou apagá-la: some o vídeo salvo deste celular.
     limpar() {
       for (const k of Object.keys(localStorage)) if (k.startsWith('cad-retrovid-')) {
-        if (NATIVE) filePlugin.deleteFile({ path: PATH(k.slice(13)), directory: 'DATA' }).catch(() => {});
+        if (NATIVE) filePlugin.deleteFile({ path: PATH(k.slice(13)), directory: DIR }).catch(() => {});
         localStorage.removeItem(k);
       }
       for (const k of Object.keys(mem)) delete mem[k];
