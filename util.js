@@ -207,7 +207,7 @@ export const CARE = { massage: 'Massagem', bath: 'Banho', nasal: 'Lavagem nasal'
 // Arroto: pôs para arrotar, arrotou ou os dois no mesmo registro (coluna burp).
 export const BURP = { put: 'Pôs para arrotar', done: 'Arrotou', both: 'Pôs para arrotar e arrotou' };
 export const CARE_MIN = ['tummy', 'sunbath'];
-const temp = c => Number(c).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' °C';
+export const temp = c => Number(c).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' °C';
 // Qual peito: na mamada no peito e na ordenha.
 const SIDE = { left: 'peito esquerdo', right: 'peito direito', both: 'os dois peitos' };
 export const SIDE_SHORT = { left: 'esquerdo', right: 'direito', both: 'os dois' };

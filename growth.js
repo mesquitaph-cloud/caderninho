@@ -86,7 +86,7 @@ export function parseCm(txt) {
   const v = parseFloat(String(txt).trim().replace(/\s|cm/gi, '').replace(',', '.'));
   return isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : null;
 }
-export const cmText = c => Number(c).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' cm';
+export const cmText = c => n1x(Number(c)) + ' cm';
 // Idade do bebê naquele dia, para ir junto do peso e do marco.
 export function ageOn(birth, ymd) {
   if (!birth || ymd < birth) return '';
