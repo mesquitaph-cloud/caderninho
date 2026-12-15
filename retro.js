@@ -44,7 +44,7 @@ export function retroData({ sb, baby: b, entries, moments, photoOf, birthPhoto, 
   const items = [{ big: true, t: t0 - 1, ymd: birth, title: `${b.name} nasceu`, sub: br(birth), img: birthPhoto, icon: CAPI }];
   for (const m of moments) if (inside(m.happened_on)) {
     const img = photoOf(m);
-    items.push({ big: !!img, side: true, t: at12(m.happened_on), ymd: m.happened_on, title: m.title, sub: when(m.happened_on), note: m.note, img });
+    items.push({ big: true, t: at12(m.happened_on), ymd: m.happened_on, title: m.title, sub: when(m.happened_on), note: m.note, img, icon: ICON.album });
   }
   const first = ok => evs.find(ok);
   const alert = first(e => e.poo_alert);
@@ -121,7 +121,7 @@ export function openRetro(data, { paused = false, onClose } = {}) {
         : `<article class="rt-card ${it.lado}${it.tone ? ' ' + it.tone : ''}" data-i="${i}" style="top:${it.y - 22}px"><i></i>${it.img || it.icon ? `<div class="rt-art">${art(it)}</div>` : ''}<div class="rt-txt"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></div></article>`).join('')}
       <div class="rt-tip">${CAPI}<span hidden>Hoje</span></div></div>
     <div class="rt-bar"><i></i></div><button class="rt-x" aria-label="Fechar">×</button>
-    <div class="rt-big" hidden><div class="rt-art"></div><div class="rt-txt"><b></b><span></span><p></p></div></div>
+    <div class="rt-big" hidden><div class="rt-art"></div><div class="rt-txt rt-tb"><b></b><span></span><p></p></div><div class="rt-txt rt-ts"><b></b><span></span></div></div>
     <div class="rt-end" hidden><div class="rt-head">${CAPI}<h2>${esc(retroShort(name, months))}</h2></div>
       <div class="rt-grid">${totals.map(([v, l]) => `<div class="rt-tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
       <div class="rt-foot"><button class="save" data-rt="again">Ver de novo</button><button class="ghost" data-rt="close">Fechar</button><small>soneca.app.br</small></div></div>`;
@@ -145,7 +145,8 @@ export function openRetro(data, { paused = false, onClose } = {}) {
     for (const n of nodes) {
       const it = items[+n.dataset.i], since = t - when(it.y);
       if (it.big) {
-        n.style.opacity = since >= POP + HOLD + FLY ? 1 : 0;
+        n.style.opacity = since >= 0 ? 1 : 0;
+        n.classList.toggle('wait', since < POP + HOLD + FLY);
         if (since >= 0 && since < POP + HOLD + FLY) show = +n.dataset.i;
       } else n.style.opacity = clamp(since / .3);
     }
@@ -156,23 +157,24 @@ export function openRetro(data, { paused = false, onClose } = {}) {
         cur = show;
         big.className = 'rt-big' + (it.tone ? ' ' + it.tone : '');
         big.querySelector('.rt-art').innerHTML = art(it);
-        big.querySelector('.rt-txt b').textContent = it.title;
-        big.querySelector('.rt-txt span').textContent = it.sub;
-        big.querySelector('.rt-txt p').textContent = it.note ? (it.quote === false ? it.note : '“' + it.note + '”') : '';
+        for (const t of big.querySelectorAll('.rt-txt')) { t.querySelector('b').textContent = it.title; t.querySelector('span').textContent = it.sub; }
+        big.querySelector('.rt-tb p').textContent = it.note ? (it.quote === false ? it.note : '“' + it.note + '”') : '';
       }
       big.hidden = false;
       // Grande no alto; no voo, o mesmo cartão encolhe até o lugar dele, que continua subindo com a linha.
       const slot = nodes.find(n => +n.dataset.i === show), k = ease(clamp((since - POP - HOLD) / FLY));
       const bw = Math.min(W - 48, 342), bImg = Math.min(bw, H * .42), bx = (W - bw) / 2, by = 56;
-      const sx = slot.offsetLeft, sy = slot.offsetTop - cam, sw = slot.offsetWidth, sh = slot.offsetHeight;
+      const sx = slot.offsetLeft + track.offsetLeft, sy = slot.offsetTop - cam, sw = slot.offsetWidth, sh = slot.offsetHeight;
       const pop = clamp(since / POP), capH = it.note ? 116 : 84;
       Object.assign(big.style, { left: mix(bx, sx, k) + 'px', top: mix(by, sy, k) + 'px', width: mix(bw, sw, k) + 'px', height: mix(bImg + capH, sh, k) + 'px', opacity: pop, transform: `scale(${.92 + .08 * ease(pop)})` });
-      big.querySelector('.rt-art').style.height = mix(bImg, CARD_IMG, k) + 'px';
-      big.querySelector('.rt-txt b').style.fontSize = mix(22, 15, k) + 'px';
-      big.querySelector('.rt-txt span').style.fontSize = mix(15, 13, k) + 'px';
-      big.querySelector('.rt-txt p').style.opacity = 1 - clamp(k * 3);
-      big.querySelector('.rt-txt').style.padding = `${mix(14, 8, k)}px ${mix(16, 12, k)}px`;
-      big.classList.toggle('fly', k > .5);
+      // O texto grande some na primeira metade do voo e o do cartão pequeno (o mesmo do lugar) entra na segunda:
+      // assim não há salto no meio e o fim é igual ao cartão da linha.
+      const artH = mix(bImg, CARD_IMG, k);
+      big.querySelector('.rt-art').style.height = artH + 'px';
+      big.style.borderRadius = mix(20, 16, k) + 'px';
+      big.style.boxShadow = `0 14px 40px rgba(0,0,0,${.45 * (1 - k)})`;
+      big.querySelector('.rt-tb').style.opacity = 1 - clamp(k / .4);
+      const ts = big.querySelector('.rt-ts'); ts.style.top = artH + 'px'; ts.style.opacity = clamp((k - .6) / .4);
     }
     const e = clamp((t - tArrive - .8) / .6);
     end.hidden = e <= 0; end.style.opacity = e;

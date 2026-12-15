@@ -1944,7 +1944,8 @@ svg .m-lull{fill:var(--ninar)}
 .rt-big{position:absolute;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px var(--scrim);z-index:2;text-align:center}
 .rt-big[hidden],.rt-end[hidden]{display:none}
 .rt-big .rt-txt{align-items:center}.rt-big p{margin:6px 0 0;font-size:15px;color:var(--ink);line-height:1.35}
-.rt-big.fly .rt-txt{align-items:flex-start;text-align:left}
+.rt-big .rt-ts{position:absolute;left:0;right:0;align-items:flex-start;text-align:left;opacity:0}
+.rt-card.wait{background:transparent;border-color:transparent}.rt-card.wait>.rt-art,.rt-card.wait>.rt-txt{opacity:0}
 .rt-end{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:24px;padding:48px 16px 16px;z-index:2}
 .rt-head{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.rt-head .capi{width:80px;height:auto;stroke-width:1.9px;overflow:visible}
 .rt-head h2{margin:0;font-family:var(--display);font-weight:500;font-size:26px;text-wrap:balance}
