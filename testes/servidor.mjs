@@ -22,6 +22,7 @@
 //   onb-novo / onb-app / onb-sem-familia   onboarding v02, o login no fim (veja o bloco "onb-" em cenarios.js)
 //   janela-noite  item 95: noite às 19h, acordada desde 15h40 (?acordou=1300, ?dormiu=1755); relógio fixado pelo script
 //   app-sono      o app do iPhone com o sono na tela de bloqueio de mentira (window.sono, window.tocarAcordou)
+//   retro-150     a Helena faz 3 meses hoje: momentos com "fotos" desenhadas, alerta marrom, maior sono; a retrospectiva (item 150) abre parada, com window.__retro.seek(t)
 //   noite         a noite da Helena das 20h às 6h há 10 dias e "Acompanhar o sono" desligado (item 65)
 import http from 'node:http';
 import fs from 'node:fs';
