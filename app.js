@@ -38,7 +38,7 @@ const eventos = criarEventos({
   enviar: async (aparelho, lote) => !(await sb.rpc('registrar_eventos', { p_aparelho: aparelho, p_lote: lote })).error,
   contexto: async () => ({ plataforma: NATIVE ? ANDROID ? 'android' : 'ios' : 'web', versao: NATIVE && appPlugin ? (await novVersion()) || null : null }),
 });
-const { registrar, umaVez } = eventos;
+const { registrar, umaVez, umaVezPorDia } = eventos;
 addEventListener('online', eventos.descarregar);
 document.addEventListener('visibilitychange', eventos.descarregar);
 setTimeout(eventos.descarregar, 3000);   // o que ficou da última vez
@@ -116,6 +116,7 @@ async function boot() {
   // A decisão de para onde ir está em onboarding.js (entryRoute), com testes.
   const saved = onbLoad(), inv = lsGet('cad-invite');
   umaVez('abriu', 'abriu', { logado: !!session });
+  umaVezPorDia('sessao', { logado: !!session });
   if (inv) umaVez('convite', 'convite_aberto');
   if (!session) {
     st.user = null;
@@ -408,7 +409,7 @@ async function nativeLogin(provider, btn) {
     show('scrLoading'); startApp();
   } catch (e) {
     busy(btn, false); socialReady = null;
-    if (/cancel/i.test(e?.message || '')) return; // fechou a janela: fica na entrada, sem aviso
+    if (/cancel/i.test(e?.message || '')) { umaVez('cancelou:' + provider, 'entrar_cancelou', { metodo: provider }); return; } // fechou a janela: fica na entrada, sem aviso
     umaVez('falhou:' + provider, 'entrar_falhou', { metodo: provider });
     err('errSso', 'Não foi possível entrar com ' + SSO_NAME[provider] + '. Tente de novo ou use o código por e-mail.');
   }
@@ -6011,6 +6012,7 @@ let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; return; }
   logOpen();
+  umaVezPorDia('sessao', { logado: !!st.user });   // o app ficou aberto na memória e virou o dia
   ftSync();
   sono?.resume();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();

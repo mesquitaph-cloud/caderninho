@@ -14,6 +14,12 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - Sem PostHog: o app grava no Supabase 10 eventos, do primeiro acesso ao primeiro registro (lista em `eventos.js`):
   `abriu`, `tela`, `entrar_toque`, `codigo_enviado`, `entrar_falhou`, `login`, `convite_aberto`, `convite_aceito`,
   `familia_criada`, `primeiro_registro`. Sem nome, e-mail, texto digitado nem dado do bebê.
+- **Retorno em 24h (15/12, item 174, no código, falta publicar):** `sessao` (um por dia por aparelho, ao abrir o app
+  ou voltar a ele depois da meia-noite; entra também quem já está logado) e `entrar_cancelou` (fechou a janela do
+  Google/Apple; antes não deixava rastro, e é o que escondia o toque no Google sem `login` nem `entrar_falhou`).
+  Consulta "voltou em 24h × não voltou": `supabase/consultas/retorno_24h.sql` (sem mudança no banco). Eventos de
+  ações-chave depois do primeiro registro: aguardam a lista aprovada; a Política e as fichas das lojas precisam
+  cobri-los antes de juntar.
 - Fila no aparelho (até 200), envio em lote pela função `registrar_eventos`; sem rede ou sem o SQL, fica na fila.
 - **Rodar `supabase/046_eventos_de_uso.sql`** antes de publicar o app. A Política (1.7, seções 3 e 10) já cobre os
   eventos; texto aprovado em 14/12.
