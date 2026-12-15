@@ -9,6 +9,18 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Eventos de uso próprios (14/12, item 173, no código, falta rodar o SQL, aprovar a Política e publicar)
+
+- Sem PostHog: o app grava no Supabase 10 eventos, do primeiro acesso ao primeiro registro (lista em `eventos.js`):
+  `abriu`, `tela`, `entrar_toque`, `codigo_enviado`, `entrar_falhou`, `login`, `convite_aberto`, `convite_aceito`,
+  `familia_criada`, `primeiro_registro`. Sem nome, e-mail, texto digitado nem dado do bebê.
+- Fila no aparelho (até 200), envio em lote pela função `registrar_eventos`; sem rede ou sem o SQL, fica na fila.
+- **Rodar `supabase/046_eventos_de_uso.sql`** antes de publicar o app. **A Política de Privacidade ainda não cobre
+  estes eventos:** o texto novo precisa de aprovação e tem de estar no ar antes da versão do app.
+- Funil "onde param": `supabase/consultas/funil_onde_param.sql` (falta pôr no painel Funil do Soneca).
+- Nas lojas, ao enviar a versão: ver `APP-STORE.md` e `PLAY-STORE.md`.
+- Teste: `node testes/eventos.mjs`. O SQL ainda não rodou em banco nenhum.
+
 ## Mamadeira: atalhos de ml pelo mês de vida (13/12, item 114, no código, falta publicar)
 
 - Seis botões de 30 em 30 ml, o preparo da fórmula. O primeiro sobe com o mês de vida: 30 no 1º, 60 no 2º,

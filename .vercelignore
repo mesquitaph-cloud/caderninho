@@ -28,6 +28,7 @@ loja/
 # Também só do app. Ficam no site: legal.js, janela.js e o que ele importa (util.js, noite.js).
 /aviso83.js
 /convite35.js
+/eventos.js
 /lembrete.js
 /login.js
 /noites.js

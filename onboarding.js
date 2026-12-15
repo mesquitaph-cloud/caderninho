@@ -5,7 +5,8 @@
 //   - a rota de entrada pela conta (entryRoute);
 //   - a lista de etapas de cada caso (onbSteps);
 //   - as contas das telas de sono (horário do "Dormiu às", frase e régua da janela, aviso da soneca tardia).
-// Nada daqui fala com o Supabase: até "Criar família", as respostas existem só neste aparelho.
+// Nada daqui fala com o Supabase: até "Criar família", as respostas existem só neste aparelho (os eventos de
+// uso, eventos.js, levam só o nome do passo).
 import { MIN, HOUR, pad, startOfDay, addDays, lsGet, lsSet } from './util.js';
 import { monthsOld, wakeRef, fmtDur } from './janela.js';
 
