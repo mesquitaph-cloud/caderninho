@@ -24,6 +24,7 @@ import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
+import { criarEventos, passoDe } from './eventos.js';
 import { seenKey as semanaKey, weekData, weekPopHtml, weekFile, canShareImage } from './semana.js';
 import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pediatra.js';
 
@@ -31,6 +32,15 @@ import { reportStats, reportHtml, reportPlain, periodShort, pdfName } from './pe
 const PHONE = window.Capacitor?.isNativePlatform?.() ? phoneKeys(localStorage) : null;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, PHONE ? { global: { fetch: phoneFetch(PHONE) } } : undefined);
 const $ = id => document.getElementById(id);
+// Eventos de uso (item 173): a lista está em eventos.js. Sem o supabase/046, ficam na fila do aparelho.
+const eventos = criarEventos({
+  enviar: async (aparelho, lote) => !(await sb.rpc('registrar_eventos', { p_aparelho: aparelho, p_lote: lote })).error,
+  contexto: async () => ({ plataforma: NATIVE ? ANDROID ? 'android' : 'ios' : 'web', versao: NATIVE && appPlugin ? (await novVersion()) || null : null }),
+});
+const { registrar, umaVez } = eventos;
+addEventListener('online', eventos.descarregar);
+document.addEventListener('visibilitychange', eventos.descarregar);
+setTimeout(eventos.descarregar, 3000);   // o que ficou da última vez
 const SCREENS = ['scrLoading','scrWelcome','scrLogin','scrName','scrPaste','scrTerms','scrBabyOk','scrInvite','scrOnb','scrMain'];
 const KEEP_DAYS = 60;
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
@@ -99,10 +109,13 @@ async function boot() {
 
   // Voltou do Google sem entrar (cancelou ou deu erro): o endereço traz "#error=...".
   const googleFailed = /[#&]error/.test(location.hash);
+  if (googleFailed) umaVez('falhou:google', 'entrar_falhou', { metodo: 'google' });
   const { data: { session } } = await sb.auth.getSession();
   // Onboarding v02 (18/11): o login vem no fim das perguntas, e as respostas ficam só neste aparelho.
   // A decisão de para onde ir está em onboarding.js (entryRoute), com testes.
   const saved = onbLoad(), inv = lsGet('cad-invite');
+  umaVez('abriu', 'abriu', { logado: !!session });
+  if (inv) umaVez('convite', 'convite_aberto');
   if (!session) {
     st.user = null;
     if (googleFailed) history.replaceState(null, '', location.pathname + location.search);
@@ -110,7 +123,7 @@ async function boot() {
     if (r === 'resume') {
       onbRestore(saved);
       if (googleFailed && O.k === 'login') err('errSso', 'Não foi possível entrar com o Google. Tente de novo ou use o código por e-mail.');
-    } else if (r === 'welcome' && !googleFailed && !gone) show('scrWelcome');
+    } else if (r === 'welcome' && !googleFailed && !gone) { umaVez('tela:boas_vindas', 'tela', { passo: 'boas_vindas' }); show('scrWelcome'); }
     else {
       showLogin(false);
       if (googleFailed) err('errSso', 'Não foi possível entrar com o Google. Tente de novo ou use o código por e-mail.');
@@ -125,6 +138,7 @@ async function boot() {
   // com a versão vigente (VERSOES-TERMOS.md). A marca só some quando o aceite está gravado.
   await loadConsents();
   if (lsGet(LOGIN_FLAG)) {
+    umaVez('login', 'login', { metodo: lsGet(LOGIN_VIA) });
     if (hasConsent('terms') || await addConsent('terms')) lsSet(LOGIN_FLAG, null);
   }
   // select('*'): o "Você é" e o aviso da janela de sono (024) vêm junto quando existem.
@@ -178,7 +192,11 @@ function showLogin(flow, fromWelcome) {
 }
 // Tocou num botão de entrar: a frase "Ao continuar, você aceita..." vale como aceite, gravado depois do
 // login (a marca sobrevive ao redirecionamento do Google). Nada vai ao banco antes de existir conta.
-const loginMark = () => lsSet(LOGIN_FLAG, '1');
+const LOGIN_VIA = 'cad-login-via';   // o último jeito tocado, só para o evento "login"
+function loginMark(metodo) {
+  lsSet(LOGIN_FLAG, '1'); lsSet(LOGIN_VIA, metodo);
+  umaVez('toque:' + metodo, 'entrar_toque', { metodo });
+}
 // Domínio digitado errado (29/11): antes de enviar, a tela sugere o certo. "Sim" envia para o corrigido;
 // "Enviar como digitei" envia o que está no campo. Mexer no campo tira a sugestão.
 let fixEmail = null;
@@ -190,7 +208,7 @@ function suggestFix(email) {
 }
 $('emailIn').addEventListener('input', () => suggestFix(null));
 $('fEmail').addEventListener('submit', async e => {
-  e.preventDefault(); err('errEmail'); loginMark();
+  e.preventDefault(); err('errEmail'); loginMark('email');
   if (fixEmail) $('emailIn').value = fixEmail;
   const email = $('emailIn').value.trim().toLowerCase();
   const fix = !fixEmail && emailFix(email);
@@ -200,7 +218,7 @@ $('fEmail').addEventListener('submit', async e => {
 });
 $('fixKeep').onclick = () => {
   if (!$('fEmail').reportValidity()) return;
-  err('errEmail'); loginMark(); suggestFix(null);
+  err('errEmail'); loginMark('email'); suggestFix(null);
   enterEmail($('emailIn').value.trim().toLowerCase(), $('fixKeep'));
 };
 async function enterEmail(email, btn) {
@@ -229,6 +247,7 @@ async function sendCode() {
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error && !justSent(error)) return null;
   lsSet(CODE_KEY, markSent(lsGet(CODE_KEY), email, Date.now()));
+  umaVez('codigo', 'codigo_enviado');
   return error ? 'before' : 'now';
 }
 function sentText(again) {
@@ -277,6 +296,7 @@ $('fCode').addEventListener('submit', async e => {
   const { error } = await sb.auth.verifyOtp({ email: loginEmail, token, type: 'email' });
   busy(btn, false);
   if (error) {
+    if (badCode(error)) umaVez('falhou:email', 'entrar_falhou', { metodo: 'email' });
     if (badCode(error)) return loginNotice('Código não aceito', 'Use o último código enviado. O e-mail pode demorar alguns minutos para chegar.');
     return err('errCode', 'Não foi possível entrar. Confira a conexão e tente de novo.');
   }
@@ -358,7 +378,7 @@ async function nonces() {
 }
 
 async function nativeLogin(provider, btn) {
-  err('errSso'); busy(btn, true); loginMark();
+  err('errSso'); busy(btn, true); loginMark(provider);
   try {
     // No Android, o Google pede o ID do cliente Web (o cliente Android só existe no Google Cloud, ligado
     // à assinatura do app); no iPhone, o do cliente iOS.
@@ -388,6 +408,7 @@ async function nativeLogin(provider, btn) {
   } catch (e) {
     busy(btn, false); socialReady = null;
     if (/cancel/i.test(e?.message || '')) return; // fechou a janela: fica na entrada, sem aviso
+    umaVez('falhou:' + provider, 'entrar_falhou', { metodo: provider });
     err('errSso', 'Não foi possível entrar com ' + SSO_NAME[provider] + '. Tente de novo ou use o código por e-mail.');
   }
 }
@@ -395,7 +416,7 @@ async function nativeLogin(provider, btn) {
 $('appleBtn').onclick = () => nativeLogin('apple', $('appleBtn'));
 $('googleBtn').onclick = async () => {
   if (NATIVE) return nativeLogin('google', $('googleBtn'));
-  err('errSso'); busy($('googleBtn'), true); loginMark();
+  err('errSso'); busy($('googleBtn'), true); loginMark('google');
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
   if (error) { busy($('googleBtn'), false); err('errSso', 'Não foi possível abrir o Google. Confira a conexão e tente de novo.'); }
 };
@@ -459,7 +480,7 @@ $('scrName').addEventListener('click', e => {
 });
 // Boas-vindas: "Começar" abre as perguntas do bebê; "Já tenho conta" vai ao login.
 $('wStart').onclick = () => onbStart('start', 'novo');
-$('wLogin').onclick = () => showLogin(false, true);
+$('wLogin').onclick = () => { umaVez('tela:ja_tenho_conta', 'tela', { passo: 'ja_tenho_conta' }); showLogin(false, true); };
 $('backPaste').onclick = () => { show('scrLoading'); startApp(); };
 
 /* ---------- aceites (015) ---------- */
@@ -559,6 +580,7 @@ async function showInvite(tok) {
     if (!error) await addConsent('invite', { family_id: fid });
     busy($('acceptInvite'), false);
     if (error) return err('errInvite', errMsg(error));
+    registrar('convite_aceito');
     lsSet('cad-invite', null); await loadFamilies(); openFamily(fid);
   };
 }
@@ -615,6 +637,8 @@ function onbDraw() {
   if (!steps.includes(O.k)) O.k = steps[0];
   const k = O.k, i = steps.indexOf(k);
   onbPut();
+  const passo = onbFrom !== 'profile' && passoDe(k);
+  if (passo) umaVez('tela:' + passo, 'tela', { passo });
   if (k === 'login') return showLogin(true);
   const f = forms(O.sex), now = Date.now();
   // Voltar: não há na primeira tela de quem já tem conta (não tem para onde).
@@ -785,6 +809,7 @@ async function onbCreate() {
     family_name: O.fam.trim(), baby_name: O.name.trim(), baby_birth: O.birth || null,
   });
   if (error) return errMsg(error);
+  registrar('familia_criada', { outra: onbFrom === 'profile' });
   const { data: bb } = await sb.from('babies').select('id').eq('family_id', fid).order('created_at');
   const bid = bb?.[0]?.id;
   if (bid && O.sex) await sb.from('babies').update({ sex: O.sex }).eq('id', bid);
@@ -797,7 +822,8 @@ async function onbCreate() {
   // 30 minutos atrás). Pular não registra nada.
   if (bid && O.sleep) {
     const t = O.sleep === 'wake' ? wakeStart(O.at, now) : sleepStart(O.sat, now);
-    await sb.from('entries').insert({ family_id: fid, baby_id: bid, ...fields({ kind: O.sleep, t }) });
+    const { error } = await sb.from('entries').insert({ family_id: fid, baby_id: bid, ...fields({ kind: O.sleep, t }) });
+    if (!error) umaVez('registro:perguntas', 'primeiro_registro', { origem: 'perguntas' });
   }
   // A duração da última soneca fica só neste aparelho (ainda não entra na conta da janela).
   if (bid && O.sleep === 'wake' && O.nap) lsSet('cad-ultsoneca-' + bid, O.nap);
@@ -2355,6 +2381,7 @@ async function addEntry(ev) {
   // 23505: a dose já foi marcada (duas pessoas marcaram juntas). Recarrega para mostrar quem marcou.
   if (error?.code === '23505') { toast('Alguém já marcou esta dose.'); await loadEntries(); refresh(); return null; }
   if (error) { toast('Não foi possível salvar. Confira a conexão.'); return null; }
+  umaVez('registro:app', 'primeiro_registro', { origem: 'app' });
   if (lull && lull.t <= ev.t) await ninarClose(lull, ev.t);
   st.entries.set(data.id, withT(data)); st.freshId = data.id; render(); remLater();
   // Quem viu o pedido do sono (item 116) não vê o de avaliação no mesmo registro.
@@ -5224,6 +5251,7 @@ async function deleteAccount() {
   await sb.functions.invoke('apple-login', { body: { action: 'revoke' } }).catch(() => {});
   const { error } = await sb.rpc('delete_my_account');
   if (error) { S.err = 'Não foi possível apagar a conta. Confira a conexão e tente de novo.'; return drawAccount(); }
+  eventos.esquecer();
   await sono?.clear();
   // O login já não existe no banco: basta esquecer a sessão neste celular.
   await sb.auth.signOut({ scope: 'local' }).catch(() => {});

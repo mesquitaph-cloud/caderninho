@@ -398,6 +398,8 @@ createClient = (...a) => {
   c.auth.signInWithIdToken = async () => { entrar(); return { error: null }; };
   c.auth.updateUser = async () => { window.escritas.push('auth:updateUser'); return { error: null }; };
   c.rpc = async (name, args) => {
+    // Eventos de uso (item 173): não são gravação da família; ficam em window.eventos, para testes/eventos.mjs.
+    if (name === 'registrar_eventos') { (window.eventos ||= []).push(...args.p_lote.map(e => ({ ...e, aparelho: args.p_aparelho }))); return { data: null, error: null }; }
     if (!/^invite_(info|baby)$/.test(name)) window.escritas.push('rpc:' + name);
     // O que o app manda ao abrir (itens 93 e 172), para testes/abertura.mjs. ?antes045=1: o banco sem o supabase/045.
     if (name === 'log_open') {
