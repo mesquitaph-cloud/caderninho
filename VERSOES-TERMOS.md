@@ -35,6 +35,11 @@ Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.6 ficou em `termos
   famílias os recebem (legítimo interesse). Sem versão nova nem aceite de novo; quem aceitou a 1.7 antes do
   acréscimo não é perguntado outra vez.
 
+- **Acréscimo de 14/12, antes de entrar em vigor (item 173):** linha nova na seção 3 para os passos no app
+  (eventos de uso, desde a primeira abertura, com número aleatório do aparelho; legítimo interesse) e, na seção 10,
+  o apagamento junto com a conta e depois de 12 meses. Sem versão nova nem aceite de novo. Texto aprovado pelo
+  Patrick em 14/12; advogado ainda não revisou. Banco: `supabase/046_eventos_de_uso.sql`.
+
 ## 1.6 (09/12/2026): todos os membros convidam (item 05)
 
 Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.5 ficou em `termos/1.5.html` e
