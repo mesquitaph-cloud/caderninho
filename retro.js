@@ -116,7 +116,7 @@ export function openRetro(data, { test = false, onClose } = {}) {
   const { items, totals, months, name, tEnd } = data;
   const yToday = place(items, items[0].t, tEnd);
   const el = document.createElement('div');
-  el.className = 'rt'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', retroTitle(name, months));
+  el.className = 'rtov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', retroTitle(name, months));
   el.innerHTML = `<div class="rt-track"><span class="rt-line"></span>
       ${items.map((it, i) => it.mes ? `<span class="rt-mes" data-i="${i}" style="top:${it.y}px">${it.mes}</span>`
         : it.pill ? `<div class="rt-pill" data-i="${i}" style="top:${it.y}px"><small>${esc(it.small)}</small><b>${esc(it.pill)}</b></div>`
