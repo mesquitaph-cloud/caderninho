@@ -5412,15 +5412,24 @@ function retroInvite() {
   $('ask').querySelector('.cbox').classList.add('rtinv');
   $('ask').querySelector('h3').insertAdjacentHTML('beforebegin', CAPI);
 }
+let retroBusy = false;
 async function startRetro() {
+  if (retroBusy) return;
+  retroBusy = true;
   const b = st.baby, months = retroAge(b.birth_date);
-  const entries = await allEntries(sb, b.id, new Date(b.birth_date + 'T00:00').toISOString());
-  if (!entries) return toast('Não foi possível carregar os registros.');
-  const url = id => PHOTO_URL.get(photosOf(id)[0]?.path) || '';
-  // As fotos já carregadas, para não aparecerem em branco no meio da animação.
-  await Promise.all([...new Set(st.milestones.flatMap(m => photosOf(m.id).map(p => PHOTO_URL.get(p.path))).filter(Boolean))].map(u => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = u; setTimeout(r, 3000); })));
-  openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => url(m.id), birthPhoto: url(birthMoment()?.id), measures: st.measures,
-    members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro });
+  // Retorno na hora: o aviso fica até a retrospectiva abrir.
+  toast('Preparando a retrospectiva…'); clearTimeout(toast.t);
+  try {
+    const url = id => PHOTO_URL.get(photosOf(id)[0]?.path) || '';
+    // As fotos já carregadas, para não aparecerem em branco no meio da animação (junto com a busca dos registros).
+    const fotos = Promise.all([...new Set(st.milestones.flatMap(m => photosOf(m.id).map(p => PHOTO_URL.get(p.path))).filter(Boolean))].map(u => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = u; setTimeout(r, 3000); })));
+    const [entries] = await Promise.all([allEntries(sb, b.id, new Date(b.birth_date + 'T00:00').toISOString()), fotos]);
+    if (!entries) { toast('Não foi possível carregar os registros.'); return; }
+    $('toast').hidden = true;
+    openRetro(retroData({ baby: b, entries, moments: moments(), photoOf: m => url(m.id), birthPhoto: url(birthMoment()?.id), measures: st.measures,
+      members: st.members, creator: st.family.creator_id, names: st.names, months }), { test: !!window.testeRetro });
+  } catch (e) { toast('Não foi possível abrir a retrospectiva. Tente de novo.'); }
+  finally { retroBusy = false; }
 }
 
 // Carrossel das fases (item 154): abre na de hoje e, ao redesenhar a aba, volta para a que estava à vista.
