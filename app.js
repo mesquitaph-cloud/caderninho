@@ -2428,15 +2428,25 @@ async function novCardLater() {
 }
 $('ask').addEventListener('click', e => { if (e.target.closest('[data-nov]')) closeAsk(); });
 
-/* ---------- Dia em que abriu o app (item 93, supabase/028) ---------- */
-// Dado técnico de uso para medir retenção: uma linha por pessoa e por dia, sem hora nem aparelho. O celular
-// pede no máximo uma vez por dia (a marca fica neste aparelho); o dia certo é o do banco. Sem a tabela, sem
-// rede ou com erro: não grava e não avisa, e tenta de novo na próxima abertura.
-function logOpen() {
+/* ---------- Dia em que abriu o app (item 93, supabase/028) e os avisos (itens 172 e 148, supabase/045) ---------- */
+// Dado técnico de uso: uma linha por pessoa e por dia, sem hora. No app, a linha leva também a plataforma, a
+// permissão de notificação do celular (só lê, nunca pede) e a chave "Todas as notificações". O celular pede uma
+// vez por dia e de novo se algo disso mudar (a marca fica neste aparelho); o dia certo é o do banco. Sem a
+// tabela, sem rede ou com erro: não grava e não avisa, e tenta de novo na próxima abertura.
+async function logOpen() {
   if (!st.user) return;
-  const hoje = localDate(Date.now());
-  if (lsGet('cad-aberto') === hoje) return;
-  sb.rpc('log_open').then(({ error }) => { if (!error) lsSet('cad-aberto', hoje); }, () => {});
+  let dados;
+  if (NATIVE) {
+    // 'prompt-with-rationale' (Android): a pessoa já recusou uma vez.
+    const perm = (await medNotif.checkPermissions().catch(() => null))?.display;
+    dados = { p_platform: ANDROID ? 'android' : 'ios', p_notif: !perm ? null : perm === 'granted' || perm === 'prompt' ? perm : 'denied', p_all_on: allOn() };
+  }
+  const marca = [localDate(Date.now()), ...Object.values(dados || {})].join();
+  if (lsGet('cad-aberto') === marca) return;
+  let { error } = await sb.rpc('log_open', dados);
+  // Antes de rodar o supabase/045 o banco só conhece a função sem dados: grava ao menos o dia.
+  if (error?.code === 'PGRST202' && dados) return void sb.rpc('log_open').then(() => {}, () => {});
+  if (!error) lsSet('cad-aberto', marca);
 }
 
 /* ---------- Aviso de versão nova (item 72, prévia aprovada em 17/11: o cartão) ---------- */
