@@ -168,7 +168,7 @@ export function openRetro(data, { test = false, onClose, video = null } = {}) {
     <div class="rt-big" hidden><div class="rt-art"></div><div class="rt-txt rt-tb"><b></b><span></span><p></p></div><div class="rt-txt rt-ts"><b></b><span></span></div></div>
     <div class="rt-end" hidden><div class="rt-head">${CAPI}<h2>${esc(retroShort(name, months))}</h2></div>
       <div class="rt-grid">${totals.map(([v, l]) => `<div class="rt-tile"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>
-      <div class="rt-foot"><button class="save" data-rt="again">Ver de novo</button>${video ? `<button class="ghost" data-rt="video" hidden>${VIDEO_TEXTO.botao}</button><button class="ghost" data-rt="refazer" hidden>${VIDEO_TEXTO.refazer}</button><div class="rt-prog" hidden><div class="rt-pg" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div><button class="ghost" data-rt="cancel">${VIDEO_TEXTO.cancelar}</button></div>` : ''}<button class="ghost" data-rt="close">Fechar</button><small>soneca.app.br</small></div></div>`;
+      <div class="rt-foot"><button class="save" data-rt="again">Ver de novo</button>${video ? `<div class="rt-prog"><button class="ghost rt-vb" data-rt="video" hidden><i></i><span>${VIDEO_TEXTO.botao}</span></button><button class="ghost" data-rt="cancel" hidden>${VIDEO_TEXTO.cancelar}</button></div><button class="ghost" data-rt="refazer" hidden>${VIDEO_TEXTO.refazer}</button>` : ''}<button class="ghost" data-rt="close">Fechar</button><small>soneca.app.br</small></div></div>`;
   document.body.appendChild(el);
   const $ = s => el.querySelector(s), track = $('.rt-track'), line = $('.rt-line'), tip = $('.rt-tip'), big = $('.rt-big'), end = $('.rt-end'), bar = $('.rt-bar i');
   const nodes = [...track.querySelectorAll('[data-i]')];
@@ -210,15 +210,16 @@ export function openRetro(data, { test = false, onClose, video = null } = {}) {
   const play = () => { cancelAnimationFrame(raf); start = null; raf = requestAnimationFrame(frame); };
   // Vídeo (gerenciador global em app.js): botão → progresso (com Cancelar) → vídeo salvo. Fechar esta tela não cancela:
   // a geração continua e a faixa do topo mostra o andamento.
-  const vBtn = $('[data-rt="video"]'), vRef = $('[data-rt="refazer"]'), vProg = $('.rt-prog');
+  const vBtn = $('[data-rt="video"]'), vRef = $('[data-rt="refazer"]'), vCan = $('[data-rt="cancel"]');
   let vOff = null, vOk = false;
   const vRender = () => {
     if (!vBtn || !vOk) return;
     const e = video.estado(), fazendo = e.fase === 'fazendo';
-    vBtn.hidden = fazendo; vProg.hidden = !fazendo; vRef.hidden = fazendo || !e.salvo;
-    vBtn.textContent = e.salvo ? VIDEO_TEXTO.salvo : VIDEO_TEXTO.botao;
-    const pg = vProg.querySelector('.rt-pg'); pg.setAttribute('aria-valuenow', e.pct); pg.querySelector('i').style.width = e.pct + '%';
-    pg.querySelector('span').textContent = VIDEO_TEXTO.fazendo + ' ' + e.pct + ' %';
+    vBtn.hidden = false; vCan.hidden = !fazendo; vRef.hidden = fazendo || !e.salvo;
+    vBtn.classList.toggle('fazendo', fazendo); vBtn.disabled = fazendo;
+    if (fazendo) vBtn.setAttribute('aria-busy', 'true'); else vBtn.removeAttribute('aria-busy');
+    vBtn.querySelector('i').style.width = fazendo ? e.pct + '%' : '0';
+    vBtn.querySelector('span').textContent = fazendo ? VIDEO_TEXTO.fazendo + ' ' + e.pct + ' %' : e.salvo ? VIDEO_TEXTO.salvo : VIDEO_TEXTO.botao;
   };
   if (video) {
     video.aberto?.(true);
