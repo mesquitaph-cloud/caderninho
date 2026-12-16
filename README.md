@@ -1165,9 +1165,20 @@ mesmos, porque o texto cita os itens pelo número.
 
 **Quando vier a cobrança** (versão seguinte, com aviso 30 dias antes; famílias pioneiras grátis para sempre)
 
+- **169 · Modelo de assinatura** (Patrick, 16/12; nada programado). Substitui, do decidido em 07 e 10/10, o teste
+  de 7 dias e o "só vê o que já anotou" sem assinatura:
+  - Registros grátis para sempre.
+  - Tendências, janela de sono e todo o resto ficam na versão paga.
+  - Os primeiros 30 dias têm tudo aberto, sem cartão. Do dia 31 em diante, quem quiser continuar com a parte paga
+    assina; quem não assinar continua anotando.
+  - Continua valendo: R$ 9,90 por mês por família, pelas lojas; aviso 30 dias antes de começar a cobrar; famílias
+    pioneiras (criadas antes do início da cobrança) com tudo grátis para sempre.
+  - Em aberto: a lista exata do que é grátis e pago além de Tendências e janela de sono; plano anual; data de
+    início; pessoa física ou empresa; o fim da regra de apagar os dados 6 meses depois do fim da assinatura.
+  - Os Termos publicados ainda dizem 7 dias: **antes de cobrar, é preciso uma versão nova deles**.
 - Assinatura pelas lojas, com os 7 dias grátis contados pelo app; Supabase no plano Pro, com cópias de
   segurança, e a frase da seção 10 da Política trocada; tarefa que avisa e apaga famílias 6 meses depois
-  do fim da assinatura.
+  do fim da assinatura. O prazo de 7 dias mudou e a regra dos 6 meses está em aberto (item 169).
 
 **Fora do `main`**
 
@@ -1525,6 +1536,8 @@ dias depois de criar a família são grátis, sem assinar nem cadastrar cartão;
 Cópia dos dados por e-mail em até 15 dias, sem botão por enquanto. Supabase no plano Free, sem cópias de
 segurança (a política diz isso): para cobrar, vale passar ao Pro e trocar a frase da seção 10. Preço R$ 9,90 por mês, uma assinatura para a família toda.
 Sem assinatura, depois do teste, a família só vê o que já anotou (e gera o relatório), sem registros novos.
+**Mudou em 16/12 (item 169, em "Próximos passos"):** o teste passa a 30 dias e os registros seguem grátis depois
+dele; a regra dos 6 meses está em aberto.
 Decidido em 10/10: a versão 1.0 da App Store sai **grátis**, sem assinatura; a cobrança vem numa versão seguinte, com aviso no app e por e-mail 30 dias antes. **Famílias pioneiras** (criadas antes do início da cobrança) ficam grátis para sempre, com todos os membros, inclusive os que entrarem depois. O site sai do ar quando o app entrar na loja; só `/privacidade` e `/termos` continuam públicos (a Apple exige o endereço da política). O Soneca não envia nada a pediatras: a família gera o PDF e manda ela mesma. Telas novas passam
 antes pela prévia; mudança no banco vira arquivo novo em `supabase/`.
 
@@ -1544,6 +1557,7 @@ antes pela prévia; mudança no banco vira arquivo novo em `supabase/`.
 assinatura guardados 5 anos, e a tarefa agendada que avisa e apaga famílias 6 meses depois do fim da
 assinatura de todos os membros. Estatísticas de uso saíram da versão 1.0; se vierem, voltam à política
 antes, desligadas por padrão e sem nada do que foi anotado.
+Os 7 dias grátis viraram 30 e a regra dos 6 meses está em aberto (16/12, item 169, em "Próximos passos").
 
 **Já resolvido:** aceites, páginas públicas, Perfil › Privacidade e sair da família sem deixar o nome (no
 código em 07/10, seção "Política, Termos e aceites"); apagar a conta no Perfil, com as sugestões apagadas junto (012 e 014, no ar em 07/10);
