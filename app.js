@@ -19,10 +19,11 @@ import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opi
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
          novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
-import { remPlan } from './lembrete.js';
+import { remAsk, remSeen, remPlan } from './lembrete.js';
 import { taskTimes, sameTask, daySlots } from './tarefas.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
 import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
+import { oneLoad } from './carga.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
@@ -841,6 +842,7 @@ async function onbCreate() {
 
 /* ---------- abrir família ---------- */
 function clearBabyData() {
+  entryLoad.drop(); extras.drop(); extrasOf = null; extrasAt = 0;
   st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.routinesFor = null; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
 }
 async function openFamily(fid) {
@@ -864,7 +866,7 @@ async function openFamily(fid) {
   // Outro bebê: nada do anterior fica na tela se alguma consulta falhar.
   if (st.baby?.id !== prevBaby) clearBabyData();
   subscribe(fid);
-  await Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]);
+  await Promise.all([loadEntries(), loadMeds(), loadExtras()]);
   st.tab = 'home'; FP.invite = null;
   show('scrMain'); render(); ftSync(); openAlertDose(); openRemTap(); avisoLoad();
 }
@@ -887,11 +889,19 @@ let entriesFrom = Infinity;
 const baseSince = () => Math.min(startOfDay(Date.now() - KEEP_DAYS * DAY), prevMonth());
 // Um mês mais antigo do resumo precisa dos registros desde a véspera do dia 1º (o sono da virada).
 const monthSince = m => Math.min(baseSince(), addDays(m, -1));
-async function loadEntries() {
+// Uma carga por vez (item 184): quem pede enquanto ela roda espera a mesma. staleEntries() antes de pedir
+// quando o dado novo pode não estar nela (voltou para o app, chegou um push, outro celular mudou algo).
+const entryLoad = oneLoad();
+const staleEntries = () => entryLoad.stale();
+function loadEntries() {
   const b = st.baby;
-  if (!b) { st.entries = new Map(); entriesFrom = Infinity; return; }
+  if (!b) { st.entries = new Map(); entriesFrom = Infinity; return Promise.resolve(); }
   // Recarregar com um mês antigo aberto no resumo já traz desde ele.
-  const t0 = st.view === 'month' && st.month ? monthSince(clampMonth(st.month)) : baseSince(), since = new Date(t0).toISOString();
+  const t0 = st.view === 'month' && st.month ? monthSince(clampMonth(st.month)) : baseSince();
+  return entryLoad.run(b.id, t0, () => fetchEntries(b, t0));
+}
+async function fetchEntries(b, t0) {
+  const since = new Date(t0).toISOString();
   const fresh = new Map(), q = entryQ = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from('entries').select('*').eq('baby_id', b.id)
@@ -964,19 +974,22 @@ async function loadRoutines() {
 // guardado só na memória. Antes de enviar, a foto é reduzida no celular: no máximo 1.280 px e ~300 KB, e como o
 // desenho é refeito do zero, o JPEG sai sem os dados de local da câmera.
 const BUCKET = 'momentos', PHOTO_MAX = 3;
-const PHOTO_URL = new Map();
+const PHOTO_URL = new Map(), PHOTO_SIGNED = new Map();
+// O link vale 6 horas: pede outro perto do fim. Enquanto vale, o mesmo link evita baixar a foto de novo.
+const PHOTO_FRESH = 5 * HOUR;
 const photoStore = () => sb.storage.from(BUCKET);
 async function signPaths(paths) {
-  const need = [...new Set(paths)].filter(p => p && !PHOTO_URL.has(p)); if (!need.length) return;
+  const need = [...new Set(paths)].filter(p => p && !(PHOTO_URL.has(p) && Date.now() - PHOTO_SIGNED.get(p) < PHOTO_FRESH)); if (!need.length) return;
   const { data } = await photoStore().createSignedUrls(need, 6 * 3600).catch(() => ({}));
-  for (const x of data || []) if (x.signedUrl) PHOTO_URL.set(x.path, x.signedUrl);
+  for (const x of data || []) if (x.signedUrl) { PHOTO_URL.set(x.path, x.signedUrl); PHOTO_SIGNED.set(x.path, Date.now()); }
 }
+const photosOld = () => [...st.photos.map(p => p.path), st.baby?.photo_path].some(p => p && Date.now() - PHOTO_SIGNED.get(p) > PHOTO_FRESH);
 // Sem o SQL 038 rodado a tabela não existe: o app segue sem fotos.
-async function loadPhotos() {
-  PHOTO_URL.clear(); st.photos = [];
-  const ids = st.milestones.map(m => m.id);
-  if (ids.length) { const { data, error } = await sb.from('milestone_photos').select('*').in('milestone_id', ids); if (!error) st.photos = data || []; }
-  await signPaths([...st.photos.map(p => p.path), st.baby?.photo_path]);
+async function fetchPhotos(milestones) {
+  const ids = milestones.map(m => m.id);
+  if (!ids.length) return { ok: true, photos: [] };
+  const { data, error } = await sb.from('milestone_photos').select('*').in('milestone_id', ids);
+  return { ok: !error, photos: error ? [] : data || [] };
 }
 const photosOf = id => st.photos.filter(p => p.milestone_id === id).sort((a, b) => a.position - b.position);
 // A foto do nascimento (item 157) fica num momento escondido, de key "nascimento", para não mudar o banco. Fora do
@@ -1056,31 +1069,79 @@ async function setBabyPhoto(foto) {
   b.photo_path = path; if (old) { await dropPhotos([old]); PHOTO_URL.delete(old); }
   await signPaths([path]); return true;
 }
-async function loadGrowth() {
+/* ---------- medidas, momentos e dúvidas (item 184) ---------- */
+// Não têm canal ao vivo. Buscados ao abrir o app ou trocar de bebê, ao puxar para atualizar e ao entrar
+// numa tela que os mostra (também ao voltar para o app já nela); não a cada volta ao app.
+const extras = oneLoad();
+let extrasOf = null, extrasAt = 0, extrasDue = false, seenScreen = '';
+const EXTRAS_AGAIN = 30000;   // alternar entre as abas não busca de novo
+// O que está no celular (para saber se algo foi salvo aqui durante a busca, ou se a tela precisa mudar).
+const byId = l => [...l].sort((a, b) => a.id < b.id ? -1 : 1);
+const extrasData = () => JSON.stringify([st.measures, st.milestones, byId(st.photos), byId(st.questions)]);
+const extrasView = () => extrasData() + JSON.stringify([st.growthOk, st.questionsOk, [...PHOTO_URL.values()].sort()]);
+function loadExtras() {
   const b = st.baby;
-  if (!b) { st.measures = st.weights = st.lengths = []; st.milestones = []; st.photos = []; return; }
+  if (!b) { st.measures = st.weights = st.lengths = []; st.milestones = []; st.photos = []; st.questions = []; return Promise.resolve(); }
+  return extras.run(b.id, 0, latest => fetchExtras(b, latest, 1));
+}
+// Os dados antigos ficam na tela até os novos chegarem inteiros; uma busca que falha não apaga o que há.
+async function fetchExtras(b, latest, again) {
+  const before = extrasData(), had = extrasOf === b.id;
+  const [g, q] = await Promise.all([fetchGrowth(b), sb.from('questions').select('*').eq('baby_id', b.id)]);
+  if (!latest() || st.baby?.id !== b.id) return;
+  // Salvaram algo neste celular durante a busca: o que veio pode não ter; busca de novo.
+  if (extrasData() !== before) return again ? fetchExtras(b, latest, again - 1) : undefined;
+  if (!had || g.ok) {
+    st.growthOk = g.tables; st.measures = g.measures; st.milestones = g.milestones; st.photos = g.photos;
+    splitMeasures();
+  }
+  if (!had || !q.error) { st.questionsOk = !q.error; st.questions = q.data || []; }
+  if (g.ok && !q.error) { extrasOf = b.id; extrasAt = Date.now(); }
+}
+async function fetchGrowth(b) {
   const [w, m] = await Promise.all([sb.from('weights').select('*').eq('baby_id', b.id),
                                     sb.from('milestones').select('*').eq('baby_id', b.id)]);
-  if (st.baby?.id !== b.id) return;
-  st.growthOk = !w.error && !m.error;
-  st.measures = sortWeights(w.data || []); st.milestones = sortMilestones(m.data || []);
-  splitMeasures();
-  await loadPhotos();
+  const milestones = sortMilestones(m.data || []), p = await fetchPhotos(milestones);
+  await signPaths([...p.photos.map(x => x.path), b.photo_path]);
+  const tables = !w.error && !m.error;
+  return { ok: tables && p.ok, tables, measures: sortWeights(w.data || []), milestones, photos: p.photos };
 }
 // Cada medida pode ter peso, comprimento ou os dois. O resto do app usa só os pesos.
 function splitMeasures() {
   st.weights = st.measures.filter(r => r.grams != null);
   st.lengths = st.measures.filter(r => r.cm != null);
 }
-// Dúvidas para a consulta. Sem canal ao vivo: antes do 010 a tabela não existe. Recarrega ao voltar
-// para o app, como o resto.
-async function loadQuestions() {
-  const b = st.baby;
-  if (!b) { st.questions = []; return; }
-  const { data, error } = await sb.from('questions').select('*').eq('baby_id', b.id);
-  if (st.baby?.id !== b.id) return;
-  st.questionsOk = !error; st.questions = data || [];
+// Busca de novo e, se mudou alguma coisa, redesenha.
+function refreshExtras(force) {
+  if (!st.baby || (!force && extrasOf === st.baby.id && Date.now() - extrasAt < EXTRAS_AGAIN)) return Promise.resolve();
+  const before = extrasView();
+  return loadExtras().then(() => { if (extrasView() !== before) redrawExtras(); }).catch(() => {});
 }
+// As telas que mostram medidas, momentos ou dúvidas: Meu bebê, Família e os resumos da semana e do mês.
+// O peso no alto da tela Hoje não conta, senão toda volta ao app buscaria tudo de novo.
+const extrasScreen = () => st.tab === 'mb' || st.tab === 'family' ? st.tab : st.tab === 'home' && st.view !== 'day' ? st.view : '';
+function checkExtras() {
+  if (S) return;   // com uma folha aberta, espera fechar
+  const k = extrasScreen(); if (k === seenScreen && !(k && extrasDue)) return;
+  seenScreen = k; if (!k) return;
+  extrasDue = false; refreshExtras();
+}
+// Sem redesenhar com o dedo na tela (arrasto) nem por baixo de uma folha (ao fechar, ela redesenha).
+let touching = false, redrawDue = false;
+function redrawExtras() {
+  if (S) return;
+  if (touching) { redrawDue = true; return; }
+  // A linha do tempo não volta para o fim se a pessoa estava olhando para trás.
+  const x = st.tab === 'mb' && $('paneMb').querySelector('.mbt'), at = x ? x.scrollLeft : 0, end = x && at >= x.scrollWidth - x.clientWidth - 2;
+  render();
+  const n = x && !end && $('paneMb').querySelector('.mbt'); if (n) n.scrollLeft = at;
+}
+addEventListener('touchstart', () => { touching = true; }, { passive: true, capture: true });
+for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => {
+  touching = e.touches.length > 0;
+  // Depois do toque virar clique, para o botão tocado não sumir antes.
+  if (!touching && redrawDue) setTimeout(() => { redrawDue = false; redrawExtras(); }, 350);
+}, { passive: true, capture: true });
 // Botões da família. Canal ao vivo à parte: antes do 008 a tabela não existe, e ela no mesmo canal
 // dos registros poderia derrubar a sincronização de tudo.
 // Mudou algo vindo de outro celular: redesenha a tela e, se estiver aberta, a lista de remédios.
@@ -1148,6 +1209,7 @@ function render() {
   else if (st.tab === 'trends') drawTrendsPane();
   else if (st.tab === 'mb') drawMbPane();
   renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); badgeLater(); winSyncLater(); sono?.later(); dockSize(); winMsgs();
+  checkExtras();
 }
 // Trocar de aba: começa do alto. Tocar na aba aberta volta para o alto dela. "anchor" leva até uma seção.
 function goTab(t, anchor) {
@@ -1186,7 +1248,7 @@ const ninarOpen = () => openLull(sortedEntries(), Date.now());
 async function ninarClose(n, end) {
   const { data, error } = await sb.from('entries').update({ duration_min: lullMinutes(n.t, end) }).eq('id', n.id).is('duration_min', null).select();
   if (error) { toast('Não foi possível salvar. Confira a conexão.'); return false; }
-  if (!data?.length) { await loadEntries(); render(); return false; }
+  if (!data?.length) { staleEntries(); await loadEntries(); render(); return false; }
   st.entries.set(n.id, withT(data[0])); return true;
 }
 // O Desfazer do "Dormiu" e do "Parar": apaga o sono (se houve) e a ninada volta a contar.
@@ -2382,7 +2444,7 @@ async function addEntry(ev) {
   const { data, error } = await sb.from('entries')
     .insert({ family_id: st.family.id, baby_id: st.baby.id, ...fields(ev) }).select().single();
   // 23505: a dose já foi marcada (duas pessoas marcaram juntas). Recarrega para mostrar quem marcou.
-  if (error?.code === '23505') { toast('Alguém já marcou esta dose.'); await loadEntries(); refresh(); return null; }
+  if (error?.code === '23505') { toast('Alguém já marcou esta dose.'); staleEntries(); await loadEntries(); refresh(); return null; }
   if (error) { toast('Não foi possível salvar. Confira a conexão.'); return null; }
   umaVez('registro:app', 'primeiro_registro', { origem: 'app' });
   if (lull && lull.t <= ev.t) await ninarClose(lull, ev.t);
@@ -2536,14 +2598,19 @@ async function remRun() {
     let since = +lsGet('cad-lembrete-desde');
     if (!since) lsSet('cad-lembrete-desde', String(since = Date.now()));
     if (!allOn() || st.track === false || !(await notifGranted())) { await remCancel(); return lsSet('cad-lembrete-at', null); }
-    // A família inteira, todos os bebês. Sem resposta, o que está marcado fica como está.
-    const { data, error } = await sb.from('entries').select('at,created_at').eq('family_id', fam.id)
-      .order('created_at', { ascending: false }).limit(1000);
-    if (error || st.family !== fam || st.baby !== b) return;
-    // "Sem anotar" conta da hora em que se anotou (created_at), não do horário escrito no registro.
-    const last = data.reduce((m, e) => Math.max(m, Date.parse(e.created_at || e.at)), 0);
+    // A família inteira, todos os bebês. Com o que já está no celular quando basta (item 184); senão, o
+    // banco. Sem resposta, o que está marcado fica como está.
+    let rows = [...st.entries.values()];
+    const ask = remAsk({ babies: st.babies.length, rows, created: Date.parse(b.created_at), from: entriesFrom });
+    if (ask) {
+      const { data, error } = await sb.from('entries').select('at,created_at').eq('family_id', fam.id)
+        .order('created_at', { ascending: false }).limit(ask);
+      if (error) return;
+      rows = rows.concat(data);
+    }
+    if (st.family !== fam || st.baby !== b) return;
+    const { last, days } = remSeen(rows);
     const base = Math.max(since, last || Date.parse(b.created_at) || 0);
-    const days = new Set(data.map(e => startOfDay(Date.parse(e.at)))).size;
     const now = Date.now(), old = remSaved(), passed = old.base === base ? old.ats.filter(t => t <= now) : [];
     const plan = remPlan({ base, days, now, sent: passed.length > 0, baby: b, rule: ruleOf(b), sleeps: sleepIntervals(sortedEntries()).out });
     await remCancel();
@@ -4761,7 +4828,7 @@ async function selectBaby(id) {
   st.trend.off = 0; st.trend.sel = null;
   // Outro bebê: nada do anterior pode aparecer com o nome deste.
   clearBabyData();
-  await Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]); render();
+  await Promise.all([loadEntries(), loadMeds(), loadExtras()]); render();
 }
 // "Você é" no Perfil e em Família › Membros (item 75): o mesmo campo nos dois lugares, a lista completa à vista e
 // o lado para os parentes. Cada pessoa grava só o próprio (regra do banco, 027). Textos aprovados em 17/11.
@@ -5020,10 +5087,10 @@ function sonoSnapshot() {
   const evs = sortedEntries(), open = liveOpen(sleepIntervals(evs).open, Date.now());
   const e = open === null ? null : evs.find(x => x.kind === 'sleep' && x.t === open);
   const n = openLull(evs, Date.now());
-  return { on: sonoOn() && allOn(), baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
+  return { on: sonoOn() && allOn(), user: st.user?.id, baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
     lull: n && ninarNotifOn() ? { id: n.id, start: n.t } : null, knows: id => st.entries.has(id),
     gone: s => !st.families.some(f => f.id === s.family) || (s.family === st.family.id && !st.babies.some(x => x.id === s.baby)),
-    reload: async id => { if (st.baby?.id === id) { await loadEntries(); render(); } },
+    reload: async id => { if (st.baby?.id === id) { staleEntries(); await loadEntries(); render(); } },
     // Antes de mexer no cartão depois de um push. true = os registros estão em dia.
     refresh: async () => {
       if (navigator.onLine === false) return false;
@@ -5033,7 +5100,7 @@ function sonoSnapshot() {
       render(); return true;
     } };
 }
-const sono = sonoPlugin ? sleepLock({ plugin: sonoPlugin, sb, url: SUPABASE_URL, apikey: SUPABASE_KEY, snapshot: sonoSnapshot, phone: PHONE }) : null;
+const sono = sonoPlugin ? sleepLock({ plugin: sonoPlugin, sb, url: SUPABASE_URL, apikey: SUPABASE_KEY, snapshot: sonoSnapshot, phone: PHONE, onPush: staleEntries }) : null;
 const sleepNotifOn = () => winOn() || sonoOn();
 async function setSleepKeys(on) {
   lsSet(SONO_KEY, on ? null : '0');
@@ -6111,9 +6178,18 @@ document.addEventListener('visibilitychange', () => {
   logOpen();
   umaVezPorDia('sessao', { logado: !!st.user });   // o app ficou aberto na memória e virou o dia
   ftSync();
+  // O que já estava buscando antes de sair não vale para esta volta. O sono e o recarregamento abaixo
+  // pedem os registros e usam a mesma carga.
+  staleEntries();
   sono?.resume();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();
-  if (st.baby && !$('scrMain').hidden && !S && $('rpView').hidden) Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]).then(render);
+  extras.stale(); extrasDue = true;
+  if (st.baby && !$('scrMain').hidden && !S && $('rpView').hidden) {
+    // Medidas, momentos e dúvidas: só na tela que os mostra. Fora dela, só depois de horas sem buscar (o peso
+    // no alto da tela Hoje) ou com o link de uma foto perto de vencer.
+    if (Date.now() - extrasAt > PHOTO_FRESH || photosOld()) { extrasDue = false; refreshExtras(true); } else checkExtras();
+    Promise.all([loadEntries(), loadMeds()]).then(render);
+  }
 });
 // Gorro de dezembro (item 107): confere a data ao abrir, ao voltar para o app e a cada 30 segundos.
 // Os testes (testes/cenarios.js, ?data=) mudam a data por window.testeHoje.
@@ -6162,7 +6238,7 @@ addEventListener('touchend', async () => {
   pulling = true; document.body.classList.add('pull-back'); $('ptr').classList.add('spin'); pullShow(HOLD);
   document.documentElement.style.setProperty('--pk', 1);
   const t0 = Date.now();
-  try { await Promise.all([loadEntries(), loadMeds(), loadGrowth(), loadQuestions()]); render(); } catch {}
+  try { staleEntries(); await Promise.all([loadEntries(), loadMeds(), refreshExtras(true)]); render(); } catch {}
   await wait(Math.max(0, 2400 - (Date.now() - t0)));   // o bastante para ver a capivara dar uma volta
   await pullHide(); pulling = false;
 });
