@@ -1,6 +1,6 @@
 // Testes do lembrete de registrar (item 120; regras e textos aprovados pelo Patrick em 29/11). Sem navegador
 // nem banco: `node --no-warnings testes/lembrete.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { remPlan, remKind } from '../lembrete.js';
+import { remPlan, remKind, remSeen, remAsk } from '../lembrete.js';
 import { nightRule } from '../noite.js';
 import { addDays, localDate, HOUR, DAY } from '../util.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
@@ -33,3 +33,33 @@ ok(resumo(remPlan({ base: em(12, 9), now: em(12, 9), days: 3, baby: ana, rule: n
 
 ok(plan({ days: 2, baby: { name: 'Leo', birth_date: null } }).length === 0, 'sem nascimento: nada');
 ok(plan({ days: 2, baby: { name: 'Leo', birth_date: localDate(addDays(d0, -400)) } }).length === 0, '12 meses ou mais: nada');
+
+// Item 184: os registros do celular no lugar de buscar os da família no banco.
+const reg = (n, extra = {}) => ({ at: new Date(addDays(d0, -n) + 8 * HOUR).toISOString(), created_at: new Date(addDays(d0, -n) + 9 * HOUR).toISOString(), ...extra });
+const dias = k => Array.from({ length: k }, (_, n) => reg(n));
+const desde = addDays(d0, -60), velho = addDays(d0, -200), novo = addDays(d0, -10);
+ok(remSeen([]).last === 0 && remSeen([]).days === 0, 'sem registro');
+ok(remSeen([reg(3), reg(1), reg(1)]).days === 2, 'dias diferentes com registro');
+ok(remSeen([reg(3, { created_at: reg(0).created_at }), reg(1)]).last === Date.parse(reg(0).created_at), 'conta de quando se anotou, não do horário escrito');
+ok(remSeen([{ at: reg(2).at }]).last === Date.parse(reg(2).at), 'sem created_at, vale o horário');
+const ask = o => remAsk({ babies: 1, rows: [], created: velho, from: desde, ...o });
+ok(ask({ rows: dias(4) }) === 0, 'um bebê, 4 dias no celular: não consulta o banco');
+ok(ask({ rows: dias(3) }) === 1000, 'um bebê antigo com poucos dias no celular: pode haver registro mais velho');
+ok(ask({ created: novo }) === 0 && ask({ rows: dias(2), created: novo }) === 0, 'bebê cadastrado há pouco: o celular tem tudo');
+ok(ask({ created: NaN }) === 1000, 'sem a data de cadastro, consulta');
+ok(ask({ babies: 2, rows: dias(4) }) === 1, 'dois bebês com dias de sobra: só o registro mais recente');
+ok(ask({ babies: 2, rows: dias(3), created: novo }) === 1000, 'dois bebês com poucos dias: como antes');
+
+// O mesmo plano, com o banco inteiro (antes) e com o que o celular tem (agora).
+const igual = (banco, celular, babies, created) => {
+  const n = ask({ babies, rows: celular, created });
+  const linhas = n ? celular.concat([...banco].sort((x, y) => x.created_at < y.created_at ? 1 : -1).slice(0, n)) : celular;
+  const a = remSeen(banco), b = remSeen(linhas);
+  return a.last === b.last && remKind(a.days) === remKind(b.days);
+};
+const antigos = [reg(100), reg(101), reg(102), reg(103)];
+ok(igual(dias(30), dias(30), 1, velho), 'mesmo plano: uso de todo dia');
+ok(igual(antigos, [], 1, velho), 'mesmo plano: parado há mais de 60 dias');
+ok(igual([...dias(2), ...antigos], dias(2), 1, velho), 'mesmo plano: voltou há 2 dias');
+ok(igual([reg(0), ...dias(8).slice(1)], dias(8).slice(1), 2, velho), 'mesmo plano: o último registro é do outro bebê');
+ok(igual([...dias(2), ...antigos], dias(2), 2, velho), 'mesmo plano: dois bebês, poucos dias no aberto');

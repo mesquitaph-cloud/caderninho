@@ -110,6 +110,21 @@ Aparece ao completar 7 dias com registro e de novo 30 dias depois. Regra e texto
 - **Swift, Java, SQL e a função ainda não foram compilados nem testados.** Teste: `node --no-warnings
   testes/push126.mjs`; no computador, `?cenario=app-sono` (`window.chegarPush()`).
 
+## Menos chamadas ao banco (15/12, item 184, etapa 1, no código, falta publicar)
+
+Só o app mudou: sem tela, texto nem banco novos. Motivo: o plano Free estourou o limite de logs.
+
+- **Uma carga de registros por vez** (`carga.js`, testes em `testes/carga.mjs`): voltar para o app com o sono
+  na tela de bloqueio buscava tudo duas vezes. Push, volta ao app e aviso de mudança pedem uma carga nova.
+- **Lembrete de anotar:** com um só bebê usa os registros que já estão no celular (`remAsk`, `lembrete.js`).
+  Consulta o banco com mais de um bebê, ou quando o celular tem menos de 4 dias de um bebê antigo.
+- **Medidas, momentos e dúvidas** não são mais buscados a cada volta ao app: só ao abrir o app, ao puxar
+  para atualizar e ao entrar em Meu bebê, Família ou nos resumos da semana e do mês (também ao voltar já
+  neles). O peso no alto da tela Hoje acompanha essas buscas, e é renovado numa volta depois de 5 horas. O
+  link das fotos (vale 6 horas) é reaproveitado enquanto vale.
+- **Cadastro do push** (`sono-bloqueio.js`): o resumo do último cadastro fica no celular
+  (`cad-push-cadastro`); repete quando algo muda ou depois de 24 horas (era a cada 10 minutos).
+
 ## Xixi e cocô de hoje na faixa do alto (13/12, item 136, no código, falta publicar)
 
 - Embaixo de "Última fralda", uma linha como "5 xixi · 3 cocô", das trocas anotadas desde a meia-noite. A fralda

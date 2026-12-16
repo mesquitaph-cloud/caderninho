@@ -122,5 +122,45 @@ rpcs = [];
 await lock.clear();
 ok(rpcs.some(r => r[0] === 'unregister_push_device') && pushes.at(-1).on === false, 'desconectar tira o aparelho da lista');
 
+// Item 184: o último cadastro fica guardado no celular (só o resumo) e não se repete a cada abertura.
+const disk = new Map();
+const storage = { getItem: k => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v), removeItem: k => disk.delete(k) };
+const open = () => sleepLock({ plugin, sb, url: 'u', apikey: 'k', phone: keys, storage, snapshot: () => snap, onPush: () => pushed++ });
+const count = () => { const n = regs().length; rpcs = []; return n; };
+let pushed = 0, app = open();
+snap = { ...base, user: 'u1' }; rpcs = []; state = null;
+await app.sync();
+ok(count() === 1, 'primeira vez: cadastra');
+const saved = disk.get('cad-push-cadastro');
+ok(saved && !saved.includes('fcm-1') && !saved.includes(keys.secret) && !saved.includes(keys.id) && /"h":"[0-9a-f]{64}"/.test(saved), 'guarda só o resumo');
+await open().sync();
+ok(count() === 0, 'app reaberto sem mudança: não cadastra de novo');
+snap = { ...base, user: 'u2' }; await open().sync();
+ok(count() === 1, 'outra conta no mesmo celular: cadastra');
+snap = { ...base, user: 'u2', family: 'g' }; await open().sync();
+ok(count() === 1, 'outra família: cadastra');
+const real = Date.now;
+Date.now = () => real() + 23 * HOUR; await open().sync();
+ok(count() === 0, 'antes de um dia: não repete');
+Date.now = () => real() + 25 * HOUR; await open().sync();
+ok(count() === 1, 'depois de um dia: renova');
+Date.now = real;
+app = open(); await app.sync(); rpcs = [];
+snap = { ...base, user: 'u2', on: false }; await app.sync(); await open().sync();
+ok(rpcs.filter(r => r[0] === 'unregister_push_device').length === 1, 'desligada: sai uma vez, mesmo reabrindo');
+rpcs = []; snap = { ...base, user: 'u2' }; await app.sync();
+ok(count() === 1, 'religada: cadastra');
+await app.clear();
+ok(!disk.has('cad-push-cadastro'), 'sair da conta limpa o que foi guardado');
+rpcs = []; await open().sync();
+ok(count() === 1, 'entrando de novo: cadastra');
+
+// Um push que chega enquanto os registros ainda estão carregando pede outra carga.
+let n = 0;
+app = open();
+snap = { ...base, refresh: async () => { n++; if (n === 1) on({ push: true }); return true; } };
+on({ push: true }); await app.sync();
+ok(n === 2 && pushed >= 2, 'push no meio da carga: carrega de novo');
+
 console.log(fails ? fails + ' falha(s)' : 'push126: tudo certo');
 process.exit(fails ? 1 : 0);
