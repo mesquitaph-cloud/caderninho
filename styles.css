@@ -47,10 +47,15 @@
 :root{--ninar:#A3DDE6;--ninar-ink:#10525E;--c-ninar:#0F5C66;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ninar:#6B4272;--ninar-ink:#F0CFF3;--c-ninar:#FFCBF0;}}
 :root[data-theme="dark"]{--ninar:#6B4272;--ninar-ink:#F0CFF3;--c-ninar:#FFCBF0;}
+/* Margens seguras (item 161): o recuo das barras do sistema. No iPhone vale o do próprio sistema. No Android vale o
+   maior entre o do sistema e o que o plugin SystemBars do Capacitor injeta (--safe-area-inset-*): em alguns Samsung
+   o primeiro vem zerado e o conteúdo passava atrás do relógio, da bateria e dos botões de baixo. */
+:root{--sai-t:env(safe-area-inset-top,0px);--sai-b:env(safe-area-inset-bottom,0px)}
+[data-app="android"]{--sai-t:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--sai-b:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}
 html{touch-action:manipulation}body{overflow-x:clip}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:24px;padding-block:20px 48px;-webkit-tap-highlight-color:transparent}
 /* App do Android: a tela vai até em cima, embaixo do relógio; o conteúdo começa depois dele. */
-[data-app="android"] body{padding-top:calc(20px + env(safe-area-inset-top,0px))}
+[data-app="android"] body{padding-top:calc(20px + var(--sai-t))}
 .wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -377,7 +382,7 @@ svg .rd-diaper{fill:var(--c-diaper);stroke:var(--surface2);stroke-width:2}
 .notice{background:var(--hi);color:var(--hi-ink);border-radius:16px;padding:12px 14px;font-size:14px;font-weight:500}
 .foot{font-size:12px;color:var(--muted);text-align:center}
 .scrim{position:fixed;inset:0;background:var(--scrim);z-index:10}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--surface);border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:88%;overflow:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--surface);border-radius:24px 24px 0 0;padding:10px 16px calc(18px + var(--sai-b));max-height:88%;overflow:auto}
 .sheet .in{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto}
 .shead{display:flex;align-items:center;justify-content:space-between}.x{width:40px;height:40px;border-radius:50%;background:var(--surface2);font-size:24px;line-height:1;color:var(--muted)}
@@ -462,7 +467,7 @@ svg .rd-diaper{fill:var(--c-diaper);stroke:var(--surface2);stroke-width:2}
 @media (prefers-reduced-motion:no-preference){.toast:not([hidden]){animation:toastIn .22s ease-out}}
 @keyframes toastIn{from{transform:translate(-50%,-14px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 /* Aviso de salvo e de erro: no alto, por cima do cartão do bebê, para não cobrir os botões de registro */
-.toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:999px;font-weight:500;font-size:14px;z-index:20;box-shadow:0 6px 18px var(--scrim);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);text-align:center}.toast button{white-space:nowrap}.toast:not(:has(button)){padding-right:18px}.toast button{color:inherit;text-decoration:underline;text-underline-offset:3px;padding:6px 12px;font-weight:500}
+.toast{position:fixed;left:50%;top:calc(10px + var(--sai-t));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:999px;font-weight:500;font-size:14px;z-index:20;box-shadow:0 6px 18px var(--scrim);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);text-align:center}.toast button{white-space:nowrap}.toast:not(:has(button)){padding-right:18px}.toast button{color:inherit;text-decoration:underline;text-underline-offset:3px;padding:6px 12px;font-weight:500}
 @media (prefers-reduced-motion:no-preference){.views button,.flt,.met{transition:background .15s,color .15s}}
 @media (prefers-reduced-motion:reduce){.act{transition:none}}
 /* ---------- Telas de entrada e configurações ---------- */
@@ -554,8 +559,8 @@ textarea.field{resize:vertical;min-height:110px;line-height:1.4}
 .given.skip{background:var(--surface2);color:var(--muted)}
 .given.skip .ck{background:var(--muted);color:var(--surface2)}
 /* ---------- Barra de baixo: Hoje, o bebê, Família e Perfil ---------- */
-#scrMain{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+#scrMain{padding-bottom:calc(64px + var(--sai-b))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + var(--sai-b))}
 .tabbar .in{max-width:480px;margin:0 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}
 .tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 2px;border-radius:14px;font-size:12px;font-weight:500;color:var(--muted);min-width:0}
 .tabbar .ic{width:min(52px,100%);height:30px;border-radius:999px;display:grid;place-items:center}
@@ -608,8 +613,8 @@ textarea.field.short{min-height:76px}
 .tgl{display:flex;flex-direction:column;gap:6px}
 .li .tsub{display:block;font-size:12.5px}
 /* ---------- Relatório para pediatra: Ver antes ---------- */
-.rpview{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--surface2);padding:0 12px calc(24px + env(safe-area-inset-bottom,0px))}
-.rp-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:794px;margin:0 auto 12px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;background:var(--surface2)}
+.rpview{position:fixed;inset:0;z-index:15;overflow:auto;background:var(--surface2);padding:0 12px calc(24px + var(--sai-b))}
+.rp-bar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:794px;margin:0 auto 12px;padding:calc(10px + var(--sai-t)) 0 10px;background:var(--surface2)}
 .rp-bar .ghost{padding:10px 16px}.rp-bar .save{padding:11px 20px;font-size:16px}
 /* A folha: cores próprias e fixas (--paper, --rp-*), para sair igual na tela, no PDF e no papel */
 .rp-paper{background:var(--paper);color:var(--paper-ink);max-width:794px;margin:0 auto;padding:clamp(16px,5vw,44px);border-radius:6px;box-shadow:0 2px 14px rgba(40,28,50,.14);display:flex;flex-direction:column;gap:20px;font-family:var(--body);font-size:13.5px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -834,7 +839,7 @@ svg.rp-g-chart{display:block;width:100%;height:auto}
 .nt-few{margin:0;background:var(--surface2);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4}
 
 /* Página das lojas (inicio/): soneca.app.br. Celular: uma coluna. Computador: topo e apresentação em duas. */
-.ln{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;padding-top:max(12px,env(safe-area-inset-top,0px))}
+.ln{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;padding-top:max(12px,var(--sai-t))}
 .ln p{margin:0}
 .ln h1,.ln h2{font-family:var(--display);font-weight:500;margin:0;letter-spacing:-.01em;text-wrap:balance}
 .ln-brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:500;font-size:22px}
@@ -904,7 +909,7 @@ svg.rp-g-chart{display:block;width:100%;height:auto}
    - bloco final: frase, botões das lojas e, por último, a foto (ao lado, no computador), sem legenda. */
 .gd{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
 .gd p{margin:0}
-.gd-bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;margin-top:-20px;border-bottom:1px solid var(--line)}
+.gd-bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + var(--sai-t)) 0 10px;margin-top:-20px;border-bottom:1px solid var(--line)}
 .gd-bar .ln-brand{font-size:19px}
 .gd-bar .ln-brand .capi{width:38px;height:22px}
 .gd-home{color:var(--ink);text-decoration:none}
@@ -989,11 +994,11 @@ a.li{color:inherit;text-decoration:none}
 /* O cartão do bebê fica preso no alto, com os cantos de baixo arredondados */
 /* Item 54 (prévia aprovada em 12/11: https://claude.ai/artifact/CUY2ZjNWqmbAEr3b1GbiMw): o nome e a foto
    ficam a 6 px do relógio (2 px aqui e 4 px do botão), sem o vão de antes; no Android, sem os 20 px a mais. */
-.hcard{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;margin:-20px -24px 0;padding:2px 24px 12px;background:var(--surface);border-radius:0 0 22px 22px;transition:box-shadow .25s}
-[data-app="android"] .hcard{margin-top:calc(-20px - env(safe-area-inset-top,0px))}
-body:has(#paneHome:not([hidden]))::before,body:has(#paneFamily:not([hidden]))::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:3}
+.hcard{position:sticky;top:var(--sai-t);z-index:3;margin:-20px -24px 0;padding:2px 24px 12px;background:var(--surface);border-radius:0 0 22px 22px;transition:box-shadow .25s}
+[data-app="android"] .hcard{margin-top:calc(-20px - var(--sai-t))}
+body:has(#paneHome:not([hidden]))::before,body:has(#paneFamily:not([hidden]))::before{content:"";position:fixed;inset:0 0 auto;height:var(--sai-t);background:var(--surface);z-index:3}
 /* Tendências: o mesmo tampo opaco sobre a área do relógio, na cor do fundo das guias (.trs), para o conteúdo não aparecer por trás ao rolar */
-body:has(#paneTrends:not([hidden]))::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:3}
+body:has(#paneTrends:not([hidden]))::before{content:"";position:fixed;inset:0 0 auto;height:var(--sai-t);background:var(--bg);z-index:3}
 /* A data com as setas e o "Hoje" à esquerda e Dia | Semana | Mês, pequeno, à direita, sempre numa
    linha (08/11, prévia https://claude.ai/artifact/FKQYZ3g4C2pngnPWMV9Nug). As datas curtas são de util.js. */
 #paneHome{gap:10px}
@@ -1098,7 +1103,7 @@ body>.rb.dragging{position:fixed;transition:none;z-index:20;margin:0;pointer-eve
 @media (prefers-reduced-motion:no-preference){.orow .cv{transition:transform .2s}.ofold{animation:ofold .22s cubic-bezier(.3,.7,.2,1)}@keyframes ofold{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}}
 .orow.open .cv{transform:rotate(90deg)}
 .ofold{display:flex;flex-direction:column;gap:12px}
-.sfoot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));margin:0 -16px calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.sfoot{position:sticky;bottom:calc(-18px - var(--sai-b));margin:0 -16px calc(-18px - var(--sai-b));padding:10px 16px calc(18px + var(--sai-b));background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .sgo{display:flex;align-items:center;justify-content:center;width:100%;position:relative;overflow:hidden}
 .sgo .sgi{display:flex;align-items:center;justify-content:center;gap:9px}
 .sgo:disabled{opacity:1}
@@ -1132,7 +1137,7 @@ body>.rb.dragging{position:fixed;transition:none;z-index:20;margin:0;pointer-eve
 
 /* ---------- Ajustes de 07/11 (prévia aprovada: https://claude.ai/artifact/8uHTiptEmsVdo7KzRgdbxi) ---------- */
 /* Há quanto tempo: logo acima do gráfico; ao grudar no cartão do bebê, os dois viram um cartão só */
-.last{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hch,72px) - 1px);z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+.last{position:sticky;top:calc(var(--sai-t) + var(--hch,72px) - 1px);z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   margin:0 -24px;padding:10px 18px 11px;background:var(--surface);border-radius:18px;transition:border-radius .2s,box-shadow .25s}
 #paneHome.lstuck .last{border-top:1px solid var(--line);border-radius:0 0 22px 22px;box-shadow:0 8px 18px -12px var(--scrim)}
 #paneHome.lstuck .hcard{border-radius:0}
@@ -1155,7 +1160,7 @@ body.pull-back #paneHome{transition:transform .25s cubic-bezier(.3,.7,.2,1)}
 /* Item 53 (prévia aprovada em 12/11: https://claude.ai/artifact/CUY2ZjNWqmbAEr3b1GbiMw): o vão é uma faixa
    lisa, da cor do fundo, do relógio até o alto do cartão do bebê. O histórico rolado some nessa linha e
    não passa mais por trás da capivara. */
-.ptr{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:var(--pd,0px);z-index:2;background:var(--bg);
+.ptr{position:fixed;left:0;right:0;top:var(--sai-t);height:var(--pd,0px);z-index:2;background:var(--bg);
   display:grid;place-items:center;pointer-events:none}
 body.pull-back .ptr{transition:height .25s cubic-bezier(.3,.7,.2,1)}
 body.pull-back .ptr svg{transition:opacity .2s}
@@ -1204,7 +1209,7 @@ body.pull-back .ptr svg{transition:opacity .2s}
 .lake svg path+path{fill:none}
 .tvazio{text-align:center;margin:2px 0 -10px}
 /* A tela de uma tarefa só: ocupa a tela inteira, com o nome grande no alto */
-.sheet.full{top:0;max-height:none;border-radius:0;padding-top:calc(6px + env(safe-area-inset-top,0px))}
+.sheet.full{top:0;max-height:none;border-radius:0;padding-top:calc(6px + var(--sai-t))}
 .sheet.full .in{min-height:100%}.sheet.full .sfoot{margin-top:auto}
 .tbar{display:flex;align-items:center;margin:0 -4px}
 .tbar .bk{display:flex;align-items:center;gap:4px;color:var(--link);font-weight:500;font-size:15px;padding:8px 4px}
@@ -1225,7 +1230,7 @@ body.pull-back .ptr svg{transition:opacity .2s}
 .trh h2{display:flex;align-items:center;gap:8px;margin:0;font-family:var(--display);font-weight:500;font-size:24px;line-height:1.15}
 .trh h2 .capi{width:42px;height:auto;flex:none;stroke-width:1.6px}
 .trh>span{font-size:13px;color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere}
-.trs{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;display:flex;flex-direction:column;gap:8px;margin:0 -24px;padding:8px 24px;background:var(--bg)}
+.trs{position:sticky;top:var(--sai-t);z-index:3;display:flex;flex-direction:column;gap:8px;margin:0 -24px;padding:8px 24px;background:var(--bg)}
 .trt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -24px;padding:0 24px}
 .trt::-webkit-scrollbar{display:none}
 .trt button{flex:none;width:min(calc((100% + 6px) / 3.4),132px);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 6px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;white-space:nowrap}   /* 3 guias inteiras e 0,4 da 4ª: o corte na borda é conta, igual em 360 e 390 (item 97) */
@@ -1875,7 +1880,7 @@ svg .m-lull{fill:var(--ninar)}
 .trl.tkl span{display:inline-flex;align-items:center;gap:6px}
 
 /* Ajustar foto (item 153): tela inteira, grade de 2 colunas (margem 16, vão 8), escala 8/16/24 */
-.crop{position:fixed;inset:0;z-index:14;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.crop{position:fixed;inset:0;z-index:14;background:var(--bg);display:flex;flex-direction:column;padding:var(--sai-t) 0 var(--sai-b)}
 .crop h3{margin:0;padding:16px 32px;font-weight:500;border-bottom:1px solid var(--line)}
 .cstage{flex:1;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .cimg{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
@@ -1888,9 +1893,9 @@ svg .m-lull{fill:var(--ninar)}
 
 /* Foto do momento em tela cheia (item 155) */
 .tlp img{cursor:pointer}
-.viewer{position:fixed;inset:0;z-index:14;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);touch-action:none;user-select:none;-webkit-user-select:none}
+.viewer{position:fixed;inset:0;z-index:14;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:var(--sai-t) 0 var(--sai-b);touch-action:none;user-select:none;-webkit-user-select:none}
 .viewer img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
-.viewer button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:16px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:26px;line-height:1}
+.viewer button{position:absolute;top:calc(12px + var(--sai-t));right:16px;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--surface);color:var(--ink);font-size:26px;line-height:1}
 /* Semana do bebê (item 156): prévia */
 .cbox.sem{position:relative;gap:16px;padding:24px 16px 8px;text-align:center;max-height:calc(100dvh - 48px);overflow-y:auto}
 .cbox.sem>.x{position:absolute;top:8px;right:8px;width:36px;height:36px;font-size:22px}
@@ -1940,9 +1945,9 @@ svg .m-lull{fill:var(--ninar)}
 .rt-tip{position:absolute;left:50%;transform:translate(-50%,0);display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 8px;z-index:1}
 .rt-tip .capi{width:64px;height:auto;stroke-width:1.9px;overflow:visible}.rt-tip span{font-family:var(--display);font-weight:500;font-size:13px;color:var(--muted)}
 .rt-tip::before{content:"";width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--accent)}
-.rt-bar{position:absolute;left:16px;right:64px;top:calc(22px + env(safe-area-inset-top,0px));height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.rt-bar{position:absolute;left:16px;right:64px;top:calc(22px + var(--sai-t));height:3px;border-radius:2px;background:var(--line);overflow:hidden}
 .rt-bar i{display:block;height:100%;background:var(--ink)}
-.rt-x{background:none;border:0;padding:0;position:absolute;right:12px;top:calc(4px + env(safe-area-inset-top,0px));width:40px;height:40px;font-size:26px;line-height:1;color:var(--muted);z-index:3}
+.rt-x{background:none;border:0;padding:0;position:absolute;right:12px;top:calc(4px + var(--sai-t));width:40px;height:40px;font-size:26px;line-height:1;color:var(--muted);z-index:3}
 .rt-big{position:absolute;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:0 14px 40px var(--scrim);z-index:2;text-align:center}
 .rt-big[hidden],.rt-end[hidden]{display:none}
 .rt-big .rt-txt{align-items:center}.rt-big p{margin:6px 0 0;font-size:15px;color:var(--ink);line-height:1.35}
@@ -1955,7 +1960,7 @@ svg .m-lull{fill:var(--ninar)}
 .rt-tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .rt-tile b{font-family:var(--display);font-weight:500;font-size:26px;line-height:1.2}.rt-tile span{font-size:13px;color:var(--muted)}
 .rt-foot{display:flex;flex-direction:column;gap:8px;text-align:center}.rt-foot small{color:var(--muted);font-size:13px;margin-top:8px}
-.vstrip{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:19;display:flex;gap:8px}.vstrip .pg{position:relative;flex:1;min-width:0;overflow:hidden;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;min-height:44px;box-shadow:0 6px 18px var(--scrim)}.vstrip .pg i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--surface2)}.vstrip .pg span{position:relative;font-size:14px;color:var(--ink)}.vstrip .ghost{padding:10px 14px;font-size:14px;box-shadow:0 6px 18px var(--scrim)}
+.vstrip{position:fixed;left:12px;right:12px;top:calc(10px + var(--sai-t));z-index:19;display:flex;gap:8px}.vstrip .pg{position:relative;flex:1;min-width:0;overflow:hidden;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;min-height:44px;box-shadow:0 6px 18px var(--scrim)}.vstrip .pg i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--surface2)}.vstrip .pg span{position:relative;font-size:14px;color:var(--ink)}.vstrip .ghost{padding:10px 14px;font-size:14px;box-shadow:0 6px 18px var(--scrim)}
 .rt-foot [hidden]{display:none}.rt-prog{display:flex;gap:8px}.rt-prog .ghost[data-rt=cancel]{flex:none}
 .rt-vb{position:relative;flex:1;min-width:0;overflow:hidden;display:grid;place-items:center}.rt-vb[hidden]{display:none}.rt-vb i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--surface2);transition:width .3s}.rt-vb span{position:relative}.rt-vb.fazendo{color:var(--ink)}
 .rt-vb.fazendo span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:rtgira 1s linear infinite}
