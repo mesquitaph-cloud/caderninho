@@ -27,3 +27,11 @@
 # Guarda número de linha nos relatórios de erro (o mapping.txt desfaz os nomes).
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Item 171: com a otimização ligada, o R8 não pode mexer no que o Capacitor acha por nome/anotação
+# (ele procura os plugins e os métodos chamados pelo JavaScript só quando o app roda).
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep class * extends com.getcapacitor.Plugin { *; }
+-keepclassmembers class * { @com.getcapacitor.PluginMethod public *; }
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
