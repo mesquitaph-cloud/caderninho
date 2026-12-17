@@ -38,7 +38,9 @@ android {
             minifyEnabled true
             shrinkResources true
             ndk { debugSymbolLevel 'SYMBOL_TABLE' }
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // Item 171: a versão "-optimize" deixa o R8 otimizar de verdade (a "proguard-android.txt" traz
+            // -dontoptimize, que desliga isso e gera o aviso de memória da Play).
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
