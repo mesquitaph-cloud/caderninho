@@ -1,19 +1,20 @@
 -- Soneca — retorno em 24 horas (item 174), para o painel Funil do Soneca. Só leitura e só contagens.
 -- Precisa do supabase/046 e do app que grava o evento `sessao` (um por dia por aparelho).
 --
--- Coorte: aparelhos novos, isto é, cujo primeiro `abriu` veio DEPOIS do primeiro `sessao` registrado no banco
--- (quem já usava o app e só atualizou grava `abriu` antes disso e ficaria de fora; sem esse corte pareceria
--- que ninguém volta). Dia 0 = dia do primeiro `abriu`, no horário de São Paulo. "Voltou em 24h" = tem
--- `sessao` no dia seguinte (dia 1 do calendário). Só entram aparelhos com dia 0 até ontem: quem abriu hoje
--- ainda não teve o dia 1.
+-- Coorte (corrigida em 17/12/2026): aparelhos NOVOS de verdade, isto é, cujo `abriu` veio SEM conta
+-- (detalhes->>'logado' = 'false'). O corte antigo ("primeiro `abriu` depois do primeiro `sessao` do banco")
+-- contava como novo quem já usava o app e só atualizou da versão antiga: esse aparelho abre já com conta.
+-- Dia 0 = dia do primeiro `abriu`, no horário de São Paulo. "Voltou em 24h" = tem `sessao` no dia seguinte
+-- (dia 1 do calendário). Só entram aparelhos com dia 0 até ontem: quem abriu hoje ainda não teve o dia 1
+-- (e o dia 1 de quem abriu ontem é o dia de hoje, ainda incompleto).
 -- Conta o aparelho, não a pessoa: a mesma pessoa em dois celulares conta duas vezes.
+-- Dia 7: retorno_dia7.sql. Série por dia e semana, com indicadores por grupo: retorno_serie.sql.
 
 -- 1. Voltou em 24h × não voltou, e o que cada grupo fez no dia 0
-with inicio as (select min(em) as t from public.eventos where nome = 'sessao'),
-dia as (select e.*, (e.em at time zone 'America/Sao_Paulo')::date as d from public.eventos e),
+with dia as (select e.*, (e.em at time zone 'America/Sao_Paulo')::date as d from public.eventos e),
 coorte as (
   select aparelho, min(d) as dia0 from dia
-  where nome = 'abriu' and em >= (select t from inicio)
+  where nome = 'abriu' and detalhes->>'logado' = 'false'
   group by aparelho
   having min(d) <= (now() at time zone 'America/Sao_Paulo')::date - 1),
 quadro as (
@@ -32,11 +33,10 @@ select case when voltou then 'voltou em 24h' else 'não voltou' end as grupo,
 from quadro group by voltou order by voltou desc;
 
 -- 2. Retorno por dia de chegada (para ver a tendência)
-with inicio as (select min(em) as t from public.eventos where nome = 'sessao'),
-dia as (select e.*, (e.em at time zone 'America/Sao_Paulo')::date as d from public.eventos e),
+with dia as (select e.*, (e.em at time zone 'America/Sao_Paulo')::date as d from public.eventos e),
 coorte as (
   select aparelho, min(d) as dia0 from dia
-  where nome = 'abriu' and em >= (select t from inicio)
+  where nome = 'abriu' and detalhes->>'logado' = 'false'
   group by aparelho
   having min(d) <= (now() at time zone 'America/Sao_Paulo')::date - 1)
 select c.dia0, count(*) as aparelhos,

@@ -45,6 +45,31 @@ ok(fila().length === n0 + 2 && fila().at(-1).nome === 'sessao' && fila().at(-1).
 ev.esquecer(); ev.umaVezPorDia('sessao', {}, '2026-12-16');
 ok(fila().length === 1, 'conta apagada: a marca do dia some junto');
 ev.esquecer();
+// abertura: 30 min desde a anterior, no máximo 20 por dia
+{
+  const t0 = new Date(2026, 11, 16, 8, 0, 0).getTime(), MIN = 60000, ab = () => fila().filter(e => e.nome === 'abertura').length;
+  ok(ev.abertura({ logado: true }, t0) === true && ab() === 1, 'abertura: a primeira grava');
+  ok(ev.abertura({ logado: true }, t0 + 10 * MIN) === false && ab() === 1, 'abertura: 10 min depois não grava');
+  ev.saiu(t0 + 20 * MIN);
+  ok(ev.abertura({ logado: true }, t0 + 40 * MIN) === false, 'abertura: 20 min depois de sair não grava');
+  ok(ev.abertura({ logado: true }, t0 + 51 * MIN) === true && ab() === 2, 'abertura: 31 min depois de sair grava');
+  let n = 2, t = t0 + 51 * MIN;
+  for (let i = 0; i < 25; i++) { ev.saiu(t += 5 * MIN); if (ev.abertura({ logado: true }, t += 31 * MIN)) n++; }
+  ok(n === 20 && ab() === 20 && new Date(t).getDate() === 16, 'abertura: no máximo 20 no mesmo dia (' + n + ')');
+  ev.saiu(t + 5 * MIN);
+  ok(ev.abertura({ logado: true }, new Date(2026, 11, 17, 8, 0, 0).getTime()) === true, 'abertura: no dia seguinte volta a gravar');
+  ok(ev.abertura({ logado: false }, new Date(2026, 11, 17, 8, 5, 0).getTime()) === false, 'abertura: de novo logo depois não grava');
+  ok(!/\d{4}-\d\d-\d\d.*nome/i.test(JSON.stringify(fila().filter(e => e.nome === 'abertura').map(e => e.detalhes))), 'abertura: só leva logado');
+  // telas do app: uma por dia por tela
+  const nt = fila().length;
+  ev.umaVezPorDia('tela', { passo: 'app_tendencias' }, '2026-12-17', 'tela:app_tendencias');
+  ev.umaVezPorDia('tela', { passo: 'app_diario' }, '2026-12-17', 'tela:app_diario');
+  ev.umaVezPorDia('tela', { passo: 'app_tendencias' }, '2026-12-17', 'tela:app_tendencias');
+  ev.umaVezPorDia('tela', { passo: 'app_tendencias' }, '2026-12-18', 'tela:app_tendencias');
+  ok(fila().length === nt + 3, 'tela do app: uma por dia por tela');
+  ev.esquecer();
+  ok(!ler('cad-eventos-aberturas'), 'conta apagada: some a marca das aberturas');
+}
 ok(passoDe('mamadeira') === null && passoDe('comida') === null && passoDe('dormindo') === 'sono' && passoDe('acordada') === 'sono', 'o nome do passo não entrega resposta sobre o bebê');
 
 /* ---------- número do aparelho e nome da foto ---------- */
@@ -97,7 +122,7 @@ try {
   await page.fill('#codeIn', '000000'); await page.click('#fCode .save');
   await page.click('[data-ask="no"]');
   const antes = await chegou();
-  const esperado = ['abriu:false', 'sessao:false', 'tela:boas_vindas', 'tela:bebe', 'tela:mama', 'tela:quem', 'tela:gancho', 'tela:agora',
+  const esperado = ['abriu:false', 'sessao:false', 'abertura:false', 'tela:boas_vindas', 'tela:bebe', 'tela:mama', 'tela:quem', 'tela:gancho', 'tela:agora',
     'tela:sono', 'tela:janela', 'tela:login', 'entrar_toque:email', 'codigo_enviado', 'entrar_falhou:email'];
   ok(JSON.stringify(antes) === JSON.stringify(esperado), 'antes do login: ' + antes.join(', '));
 
@@ -107,8 +132,18 @@ try {
   await page.click('#fOnb .save');
   await page.locator('#scrMain').waitFor({ state: 'visible', timeout: 6000 });
   const depois = (await chegou()).slice(antes.length);
-  ok(JSON.stringify(depois) === JSON.stringify(['login:email', 'tela:quase', 'familia_criada:false', 'primeiro_registro:perguntas']), 'depois do login: ' + depois.join(', '));
+  ok(JSON.stringify(depois) === JSON.stringify(['login:email', 'tela:quase', 'familia_criada:false', 'primeiro_registro:perguntas', 'tela:app_diario']), 'depois do login: ' + depois.join(', '));
 
+  // Dentro do app: a aba Tendências, um registro novo e um registro recusado pelo banco.
+  const n1 = (await chegou()).length;
+  await page.click('#tabbar [data-tab="trends"]');
+  await page.click('#tabbar [data-tab="home"]');
+  await page.click('#grid [data-k="diaper"]');
+  await page.click('[data-act="pee"]'); await page.click('[data-act="save"]');
+  await page.waitForTimeout(600);
+  const dentro = (await chegou()).slice(n1);
+  ok(dentro.includes('tela:app_tendencias') && dentro.includes('registro:diaper') && dentro.includes('primeiro_registro:app') && !dentro.includes('tela:app_diario'),
+     'no app: Tendências, registro novo (só o tipo) e o Diário não repete no dia: ' + dentro.join(', '));
   const tudo = JSON.stringify(await page.evaluate(() => window.eventos));
   ok(!/Marina|nova@|Nova Pessoa|Família Nova|formula|bottle/i.test(tudo), 'nenhum nome, e-mail ou dado do bebê nos eventos');
   await page.reload(); await page.waitForTimeout(800);   // reabrir no mesmo dia não grava outra sessao

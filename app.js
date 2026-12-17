@@ -40,7 +40,7 @@ const eventos = criarEventos({
   enviar: async (aparelho, lote) => !(await sb.rpc('registrar_eventos', { p_aparelho: aparelho, p_lote: lote })).error,
   contexto: async () => ({ plataforma: NATIVE ? ANDROID ? 'android' : 'ios' : 'web', versao: NATIVE && appPlugin ? (await novVersion()) || null : null }),
 });
-const { registrar, umaVez, umaVezPorDia } = eventos;
+const { registrar, umaVez, umaVezPorDia, abertura, saiu } = eventos;
 addEventListener('online', eventos.descarregar);
 document.addEventListener('visibilitychange', eventos.descarregar);
 setTimeout(eventos.descarregar, 3000);   // o que ficou da última vez
@@ -119,6 +119,10 @@ async function boot() {
   const saved = onbLoad(), inv = lsGet('cad-invite');
   umaVez('abriu', 'abriu', { logado: !!session });
   umaVezPorDia('sessao', { logado: !!session });
+  abertura({ logado: !!session });
+  // Tocou em entrar com Google/Apple e o app abriu de novo sem sessão, sem erro e sem cancelamento: o app fechou ou recarregou no meio.
+  const tentou = lsGet(LOGIN_PENDENTE);
+  if (tentou) { lsSet(LOGIN_PENDENTE, null); if (!session && !googleFailed) registrar('entrar_interrompido', { metodo: tentou }); }
   if (inv) umaVez('convite', 'convite_aberto');
   if (!session) {
     st.user = null;
@@ -197,9 +201,11 @@ function showLogin(flow, fromWelcome) {
 // Tocou num botão de entrar: a frase "Ao continuar, você aceita..." vale como aceite, gravado depois do
 // login (a marca sobrevive ao redirecionamento do Google). Nada vai ao banco antes de existir conta.
 const LOGIN_VIA = 'cad-login-via';   // o último jeito tocado, só para o evento "login"
+const LOGIN_PENDENTE = 'cad-login-pendente';   // Google/Apple tocado e ainda sem resposta (só para o evento entrar_interrompido)
 function loginMark(metodo) {
   lsSet(LOGIN_FLAG, '1'); lsSet(LOGIN_VIA, metodo);
   umaVez('toque:' + metodo, 'entrar_toque', { metodo });
+  if (metodo !== 'email') lsSet(LOGIN_PENDENTE, metodo);
 }
 // Domínio digitado errado (29/11): antes de enviar, a tela sugere o certo. "Sim" envia para o corrigido;
 // "Enviar como digitei" envia o que está no campo. Mexer no campo tira a sugestão.
@@ -407,10 +413,10 @@ async function nativeLogin(provider, btn) {
     // da Apple). Se falhar, a entrada segue: só o cancelamento fica para trás.
     const code = result.authorizationCode || result.accessToken?.token;
     if (provider === 'apple' && code) await sb.functions.invoke('apple-login', { body: { action: 'save', code } }).catch(() => {});
-    busy(btn, false);
+    busy(btn, false); lsSet(LOGIN_PENDENTE, null);
     show('scrLoading'); startApp();
   } catch (e) {
-    busy(btn, false); socialReady = null;
+    busy(btn, false); socialReady = null; lsSet(LOGIN_PENDENTE, null);
     if (/cancel/i.test(e?.message || '')) { umaVez('cancelou:' + provider, 'entrar_cancelou', { metodo: provider }); return; } // fechou a janela: fica na entrada, sem aviso
     umaVez('falhou:' + provider, 'entrar_falhou', { metodo: provider });
     err('errSso', 'Não foi possível entrar com ' + SSO_NAME[provider] + '. Tente de novo ou use o código por e-mail.');
@@ -1200,10 +1206,13 @@ const lastBreast = evs => evs.findLast(e => e.kind === 'feed' && e.side);
 // Redesenha a aba aberta e a barra de baixo. Hoje é redesenhada sempre, mesmo escondida: é leve e
 // fica pronta para quando a pessoa voltar.
 const PANES = { trends: 'paneTrends', home: 'paneHome', mb: 'paneMb', family: 'paneFamily', profile: 'paneProfile' };
+// As abas do app, para o evento `tela` (uma vez por dia por aba).
+const TELA_APP = { home: 'app_diario', trends: 'app_tendencias', family: 'app_familia', profile: 'app_perfil', mb: 'app_meu_bebe' };
 function render() {
   if ($('scrMain').hidden) return;
   for (const k in PANES) $(PANES[k]).hidden = k !== st.tab;
   $('dock').hidden = st.tab !== 'home'; if (st.tab !== 'home') closePop();
+  umaVezPorDia('tela', { passo: TELA_APP[st.tab] }, undefined, 'tela:' + TELA_APP[st.tab]);
   document.querySelectorAll('#tabbar [data-tab]').forEach(x => x.dataset.tab === st.tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   if (st.tab === 'family') drawFamilyPane(); else if (st.tab === 'profile') drawProfilePane();
   else if (st.tab === 'trends') drawTrendsPane();
@@ -1474,6 +1483,7 @@ $('sleepWin').addEventListener('click', e => {
   const b = st.baby, now = Date.now(), bw = winOf(b, sleepIntervals(sortedEntries()).out, now);
   if (!bw.ref) return;
   S = { mode: 'winInfo' };
+  umaVezPorDia('tela', { passo: 'app_janela_sono' }, undefined, 'tela:app_janela_sono');
   openPanel(`<div class="grab"></div><h3>${INFO_TITLE}</h3><div class="winfo">` + infoHtml(bw, b, monthsOld(b.birth_date, now))
     + fSwitch('winTrack', st.track !== false, 'Mostrar a janela de sono') + '</div><button class="save" data-act="close">Entendi</button>');
 });
@@ -2445,7 +2455,9 @@ async function addEntry(ev) {
     .insert({ family_id: st.family.id, baby_id: st.baby.id, ...fields(ev) }).select().single();
   // 23505: a dose já foi marcada (duas pessoas marcaram juntas). Recarrega para mostrar quem marcou.
   if (error?.code === '23505') { toast('Alguém já marcou esta dose.'); staleEntries(); await loadEntries(); refresh(); return null; }
-  if (error) { toast('Não foi possível salvar. Confira a conexão.'); return null; }
+  const tipo = String(ev.kind).slice(0, 20);
+  if (error) { registrar('registro_falhou', { tipo, codigo: String(error.code || 'sem_codigo').slice(0, 12) }); toast('Não foi possível salvar. Confira a conexão.'); return null; }
+  registrar('registro', { tipo });
   umaVez('registro:app', 'primeiro_registro', { origem: 'app' });
   if (lull && lull.t <= ev.t) await ninarClose(lull, ev.t);
   st.entries.set(data.id, withT(data)); st.freshId = data.id; render(); remLater();
@@ -2531,6 +2543,7 @@ async function logOpen() {
   if (NATIVE) {
     // 'prompt-with-rationale' (Android): a pessoa já recusou uma vez.
     const perm = (await medNotif.checkPermissions().catch(() => null))?.display;
+    if (perm === 'granted') umaVez('notif:permitida', 'notificacao_permitida');
     dados = { p_platform: ANDROID ? 'android' : 'ios', p_notif: !perm ? null : perm === 'granted' || perm === 'prompt' ? perm : 'denied', p_all_on: allOn() };
   }
   const marca = [localDate(Date.now()), ...Object.values(dados || {})].join();
@@ -3872,6 +3885,7 @@ async function saveMed(btn) {
                    : sb.from('medicines').insert({ family_id: st.family.id, baby_id: st.baby.id, start_date: localDate(Date.now()), ...row });
   const { data, error } = await q.select().single();
   if (error) { stopConfirm(btn, conf); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawMedForm(); }
+  if (isNew) registrar('rotina_cadastrada', { tipo: 'remedio' });
   MED_SCHED.set(data.id, data.schedule);
   st.meds = [...st.meds.filter(x => x.id !== data.id), data].sort((a, b) => a.created_at < b.created_at ? -1 : 1);
   avFam.remedio = true;
@@ -3995,6 +4009,7 @@ async function badgeSync() {
 let alertTap = null;
 medNotif?.addListener('localNotificationActionPerformed', a => {
   const x = a.notification?.extra;
+  registrar('abriu_por_notificacao', { tipo: x?.dose ? 'dose' : x?.task ? 'tarefa' : 'lembrete' });
   alertTap = x?.dose ? x : null;
   if (alertTap) openAlertDose(); else if (x?.go) { remTap = x; openRemTap(); }
 });
@@ -4288,6 +4303,7 @@ async function saveTask(btn) {
                : sb.from('routines').insert({ family_id: st.family.id, baby_id: st.baby.id, kind: k, ...row });
   const { data, error } = await q.select().single();
   if (error) { stopConfirm(btn, conf); S.err = error.code === '23505' ? 'Esta tarefa já está na rotina.' : 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawTaskForm(); }
+  if (!r0) registrar('rotina_cadastrada', { tipo: 'tarefa' });
   st.routines = [...st.routines.filter(x => x.id !== data.id), data].sort((a, b) => a.created_at < b.created_at ? -1 : 1);
   avFam.tarefa = true;
   await conf?.done;
@@ -5413,8 +5429,8 @@ async function paneAction(a, v, btn) {
     if (error) return toast('Não foi possível criar o convite.');
     FP.invite = LINK_BASE + '/?convite=' + data.token; return render();
   }
-  if (a === 'copyInv') return navigator.clipboard.writeText(FP.invite).then(() => toast('Link copiado'), () => toast('Selecione o link e copie'));
-  if (a === 'shareInv') return navigator.share({ title: 'Soneca', text: 'Entre na família ' + f.name + ' no Soneca:', url: FP.invite }).catch(() => {});
+  if (a === 'copyInv') return navigator.clipboard.writeText(FP.invite).then(() => { registrar('convite_enviado', { via: 'copiar' }); toast('Link copiado'); }, () => toast('Selecione o link e copie'));
+  if (a === 'shareInv') return navigator.share({ title: 'Soneca', text: 'Entre na família ' + f.name + ' no Soneca:', url: FP.invite }).then(() => registrar('convite_enviado', { via: 'compartilhar' })).catch(() => {});
   if (a === 'rm') {
     const n = st.names[v] || 'Alguém';
     return askConfirm('Remover ' + n + ' da família?', n + ' deixa de ver a família. O que anotou fica na família, sem o nome.', 'Remover', async () => {
@@ -6174,9 +6190,10 @@ $('rpPrint').onclick = printReport;
 const RELOAD_AFTER = MIN;
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; return; }
+  if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; saiu(hiddenAt); return; }
   logOpen();
-  umaVezPorDia('sessao', { logado: !!st.user });   // o app ficou aberto na memória e virou o dia
+  umaVezPorDia('sessao', { logado: !!st.user });
+  abertura({ logado: !!st.user });   // o app ficou aberto na memória e virou o dia
   ftSync();
   // O que já estava buscando antes de sair não vale para esta volta. O sono e o recarregamento abaixo
   // pedem os registros e usam a mesma carga.
