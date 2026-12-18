@@ -73,6 +73,17 @@ com "Esconder nome do bebê". Código em `semana.js`; teste em `testes/semana.mj
   compilação. O iPhone ganhou o `PrivacyInfo.xcprivacy` que o plugin de arquivos pede.
 - Falta compilar e testar o envio num iPhone e num Android de verdade.
 
+## Última janela do dia (17/12, itens 162 e 164, no código, falta compilar e publicar)
+
+- **Regra:** vale só para o bebê que, nos 14 dias antes da revisão da semana, em 5 ou mais deles, ficou acordado
+  30 min ou mais além das outras janelas do dia antes do sono da noite (teste t, p < 0,05).
+- **O que muda:** o popup semanal da janela mostra "Outras janelas" e "Última janela do dia"; depois da última
+  soneca (não cabe outra antes da hora de dormir de costume), a faixa, o i e o aviso no celular usam a última
+  janela, no lugar da frase "Uma soneca agora pode atrapalhar…". Sem o padrão, nada muda.
+- O i da faixa perdeu o interruptor "Mostrar a janela de sono" (fica em Família > Sono).
+- Código em `janela.js` (`preNight`, `lastNap`); teste em `testes/janela.mjs`; para ver, `?cenario=antes`. Sem
+  mudança no banco.
+
 ## Popup do criador (09/12, item 105, no código, falta rodar o SQL e publicar)
 
 Mensagem do Patrick às famílias: se a janela de sono está acertando (só para quem já a viu) e do que sentem falta.
