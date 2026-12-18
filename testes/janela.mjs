@@ -1,7 +1,7 @@
 // Testes da janela de sono do próprio bebê (item 60, 2ª etapa, e contador do item 73; regra aprovada pelo
 // Patrick em 16/11, prévia 13: https://claude.ai/artifact/3q6Hzf8QKppDALfn8DBthA). Sem navegador nem banco:
 // `node --no-warnings testes/janela.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, joinNaps, nearNight, nightOf, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT } from '../janela.js';
+import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, joinNaps, nearNight, nightOf, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT, preNight, lastNap } from '../janela.js';
 import { nightRule } from '../noite.js';
 import { addDays, localDate, HOUR, MIN } from '../util.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
@@ -245,4 +245,30 @@ ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(2
   ok(run([[at(1, 22), at(1, 22, 30)], [at(1, 22, 38), at(2 - 2, 5)]]).length === 2, 'sono da noite não junta');
   const novo = [[at(1, 13), at(1, 13, 30)], [at(1, 13, 42), at(1, 14, 30)]];
   ok(joinNaps(novo, [], rule0, NOW).length === 2, 'sem 5 dias anotados o limite é 10 min');
+}
+
+// A última janela do dia (itens 162 e 164). Noite das 19h às 7h; acorda 6h30, quatro sonecas com 1h30 entre elas,
+// a última até 16h15, e dorme às 18h45: a última janela é de 2h30.
+{
+  const rule = nightRule({ night: [{ from: localDate(addDays(T, -60)), start: 19, end: 7 }] });
+  const nasc = localDate(addDays(T, -125)), at = (k, h, m = 0) => addDays(T, -k) + h * HOUR + m * MIN;
+  const um = (k, bedH, bedM) => [[at(k, 8), at(k, 9)], [at(k, 10, 30), at(k, 11, 30)], [at(k, 13), at(k, 14)], [at(k, 15, 30), at(k, 16, 15)], [at(k, bedH, bedM), at(k - 1, 6, 30)]];
+  const hist = (n, h, m) => Array.from({ length: n }, (_, i) => um(n + 7 - i, h, m)).flat();
+  const now = at(0, 17), com = hist(21, 18, 45), sem = hist(21, 17, 45);
+  const pre = preNight(com, rule, nasc, now);
+  ok(pre && faixa(pre) === '2h10–2h55', `última janela: padrão reconhecido (${pre && faixa(pre)})`);
+  ok(!preNight(sem, rule, nasc, now), 'última janela igual às outras: sem padrão');
+  ok(!preNight(com, rule, localDate(addDays(T, -400)), now), 'última janela: 12 meses ou mais, nada');
+  const hoje = [...com, ...um(0, 18, 45).slice(0, 4)], ref = M([70, 115]);
+  ok(lastNap(hoje, rule, ref, at(0, 16, 15), now), 'acordou 16h15: é a última soneca');
+  ok(!lastNap(hoje, rule, ref, at(0, 11, 30), at(0, 12)), 'acordou 11h30: ainda cabe soneca');
+  const w = { ref: M([70, 115]), own: true }, a = winChange(null, w, pre), b = winChange(a.save, w, pre);
+  ok(a.show === null && b.show === null && winChange({ r: a.save.r, own: true, ever: true }, w, pre).show === 'antes', 'popup: avisa quando o padrão aparece, uma vez');
+  ok(winChange(a.save, w, M([150, 195])).show === 'antes' && winChange(a.save, w, null).show === null, 'popup: avisa quando a última muda; sumiu o padrão, segue a regra de sempre');
+  const helena = newWinHtml('antes', { name: 'Helena', sex: 'F' }, w.ref, null, pre);
+  ok(helena.includes('A Helena fica mais tempo acordada na última janela do dia') && helena.includes('Outras janelas') && helena.includes('2h10 a 2h55'), 'popup: texto 2');
+  ok(newWinHtml('antes', { name: 'Alex', sex: null }, w.ref, null, pre).includes('Alex passa mais tempo sem dormir na última janela do dia'), 'popup: sem sexo anotado');
+  const bb = { name: 'Helena', sex: 'F' }, wake = at(0, 16, 15);
+  const n = winNotice(wake, { ref: pre, nap: HOUR, mid: pre.med, pre: true }, bb, rule);
+  ok(n && n.at === wake + pre[0] - 5 * MIN, 'aviso: 5 min antes da última janela, mesmo perto da noite');
 }

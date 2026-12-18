@@ -18,7 +18,7 @@ import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
-         novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml } from './janela.js';
+         novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml, preNight, lastNap } from './janela.js';
 import { remAsk, remSeen, remPlan } from './lembrete.js';
 import { taskTimes, sameTask, daySlots } from './tarefas.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
@@ -1447,7 +1447,16 @@ const lastWake = (last, open, now) => {
   const w = last(['wake']);
   return w && now - w.t >= 0 && now - w.t <= WAKE_MAX ? w : null;
 };
-const winOf = (b, sleeps, now) => weekWin(sleeps, ruleOf(b), b.birth_date, now, sortedEntries().filter(e => e.kind === 'feed').map(e => e.t));
+const feedTimes = () => sortedEntries().filter(e => e.kind === 'feed').map(e => e.t);
+const winOf = (b, sleeps, now) => weekWin(sleeps, ruleOf(b), b.birth_date, now, feedTimes());
+// A última janela do dia diferente das outras (preNight, itens 162 e 164) só vale para quem tem a janela própria.
+const preOf = (b, sleeps, now, bw) => bw.own ? preNight(sleeps, ruleOf(b), b.birth_date, now, feedTimes()) : null;
+// A janela que a faixa, o i e o aviso mostram com o bebê acordado desde wake: a do dia ou, depois da última
+// soneca, a última do dia (pre).
+function shownWin(b, sleeps, wake, now) {
+  const bw = winOf(b, sleeps, now), pre = preOf(b, sleeps, now, bw);
+  return pre && lastNap(sleeps, ruleOf(b), bw.ref, wake, now, feedTimes()) ? { ...bw, ref: pre, pre: true } : bw;
+}
 // Item 95: soneca em andamento perto da noite, a frase no pé da faixa "Dormindo há" (janela.js).
 const napWarn = (open, now, sleeps) => {
   const b = st.baby;
@@ -1456,8 +1465,10 @@ const napWarn = (open, now, sleeps) => {
 function renderWin(last, open, now, sleeps) {
   const el = $('sleepWin'), b = st.baby, w = b && st.track !== false && lastWake(last, open, now);
   if (!w) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
-  const awake = now - w.t, bw = winOf(b, sleeps, now), ref = bw.ref;
-  const near = nearNight(w.t, ref, nightOf(ruleOf(b), w.t, now), bw.nap, bw.mid, now), full = ref && !near;
+  const awake = now - w.t, bw = shownWin(b, sleeps, w.t, now), ref = bw.ref;
+  const night = nightOf(ruleOf(b), w.t, now);
+  // Depois da última soneca, a última janela do dia entra no lugar da frase da soneca.
+  const near = bw.pre ? (now >= night ? 'noite' : null) : nearNight(w.t, ref, night, bw.nap, bw.mid, now), full = ref && !near;
   // O botão i (item 74): sempre que há janela (ref), com a faixa, a frase da soneca ou o "direto até a noite".
   const h = `<span class="hwr"><span class="hwt">${winText(awake, ref, b.sex, near)}</span>`
     + (ref ? `<button class="hwi" data-act="winInfo" aria-label="${INFO_TITLE}">i</button>` : '') + '</span>'
@@ -1474,8 +1485,11 @@ $('sleepWin').addEventListener('click', e => {
   const b = st.baby, now = Date.now(), bw = winOf(b, sleepIntervals(sortedEntries()).out, now);
   if (!bw.ref) return;
   S = { mode: 'winInfo' };
-  openPanel(`<div class="grab"></div><h3>${INFO_TITLE}</h3><div class="winfo">` + infoHtml(bw, b, monthsOld(b.birth_date, now))
-    + fSwitch('winTrack', st.track !== false, 'Mostrar a janela de sono') + '</div><button class="save" data-act="close">Entendi</button>');
+  const evs = sortedEntries(), { out, open } = sleepIntervals(evs);
+  const w = lastWake(kinds => evs.findLast(x => kinds.includes(x.kind)) || null, liveOpen(open, now), now);
+  const shown = w ? shownWin(b, out, w.t, now) : bw;
+  openPanel(`<div class="grab"></div><h3>${INFO_TITLE}</h3><div class="winfo">` + infoHtml(bw, b, monthsOld(b.birth_date, now), shown.pre ? shown.ref : null)
+    + '</div><button class="save" data-act="close">Entendi</button>');
 });
 // O aviso no celular: quem disse Sim no onboarding, e só com "Acompanhar o sono" ligado na família (item 65). Fica no perfil da pessoa
 // (sleep_alert, 024) e, sem o 024, só neste celular.
@@ -1504,7 +1518,7 @@ async function winSync() {
     const now = Date.now(), evs = sortedEntries();
     const last = kinds => { for (let i = evs.length - 1; i >= 0; i--) if (kinds.includes(evs[i].kind)) return evs[i]; return null; };
     const { out, open: open0 } = sleepIntervals(evs), open = liveOpen(open0, now), w = lastWake(last, open, now);
-    const base = w && winOn() && allOn() && st.track !== false && winNotice(w.t, winOf(b, out, now), b, ruleOf(b));
+    const base = w && winOn() && allOn() && st.track !== false && winNotice(w.t, shownWin(b, out, w.t, now), b, ruleOf(b));
     // A vez das duas frases (winTurn). Só conta o aviso que ainda vai ser marcado.
     const vk = 'cad-janela-vez-' + b.id;
     let v = null; try { v = JSON.parse(lsGet(vk)); } catch {}
@@ -1538,7 +1552,7 @@ function winSeen(b) {
 }
 let jw = null;   // o popup de janela nova aberto
 function jwDraw() {
-  $('ask').innerHTML = `<div class="cbox jw" role="dialog" aria-modal="true" aria-labelledby="jwT">${newWinHtml(jw.kind, jw.b, jw.ref, jw.before)}</div>`;
+  $('ask').innerHTML = `<div class="cbox jw" role="dialog" aria-modal="true" aria-labelledby="jwT">${newWinHtml(jw.kind, jw.b, jw.ref, jw.before, jw.pre)}</div>`;
   $('ask').hidden = false; $('ask').querySelector('.save').focus();
 }
 function winMsgs() {
@@ -1547,10 +1561,10 @@ function winMsgs() {
   if (!$('ask').hidden || !$('rpView').hidden || $('scrMain').hidden) return;
   // Só com os registros deste bebê carregados hoje: com registros velhos, a conta poderia sair errada.
   if (st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now())) return;
-  const bw = winOf(b, sleepIntervals(sortedEntries()).out, Date.now());
+  const sleeps = sleepIntervals(sortedEntries()).out, bw = winOf(b, sleeps, Date.now());
   if (!bw.ref) return;
   const nk = 'cad-nov60-' + u.id, me = st.members.find(m => m.user_id === u.id);
-  const seen = winSeen(b), c = winChange(seen, bw);
+  const seen = winSeen(b), c = winChange(seen, bw, preOf(b, sleeps, Date.now(), bw));
   if (lsGet(nk) == null) {
     lsSet(nk, '1');
     if (Date.parse(me?.joined_at) < NOV_DESDE) {
@@ -1561,7 +1575,7 @@ function winMsgs() {
   }
   lsSet(seenKey(b), JSON.stringify(c.save));
   if (!c.show) return;
-  jw = { kind: c.show, b, ref: c.save.r, before: seen.r };
+  jw = { kind: c.show, b, ref: c.save.r, before: seen.r, pre: c.save.n };
   jwDraw();
 }
 $('ask').addEventListener('click', e => {
@@ -5871,12 +5885,6 @@ $('sheetIn').addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || !S) return;
   const a = b.dataset.act, v = b.dataset.val;
   if (a === 'close') return closeSheet();
-  // O interruptor da folha do i: o mesmo ajuste de Família > Sono (vale para a família toda).
-  if (a === 'winTrack') {
-    const on = st.track === false;
-    b.setAttribute('aria-checked', on); b.querySelector('.sw').classList.toggle('on', on);
-    return setTrack(on);
-  }
   if (a === 'saveBaby') return saveBaby(b);
   if (a === 'askDelBaby') return askDelBaby();
   if (a === 'saveName') return saveName(b);

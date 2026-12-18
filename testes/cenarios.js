@@ -184,8 +184,8 @@ if (CEN === 'app-convite') {
 
 // "app-remedio": finge o app do Android, com avisos de mentira guardados em window.avisos (pendentes)
 // e window.tocarAviso(n) para fingir o toque. Mais um remédio de 8 em 8 horas.
-if (CEN === 'app-remedio' || CEN === 'app-tarefas' || CEN === 'app-janela' || CEN === 'app-conta-nova' || CEN === 'onb-app') {
-  const real = window.Capacitor, perm = { display: 'prompt' }, taps = [];
+if (CEN === 'app-remedio' || CEN === 'app-tarefas' || CEN === 'app-janela' || CEN === 'app-antes' || CEN === 'app-conta-nova' || CEN === 'onb-app') {
+  const real = window.Capacitor, perm = { display: CEN === 'app-antes' ? 'granted' : 'prompt' }, taps = [];
   window.avisos = [];
   window.tocarAviso = n => taps.forEach(f => f({ notification: n }));
   const LN = {
@@ -744,3 +744,28 @@ else localStorage.setItem('cad-opiniao105-' + ME, '{"n":2}');
 
 // A Semana do bebê (item 156) só aparece com ?semana=1.
 if (new URLSearchParams(location.search).get('semana')) localStorage.removeItem('cad-semana156-' + B);
+
+// "antes" (e "app-antes", o app do Android com o aviso ligado): a Helena com 4 meses, noite das 19h às 7h e 30 dias
+// inventados em que a janela antes da noite é bem maior que as do dia. ?bebe=sem (sem menina ou menino) ou
+// ?bebe=nao (sem o padrão). O script das capturas fixa a hora. ?visto=1: o celular já viu a janela do dia.
+if (CEN === 'antes' || CEN === 'app-antes') {
+  const q = new URLSearchParams(location.search), kid = T.babies[0];
+  const bb = q.get('bebe') || '';
+  if (bb === 'sem') { kid.name = 'Alex'; kid.sex = null; }
+  const d = new Date(NOW); d.setMonth(d.getMonth() - 4); d.setDate(d.getDate() - 3);
+  kid.birth_date = ymd(d.getTime());
+  kid.night = [{ from: ymd(NOW - 60 * DAY), start: 19, end: 7 }];
+  rmWhere(e => e.kind === 'sleep' || e.kind === 'wake');
+  const hm = (k, v, j = 0) => dia(k, Math.floor(v / 100), v % 100) + j * MIN;
+  for (let k = 30; k >= 0; k--) {
+    const j = ((k * 7) % 5 - 2) * 3;
+    add(hm(k, 630, j), 'wake');
+    for (const [a, z] of [[800, 900], [1030, 1130], [1300, 1400], [1530, 1615]]) { add(hm(k, a, j), 'sleep'); add(hm(k, z, ((k * 3) % 5 - 2) * 3 + j), 'wake'); }
+    if (k) add(hm(k, bb === 'nao' ? 1750 : 1845, ((k * 11) % 5 - 2) * 5), 'sleep');
+  }
+  entries.sort((a, b) => at(a) - at(b));
+  T.medicines.length = 0;
+  window.testeBvDesde = NOW + 1e9; window.testeNovDesde = 1;
+  for (const u of Object.values(U)) localStorage.setItem('cad-nov60-' + u, '1');
+  T.profiles.find(p => p.id === U.me).sleep_alert = CEN === 'app-antes';
+}
