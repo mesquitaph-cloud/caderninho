@@ -4839,7 +4839,7 @@ async function saveBaby(btn) {
 }
 async function selectBaby(id) {
   st.baby = st.babies.find(b => b.id === id); lsSet('cad-baby-' + st.family.id, id);
-  st.trend.off = 0; st.trend.sel = null;
+  st.trend.off = 0; st.trend.sel = st.trend.nsel = null;
   // Outro bebê: nada do anterior pode aparecer com o nome deste.
   clearBabyData();
   await Promise.all([loadEntries(), loadMeds(), loadExtras()]); render();
@@ -6058,9 +6058,11 @@ $('paneTrends').addEventListener('click', e => {
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
-  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
-  if ((x = g('[data-tnav]'))) { if (x.disabled) return; t.off = Math.max(0, t.off - +x.dataset.tnav); t.sel = null; return redrawTrends(`[data-tnav="${x.dataset.tnav}"]`); }
+  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
+  if ((x = g('[data-tnav]'))) { if (x.disabled) return; t.off = Math.max(0, t.off - +x.dataset.tnav); t.sel = t.nsel = null; return redrawTrends(`[data-tnav="${x.dataset.tnav}"]`); }
   if ((x = g('[data-ti]'))) { t.sel = +x.dataset.ti; return redrawTrends(); }
+  // Sonecas: tocar de novo desfaz o dia deste cartão; os outros seguem o dia tocado, como antes.
+  if ((x = g('[data-tin]'))) { const i = +x.dataset.tin; t.sel = i; t.nsel = t.nsel === i ? null : i; return redrawTrends(); }
 });
 for (const id of ['paneFamily', 'paneProfile']) $(id).addEventListener('click', e => {
   const c = e.target.closest('[data-baby]'); if (c) return selectBaby(c.dataset.baby);

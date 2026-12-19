@@ -817,8 +817,12 @@ mesmos, porque o texto cita os itens pelo número.
     uma quando o tempo acordado é menor que 25% da janela do bebê (entre 10 e 20 min; 10 min sem 5 dias
     anotados), não houve mamada no intervalo (salvo se foi menor que 10 min) e a soneca de antes durou menos
     de 75% da soneca típica. O acordado não entra na duração. Vale para Tendências (contagem de sonecas, a
-    marca "1 despertar · 8 min" e o texto no i) e para a conta da janela (`joinNaps`, em `janela.js`). Diário
+    texto no i; a marca "1 despertar · 8 min" saiu no item 196) e para a conta da janela (`joinNaps`, em `janela.js`). Diário
     e relatório não mudam; a noite não muda. O despertar curto de 16/11 continua valendo na janela.
+  - **Cartão Sonecas (item 196, prévia aprovada em 19/12):** à esquerda, sempre, a média por dia da tela
+    (dias com registro, sem hoje) e a duração média de todas essas sonecas; à direita, só o dia ou a semana
+    tocada no gráfico (tocar de novo desfaz), em cor mais forte (`--c-nap-on`). Linha tracejada na média.
+    A escolha do cartão é própria (`t.nsel`); os outros cartões continuam seguindo o dia tocado.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).
