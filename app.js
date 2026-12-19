@@ -6054,13 +6054,15 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('[data-t
 // Tendências (tendencias.js): guias, visão, setas, toque numa barra e botão i. Redesenha só a aba e
 // devolve o foco ao botão tocado.
 function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySelector(sel)?.focus(); }
+// Setas do período: -1 volta, 1 avança.
+function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = null; redrawTrends(); }
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
   if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
-  if ((x = g('[data-tnav]'))) { if (x.disabled) return; t.off = Math.max(0, t.off - +x.dataset.tnav); t.sel = t.nsel = t.ssel = null; return redrawTrends(`[data-tnav="${x.dataset.tnav}"]`); }
+  if ((x = g('[data-tnav]'))) { if (x.disabled) return; trendNav(+x.dataset.tnav); return $('paneTrends').querySelector(`[data-tnav="${x.dataset.tnav}"]`)?.focus(); }
   if ((x = g('[data-ti]'))) { t.sel = +x.dataset.ti; return redrawTrends(); }
   // Sono por dia e Sonecas: cada um guarda o seu dia (data-k) e tocar de novo desfaz; os outros seguem o dia tocado.
   if ((x = g('[data-tin]'))) { const i = +x.dataset.tin, k = x.dataset.k; t.sel = i; t[k] = t[k] === i ? null : i; return redrawTrends(); }
@@ -6119,11 +6121,17 @@ function step(n) {
 $('prevDay').onclick = () => step(-1);
 $('nextDay').onclick = () => step(1);
 $('dayTitle').onclick = calSheet;
-// Na tela de dia do Diário, arrastar para o lado vale como as setas, com os mesmos limites (item 198).
-// Só toques na própria tela: botões de registro, abas e janelas ficam de fora.
-onSwipe(t => st.tab === 'home' && st.view === 'day' && !$('scrMain').hidden && !S && $('pop').hidden
-    && (t === document.body || t === document.documentElement || !!t.closest?.('#paneHome')) && !t.closest('input,textarea,select'),
-  n => { if (!$(n < 0 ? 'prevDay' : 'nextDay').disabled) step(n); });
+// Nas telas de dia, arrastar para o lado vale como as setas, com os mesmos limites (item 198): no Diário,
+// a visão Dia; nas Tendências, o Dia a dia, que anda 14 dias. Só toques na própria tela: botões de
+// registro, abas e janelas ficam de fora.
+const swipePane = () => st.tab === 'home' && st.view === 'day' ? '#paneHome' : st.tab === 'trends' && st.trend.mode === 'd' ? '#paneTrends' : '';
+onSwipe(t => !!swipePane() && !$('scrMain').hidden && !S && $('pop').hidden
+    && (t === document.body || t === document.documentElement || !!t.closest?.(swipePane())) && !t.closest('input,textarea,select'),
+  n => {
+    const arrow = st.tab === 'home' ? $(n < 0 ? 'prevDay' : 'nextDay') : $('paneTrends').querySelector(`[data-tnav="${n}"]`);
+    if (!arrow || arrow.disabled) return;
+    if (st.tab === 'home') step(n); else trendNav(n);
+  });
 // Hoje: volta para hoje, para os 7 dias que terminam hoje ou para o mês atual.
 $('toToday').onclick = () => {
   const today = startOfDay(Date.now());
