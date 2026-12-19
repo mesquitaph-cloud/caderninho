@@ -105,6 +105,7 @@ export function dayRows(days, evs, now, rule) {
       nap: sum(naps, n => n.asleep), naps: naps.length,
       night: sum(ns, ([x, y]) => y - x), hasNight: ns.length > 0, whole,
       desp: n ? n.wakes.length : 0,
+      awake: n ? sum(n.wakes, w => w.awake) : 0,            // tempo acordado nos despertares, do acordou ao próximo dormiu
       wk: n ? n.wakes.map(w => w.at - d) : [],                 // cada despertar, na hora do acordou, desde 0h de d
       bed: n && n.hasBed ? n.t0 - d : null,                     // desde 0h de d
       wake: n && n.hasBed && last > n.t0 ? last - d1 : null,     // desde 0h do dia seguinte
@@ -116,21 +117,25 @@ export function dayRows(days, evs, now, rule) {
 // Cada barra: um dia ou a média de uma semana.
 function items(win, evs, now, rule) {
   const rows = dayRows(win.days, evs, now, rule);
-  const item = (r, few, nfew) => ({ ...r, total: r.day, napEach: r.naps ? r.nap / r.naps : 0, sFew: few, nFew: nfew });
+  const item = (r, few, nfew) => ({ ...r, total: r.day, napEach: r.naps ? r.nap / r.naps : 0, awakeEach: r.desp ? r.awake / r.desp : 0, sFew: few, nFew: nfew });
   const t0 = startOfDay(now);
   // A média por dia da tela (cartões Sono por dia e Sonecas, item 196): os dias com registro, sem hoje; a duração da soneca é a média de todas elas.
   const past = rows.filter(r => r.d !== t0 && r.any), pn = sum(past, r => r.naps);
   const avg = { total: mean(past, r => r.day), dayNight: mean(past, r => r.dayNight), dayNap: mean(past, r => r.dayNap), naps: mean(past, r => r.naps), napEach: pn ? sum(past, r => r.nap) / pn : 0 };
+  // Despertares (item 196): todas as noites com sono anotado entram, mesmo pela metade; só a de hoje fica fora.
+  // O tempo acordado é a média de todos os despertares dessas noites.
+  const nts = rows.filter(r => r.d !== t0 && r.hasNight), wn = sum(nts, r => r.desp);
+  Object.assign(avg, { desp: mean(nts, r => r.desp), awakeEach: wn ? sum(nts, r => r.awake) / wn : 0 });
   if (!win.weeks) return Object.assign(rows.map(r => r.d === t0 ? { ...item(r, true, true), today: true } : item(r, r.few, !r.whole)), { avg });
   return Object.assign(win.weeks.map(w => {
     const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), nl = ds.filter(r => r.hasNight);
     const beds = nl.filter(r => r.bed !== null), wakes = nl.filter(r => r.wake !== null), long = ds.filter(r => r.longest);
-    const ok = ds.filter(r => !r.few).length, okN = ds.filter(r => r.whole).length, naps = sum(rec, r => r.naps);
+    const ok = ds.filter(r => !r.few).length, okN = ds.filter(r => r.whole).length, naps = sum(rec, r => r.naps), wakeN = sum(nl, r => r.desp);
     return {
       d: w.a, e: w.e, n: ds.length, ok, okN,
       night: mean(rec, r => r.night) || 0, nap: mean(rec, r => r.nap) || 0, dayNap: mean(rec, r => r.dayNap) || 0, dayNight: mean(rec, r => r.dayNight) || 0, total: mean(rec, r => r.day) || 0,
       naps: mean(rec, r => r.naps) || 0, napEach: naps ? sum(rec, r => r.nap) / naps : 0,
-      desp: mean(nl, r => r.desp) || 0, hasNight: nl.length > 0,
+      desp: mean(nl, r => r.desp) || 0, hasNight: nl.length > 0, awakeEach: wakeN ? sum(nl, r => r.awake) / wakeN : 0,
       bed: mean(beds, r => r.bed), wake: mean(wakes, r => r.wake),
       longest: mean(long, r => r.longest) || 0,
       sFew: ok < FEW_WEEK, nFew: okN < FEW_WEEK,
@@ -161,7 +166,8 @@ const hit = (i, x, w, H, pick = '') => `<rect class="hit" ${pick ? `data-tin="${
 // Barras, empilhadas quando há mais de uma série (a primeira embaixo).
 // pick (cartões Sono por dia e Sonecas, item 196): o dia tocado vem em cor mais forte, sem a moldura, hoje só mais
 // claro, e o toque avisa de qual cartão foi (pick é o campo de t que guarda o dia dele). avg: a linha da média.
-function bars({ its, series, max, step, fmt, sel, week, h = 96, name, few, pick = '', avg = null }) {
+// zero: diz as colunas em que 0 é um número anotado, e não falta, e ganham um tracinho na base.
+function bars({ its, series, max, step, fmt, sel, week, h = 96, name, few, pick = '', avg = null, zero = () => false }) {
   const H = h, cw = VW - L - R, ch = H - T - B, n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66));
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${esc(name)}">`;
   for (let g = 0; g <= max; g += step) { const y = T + ch - ch * g / max; s += `<line class="gl" x1="${L}" x2="${VW - R}" y1="${f1(y)}" y2="${f1(y)}"/><text x="${L - 5}" y="${f1(y + 3)}" text-anchor="end">${fmt(g)}</text>`; }
@@ -172,7 +178,7 @@ function bars({ its, series, max, step, fmt, sel, week, h = 96, name, few, pick 
       const v = it[k] || 0, y = T + ch - ch * (acc + v) / max; acc += v;
       if (v > 0) s += `<rect class="${cls}" x="${f1(x)}" y="${f1(y)}" width="${f1(bw)}" height="${f1(ch * v / max)}" rx="${f1(Math.min(3, bw / 3))}"/>`;
     }
-    if (it.today && series.every(([k]) => !(it[k] > 0))) s += `<rect class="${series[0][1]}" x="${f1(x)}" y="${T + ch - 3}" width="${f1(bw)}" height="3" rx="1.5"/>`;   // hoje sem número: o traço no chão marca a coluna
+    if ((it.today || zero(it)) && series.every(([k]) => !(it[k] > 0))) s += `<rect class="${series[0][1]}" x="${f1(x)}" y="${T + ch - 3}" width="${f1(bw)}" height="3" rx="1.5"/>`;   // hoje sem número, ou noite com 0 despertares: o traço no chão marca a coluna
     s += '</g>';
     if (i === sel && !pick) s += selBox(x, bw, ch);
     s += label(x + bw / 2, H, its, i, week, i === sel);
@@ -220,22 +226,23 @@ function defs(k, de, c) {
     naps: `Soneca é cada sono fora da noite ${de}, entre ${e} e ${s}.`,
   }[k];
 }
-const NIGHT_KEYS = ['desp', 'faixa', 'long'];
+const NIGHT_KEYS = ['faixa', 'long'];
 function lightText(k, week) {
   if (NIGHT_KEYS.includes(k)) {
     const what = week ? 'uma semana com menos de 4 noites anotadas do começo ao fim' : 'uma noite em que o sono não foi anotado do começo ao fim';
-    return 'A barra mais clara é ' + what + '. ' + (k === 'desp' ? 'Pode ter havido outros despertares que não aparecem aqui.' : 'O número pode não mostrar a noite inteira.');
+    return 'A barra mais clara é ' + what + '. O número pode não mostrar a noite inteira.';
   }
   return 'A barra mais clara é ' + (week ? 'uma semana com menos de 4 dias anotados' : 'um dia com poucos registros') + '. O número pode ser menor do que o que aconteceu, porque nem tudo foi anotado.';
 }
 const infoBtn = (k, open) => `<button class="tri" data-tinfo="${k}" aria-expanded="${open}" aria-label="O que este gráfico mostra">i</button>`;
-const infoBox = (k, cls, week, night) => `<div class="trib" role="note"><svg viewBox="0 0 44 36" aria-hidden="true"><rect class="${cls}" x="6" y="6" width="12" height="28" rx="3"/><rect class="${cls} fewr" x="26" y="18" width="12" height="16" rx="3"/></svg>`
+const infoBox = (k, cls, week, night) => k === 'desp' ? `<div class="trib" role="note"><div><p>${defs(k, night.de, night.c)}</p></div></div>`
+  : `<div class="trib" role="note"><svg viewBox="0 0 44 36" aria-hidden="true"><rect class="${cls}" x="6" y="6" width="12" height="28" rx="3"/><rect class="${cls} fewr" x="26" y="18" width="12" height="16" rx="3"/></svg>`
   + `<div><p>${defs(k, night.de, night.c)}</p>${k === 'naps' ? '<p>Se o bebê acorda e volta a dormir logo, registramos o despertar, mas contamos como uma grande soneca. A janela de sono começa quando ela termina.</p>' : ''}<p>${lightText(k, week)}</p></div></div>`;
 const read = (d, n, x = '', few = '') => `<div class="trd" aria-live="polite"><span class="td">${d}</span><b>${n}</b>${x ? `<span class="tx">${x}</span>` : ''}${few ? `<span class="tf">${few}</span>` : ''}</div>`;
 const fewDay = (it, week) => it.sFew ? 'Poucos registros' + (week ? ` (${it.ok} de ${it.n} ${it.n === 1 ? 'dia' : 'dias'})` : '') + ': o número pode não ser fiel.' : '';
 const fewNight = (it, week) => it.nFew ? (week ? `Poucas noites anotadas do começo ao fim (${it.okN} de ${it.n})` : 'Noite não anotada do começo ao fim') + ': o número pode não ser fiel.' : '';
 
-// Cartões Sono por dia e Sonecas (item 196, aprovados em 19/12): à esquerda a média por dia da tela, sempre; à
+// Cartões Sono por dia, Sonecas e Despertares (item 196, aprovados em 19/12): à esquerda a média da tela, sempre; à
 // direita o dia (ou a semana) tocado no gráfico do próprio cartão. Abrem sem nenhum, e tocar de novo desfaz.
 function picked(t, key, its, week) {
   if (t[key] >= its.length) t[key] = null;
@@ -263,12 +270,25 @@ function sleepCard({ t, its, week, card }) {
 function napsCard({ t, its, week, card }) {
   const { sel, cur, when } = picked(t, 'nsel', its, week), { naps: avg, napEach } = its.avg;
   const count = n => n + (n === '1' || n === '1,0' ? ' soneca' : ' sonecas');
-  const one = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const each = ms => ms ? [dur(ms) + ' cada'] : [];
-  const left = col('média por dia', avg === null ? '—' : count(one(avg)), each(napEach));
+  const left = col('média por dia', avg === null ? '—' : count(oneDec(avg)), each(napEach));
   const right = cur ? col(when, count(week ? dec(cur.naps) : String(cur.naps)), each(cur.napEach), ' class="sel"') : '';
   return card('naps', 'Sonecas', 'tb-nap', pairBox(left, right, cur, week)
     + bars({ its, series: [['naps', 'tb-nap']], max: niceMax(Math.max(...its.map(x => x.naps)), 2), step: 2, fmt: String, sel, week, name: 'Sonecas por dia', few: x => x.sFew, pick: 'nsel', avg }));
+}
+
+const oneDec = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Sem barra clara nem aviso: noite anotada pela metade conta como as outras (regra de 19/12).
+function wakesCard({ t, its, week, card }) {
+  const { sel, cur } = picked(t, 'dsel', its, week), { desp: avg, awakeEach } = its.avg;
+  const lines = (n, ms) => [n === '1' || n === '1,0' ? 'despertar' : 'despertares', ...(ms ? [dur(ms) + ' acordado,', 'em média'] : [])];
+  const box = (d, n, ms, cls) => n === null ? col(d, '—', [], cls) : col(d, n, lines(n, ms), cls);
+  const left = box('média por noite', avg === null ? null : oneDec(avg), awakeEach);
+  const right = cur ? box(week ? rangeTitle(cur.d, cur.e) : nightName(cur.d), !cur.hasNight ? null : week ? dec(cur.desp) : String(cur.desp), cur.awakeEach, ' class="selw"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.desp)), 2);
+  return card('desp', 'Despertares à noite', 'tb-wake', pairBox(left, right, null, week)
+    + bars({ its, series: [['desp', 'tb-wake']], max, step: max > 4 ? 2 : 1, fmt: String, sel, week, name: 'Despertares à noite', few: () => false, pick: 'dsel', avg, zero: x => x.hasNight }));
 }
 
 /* ---------- Mamadas (item 59) ---------- */
@@ -474,7 +494,7 @@ function taskCardsHtml({ t, evs, routines, end }) {
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
-// t: o estado da tela ({ tab, mode, off, sel, info }); o app guarda e troca.
+// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
 export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
@@ -509,13 +529,11 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
   const nlab = week ? rangeTitle(cur.d, cur.e) + ' · média por noite' : nightName(cur.d);
   const card = (k, title, cls, body, capi = '') => `<section class="card trk"><h3>${capi}${title}${infoBtn(k, t.info === k)}</h3>${t.info === k ? infoBox(k, cls, week, night) : ''}${body}</section>`;
   const sF = it => it.sFew, nF = it => it.nFew;
-  const maxD = niceMax(Math.max(...its.map(x => x.desp)), 2);
   const maxL = niceMax(Math.max(...its.map(x => x.longest / HOUR)), 2);
   const hrs = k => its.map(x => ({ ...x, [k]: x[k] / HOUR }));
 
   h += sleepCard({ t, its, week, card });
-  h += card('desp', 'Despertares à noite', 'tb-wake', read(nlab, week ? dec(cur.desp) : String(cur.desp), '', fewNight(cur, week))
-    + bars({ its, series: [['desp', 'tb-wake']], max: maxD, step: maxD > 4 ? 2 : 1, fmt: String, sel, week, name: 'Despertares à noite', few: nF }));
+  h += wakesCard({ t, its, week, card });
   h += card('faixa', 'A noite', 'tb-night', read(nlab.replace('média por noite', 'em média'),
       cur.bed !== null && cur.wake !== null ? clock(cur.bed) + ' a ' + clock(cur.wake) : '—', 'da hora de dormir até a de acordar', fewNight(cur, week))
     + band({ its, sel, week }) + `<div class="trl"><span><i class="tb-night"></i>dormindo</span>${week ? '' : '<span><i class="tb-dot"></i>despertar</span>'}</div>`);

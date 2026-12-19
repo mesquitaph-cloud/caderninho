@@ -824,6 +824,15 @@ mesmos, porque o texto cita os itens pelo número.
     cartão (tocar de novo desfaz), em cor mais forte (`--c-sleep-on`, `--c-nap-on`). Linha tracejada na média.
     Cada um guarda a sua escolha (`t.ssel`, `t.nsel`); os outros cartões continuam seguindo o dia tocado. O
     sono do dia segue cortado à meia-noite.
+  - **Regra para todas as Tendências (Patrick, 19/12):** só hoje e a noite de hoje ficam fora da média. Todas as
+    outras entram, mesmo as anotadas pela metade ("não adianta adivinhar se a noite foi ruim ou mal anotada").
+    Por enquanto, a barra mais clara e o aviso de pouco registro só saíram do cartão Despertares à noite; nos
+    outros, a regra ainda vai ser confirmada.
+  - **Cartão Despertares à noite (item 196, com o tempo acordado do item 188; prévia v03 aprovada em 19/12):** à
+    esquerda, a média por noite da tela (noites com sono anotado) e o tempo acordado, média de todos os
+    despertares; à direita, a noite ou a semana tocada (`t.dsel`). Tempo acordado: do "acordou" de cada despertar
+    ao próximo "dormiu" da mesma noite; sem despertar, a linha não aparece. Noite tocada em `--c-wakes-on`, linha
+    tracejada na média, tracinho na base na noite com 0 despertares.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).
