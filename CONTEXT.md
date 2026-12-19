@@ -301,7 +301,9 @@ ordem: o sono por dia (barras empilhadas, a noite embaixo e o dia em cima), os d
 noite (da hora de dormir até a de acordar), o maior sono seguido e as sonecas. Noite e sonecas seguem a
 **noite do bebê** escolhida pela família (item 65). A **barra mais clara** é
 um dia com poucos registros ou uma semana com menos de 4 dias anotados; nos cartões da noite, uma noite
-que não foi anotada do começo ao fim. Um número baixo nunca deixa a barra clara. Só junta o que foi
+que não foi anotada do começo ao fim. Um número baixo nunca deixa a barra clara. O cartão dos despertares
+não tem barra clara (19/12): só a noite de hoje fica fora da média dele, e mostra também o **tempo
+acordado** (do acordou ao próximo dormiu). Só junta o que foi
 anotado; não compara com outros bebês nem diz o que é normal. "Estatísticas" também serve.
 _Evite_: normal, meta, desempenho, evolução do bebê, gráfico de crescimento (esse é o da guia Peso)
 
