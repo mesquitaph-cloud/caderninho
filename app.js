@@ -24,6 +24,7 @@ import { taskTimes, sameTask, daySlots } from './tarefas.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
 import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { oneLoad } from './carga.js';
+import { onSwipe } from './deslize.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
@@ -6118,6 +6119,11 @@ function step(n) {
 $('prevDay').onclick = () => step(-1);
 $('nextDay').onclick = () => step(1);
 $('dayTitle').onclick = calSheet;
+// Na tela de dia do Diário, arrastar para o lado vale como as setas, com os mesmos limites (item 198).
+// Só toques na própria tela: botões de registro, abas e janelas ficam de fora.
+onSwipe(t => st.tab === 'home' && st.view === 'day' && !$('scrMain').hidden && !S && $('pop').hidden
+    && (t === document.body || t === document.documentElement || !!t.closest?.('#paneHome')) && !t.closest('input,textarea,select'),
+  n => { if (!$(n < 0 ? 'prevDay' : 'nextDay').disabled) step(n); });
 // Hoje: volta para hoje, para os 7 dias que terminam hoje ou para o mês atual.
 $('toToday').onclick = () => {
   const today = startOfDay(Date.now());
