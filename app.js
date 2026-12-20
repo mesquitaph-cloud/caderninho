@@ -6121,17 +6121,51 @@ function step(n) {
 $('prevDay').onclick = () => step(-1);
 $('nextDay').onclick = () => step(1);
 $('dayTitle').onclick = calSheet;
-// Nas telas de dia, arrastar para o lado vale como as setas, com os mesmos limites (item 198): no Diário,
-// a visão Dia; nas Tendências, o Dia a dia, que anda 14 dias. Só toques na própria tela: botões de
-// registro, abas e janelas ficam de fora.
+// Nas telas de dia, arrastar para o lado (item 198, refeito no 199): no Diário, troca de dia, com os mesmos
+// limites das setas; nas Tendências, no Dia a dia, troca o tipo (sono, mamadas...) pelas guias da tela.
+// Só toques na própria tela: botões de registro, abas e janelas ficam de fora.
 const swipePane = () => st.tab === 'home' && st.view === 'day' ? '#paneHome' : st.tab === 'trends' && st.trend.mode === 'd' ? '#paneTrends' : '';
-onSwipe(t => !!swipePane() && !$('scrMain').hidden && !S && $('pop').hidden
+// Tipo de tendência vizinho ao atual, na ordem das guias da tela (n: -1 anterior, 1 seguinte); null se não há.
+const trendTypeTo = n => { const keys = [...$('paneTrends').querySelectorAll('[data-ttab]')].map(b => b.dataset.ttab); return keys[keys.indexOf(st.trend.tab) + n] ?? null; };
+// Dá para trocar para o lado n agora? Diário: como as setas; Tendências: há outro tipo naquele sentido.
+const swipeCan = n => st.tab === 'home' ? !$(n < 0 ? 'prevDay' : 'nextDay').disabled : trendTypeTo(n) !== null;
+// Troca de fato (depois da animação): o dia do Diário, ou o tipo da Tendência, do mesmo jeito que o toque.
+function swipeApply(n) {
+  if (st.tab === 'home') return step(n);
+  const to = trendTypeTo(n); if (!to) return;
+  st.trend.tab = to; st.trend.info = null; window.scrollTo(0, 0); redrawTrends();
+}
+// A tela anda com o dedo (dx em px); fora do limite, ela só se mexe um pouco. dx null: o gesto acabou sem troca, volta.
+const swipeEl = () => $(st.tab === 'home' ? 'paneHome' : 'paneTrends');
+const SLIDE = 'cubic-bezier(.3,.7,.2,1)';
+let swipeBusy = false;
+function swipeFollow(dx) {
+  const el = swipeEl();
+  if (dx === null) { el.style.transition = `transform .2s ${SLIDE}`; el.style.transform = ''; return; }
+  el.style.transition = 'none';
+  el.style.transform = `translateX(${swipeCan(dx > 0 ? -1 : 1) ? dx : dx * .3}px)`;
+}
+// Solta trocando: a tela sai pelo lado do dedo, a troca acontece escondida, e a nova entra pelo outro lado.
+function swipeGo(n) {
+  if (!swipeCan(n)) return swipeFollow(null);
+  const el = swipeEl(), W = el.offsetWidth || innerWidth;
+  if (reduceMotion()) { swipeApply(n); el.style.transition = 'none'; el.style.transform = ''; return; }
+  swipeBusy = true;
+  el.style.transition = `transform .2s ${SLIDE}`;
+  el.style.transform = `translateX(${-n * W}px)`;
+  setTimeout(() => {
+    swipeApply(n);
+    el.style.transition = 'none';
+    el.style.transform = `translateX(${n * W}px)`;
+    void el.offsetWidth;
+    el.style.transition = `transform .25s ${SLIDE}`;
+    el.style.transform = '';
+    setTimeout(() => { swipeBusy = false; }, 250);
+  }, 200);
+}
+onSwipe(t => !!swipePane() && !swipeBusy && !$('scrMain').hidden && !S && $('pop').hidden
     && (t === document.body || t === document.documentElement || !!t.closest?.(swipePane())) && !t.closest('input,textarea,select'),
-  n => {
-    const arrow = st.tab === 'home' ? $(n < 0 ? 'prevDay' : 'nextDay') : $('paneTrends').querySelector(`[data-tnav="${n}"]`);
-    if (!arrow || arrow.disabled) return;
-    if (st.tab === 'home') step(n); else trendNav(n);
-  });
+  swipeGo, window, swipeFollow);
 // Hoje: volta para hoje, para os 7 dias que terminam hoje ou para o mês atual.
 $('toToday').onclick = () => {
   const today = startOfDay(Date.now());

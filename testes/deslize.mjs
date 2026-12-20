@@ -34,3 +34,25 @@ ok(drag([[100, 300], [220, 300]], { target: el({ parentElement: fileira }) }) ==
 ok(drag([[100, 300], [220, 300]], { target: el({ parentElement: el({ scrollWidth: 600 }) }) }) === '-1', 'conteúdo largo sem rolagem não atrapalha');
 allow = false;
 ok(drag([[100, 300], [220, 300]]) === '', 'tela que não é de dia: nada');
+
+// Tela que anda com o dedo (item 199): follow recebe o deslocamento e, ao soltar sem troca, null.
+const h2 = {}, root2 = { innerWidth: 390, addEventListener: (t, f) => { h2[t] = f; } };
+let moves = [], wentTo = [];
+onSwipe(() => true, n => wentTo.push(n), root2, dx => moves.push(dx));
+const run = (points, end = 'touchend') => {
+  moves = []; wentTo = [];
+  h2.touchstart({ target: el(), touches: [at(points[0])] });
+  for (const p of points.slice(1)) h2.touchmove({ touches: [at(p)] });
+  h2[end]({ changedTouches: [at(points.at(-1))], touches: [] });
+  return { moves: moves.map(String).join(), went: wentTo.join() };
+};
+let r = run([[100, 300], [130, 302], [220, 305]]);
+ok(r.moves === '30,120' && r.went === '-1', 'anda com o dedo só depois de decidir que é para o lado, e troca ao soltar');
+r = run([[100, 300], [120, 302], [130, 303]]);
+ok(r.moves === '20,30,null' && r.went === '', 'arrasto curto: a tela anda e, ao soltar sem chegar em 60 px, volta');
+r = run([[100, 300], [130, 302], [140, 302]]);
+ok(r.moves === '30,40,null' && r.went === '', 'sem chegar em 60 px, a tela volta (follow(null) ao soltar)');
+moves = []; h2.touchstart({ target: el(), touches: [at([100, 300])] }); h2.touchmove({ touches: [at([140, 301])] }); h2.touchmove({ touches: [at([150, 301])] }); h2.touchcancel({});
+ok(moves.map(String).join() === "40,50,null", 'gesto cancelado com a tela andando: ela volta');
+r = run([[200, 300], [203, 340], [320, 345]]);
+ok(r.moves === '' && r.went === '', 'rolagem para baixo: a tela não anda');
