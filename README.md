@@ -1081,6 +1081,10 @@ mesmos, porque o texto cita os itens pelo número.
   `testes/novidades.mjs`. **Conferir no celular (iPhone e Android, compilação nova):** atualizar da 1.0.3 e ver
   o cartão uma vez, fechar e reabrir sem ele; instalação nova com onboarding sem ele; com o aviso de versão
   nova do item 72 pendente, só o cartão de novidades aparece primeiro; claro e escuro.
+  **1.0.7 (prévia e texto aprovados em 19/12):** o cartão virou um pop-up com a capivara no alto (com o gorro
+  em dezembro), o título "Novidades desta versão", três tópicos (fotos na linha do tempo, retrospectiva com
+  vídeo, aviso de mudança no padrão de sono) e "Entendi"; sem interruptor. Quem vê e quando continua igual.
+  Conferir no celular atualizando da 1.0.6.
 - **78 · Login no fim do onboarding** (Patrick, aprovado em 18/11; nota do vault "Onboarding v02 - resumo
   para programar"; PR `claude/onboarding-v02-0e1cd1`; **sem SQL**). A ordem agora é Boas-vindas (capivara,
   "Começar" · "Já tenho conta", sem nome nem aceite) → perguntas do bebê e do sono → **Login** →

@@ -1,16 +1,17 @@
-// Testes do cartão de novidades (item 77): `node --no-warnings testes/novidades.mjs`. Sai com erro se algum caso falhar.
+// Testes do pop-up de novidades (item 77): `node --no-warnings testes/novidades.mjs`. Sai com erro se algum caso falhar.
 import { NOVIDADES, novFor, novHtml } from '../novidades.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
-const n = NOVIDADES['1.0.4'];
-ok(novFor('1.0.4', null) === n, 'primeira abertura da 1.0.4: mostra');
-ok(novFor('1.0.4', '1.0.3') === n, 'veio da 1.0.3: mostra');
-ok(novFor('1.0.4', '1.0.4') === null, 'já viu a 1.0.4: não mostra');
-ok(novFor('1.0.5', '1.0.4') === null, 'versão sem novidades escritas: não mostra');
+const n = NOVIDADES['1.0.7'];
+ok(novFor('1.0.7', null) === n, 'primeira abertura da 1.0.7: mostra');
+ok(novFor('1.0.7', '1.0.6') === n, 'veio da 1.0.6: mostra');
+ok(novFor('1.0.7', '1.0.4') === n, 'viu só o da 1.0.4: mostra');
+ok(novFor('1.0.7', '1.0.7') === null, 'já viu a 1.0.7: não mostra');
+ok(novFor('1.0.8', '1.0.7') === null, 'versão sem novidades escritas: não mostra');
 ok(novFor('', null) === null, 'sem versão: não mostra');
 const h = novHtml(n);
-for (const t of ['Novidades do Soneca', 'Três mudanças nesta versão.', 'Janela de sono do seu bebê',
-  'O Soneca calcula a janela a partir das sonecas que você anotou e mostra quanto falta para a próxima.', 'Tendências',
-  'Veja como está o padrão de sono e despertar do seu bebê.', 'Bebê e família num só lugar',
-  'Os dados do bebê e da família ficam juntos na aba Família.', 'Entendi']) ok(h.includes(t), 'texto aprovado: ' + t);
-ok(n.items.length === 3 && (h.match(/class="novit"/g) || []).length === 3, 'três itens');
-ok(!/capi/i.test(h), 'sem capivara');
+for (const t of ['Novidades desta versão', 'Linha do tempo: coloque fotos dos momentos marcantes.',
+  'Retrospectiva do bebê, com vídeo para compartilhar.', 'Agora avisa se o padrão de sono do bebê muda ao longo do dia.',
+  'Entendi']) ok(h.includes(t), 'texto aprovado: ' + t);
+ok((h.match(/<li>/g) || []).length === 3, 'três tópicos');
+ok((h.match(/<button/g) || []).length === 1 && !/<input/.test(h), 'um botão só, sem interruptor');
+ok(/class="capi"/.test(h) && h.indexOf('class="capi"') < h.indexOf('<h3'), 'capivara no alto');
