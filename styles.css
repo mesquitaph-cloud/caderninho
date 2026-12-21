@@ -1975,3 +1975,7 @@ svg .m-lull{fill:var(--ninar)}
 @keyframes in-r{from{transform:translateX(45%);opacity:0}}
 @keyframes in-l{from{transform:translateX(-45%);opacity:0}}
 body{overflow-x:hidden}
+
+/* Item 207: Boas-vindas com capivara, texto e botoes num bloco so, no meio da tela (o Ja tenho conta nao fica sob a barra do Android). */
+#scrWelcome{justify-content:center}
+#scrWelcome .midin{flex:none;margin-bottom:24px}
