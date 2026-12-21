@@ -1969,3 +1969,7 @@ svg .m-lull{fill:var(--ninar)}
 .rt-vb{position:relative;flex:1;min-width:0;overflow:hidden;display:grid;place-items:center}.rt-vb[hidden]{display:none}.rt-vb i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--surface2);transition:width .3s}.rt-vb span{position:relative}.rt-vb.fazendo{color:var(--ink)}
 .rt-vb.fazendo span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:rtgira 1s linear infinite}
 @keyframes rtgira{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.rt-vb.fazendo span::before{animation:none}.rt-vb i{transition:none}}
+
+/* Item 207: Boas-vindas com capivara, texto e botoes num bloco so, no meio da tela (o Ja tenho conta nao fica sob a barra do Android). */
+#scrWelcome{justify-content:center}
+#scrWelcome .midin{flex:none;margin-bottom:24px}
