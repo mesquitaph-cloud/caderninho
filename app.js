@@ -6055,7 +6055,7 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('[data-t
 // devolve o foco ao botão tocado.
 function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySelector(sel)?.focus(); }
 // Setas do período: -1 volta, 1 avança.
-function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = null; redrawTrends(); }
+function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
@@ -6117,6 +6117,12 @@ function step(n) {
   else if (st.view === 'month') st.month = clampMonth(monthStart(st.month || Date.now(), n));
   else st.viewDay = addDays(st.viewDay, n);
   render();
+  if (st.view === 'day') slideIn(document.querySelectorAll('#dayView'), n);
+}
+// Item 199 (sensação do LifeScore): ao trocar de dia ou de período, só o conteúdo entra pelo lado, o cabeçalho e as setas ficam parados.
+function slideIn(els, n) {
+  if (reduceMotion()) return;
+  els.forEach(el => { el.classList.remove('in-r', 'in-l'); void el.offsetWidth; el.classList.add(n > 0 ? 'in-r' : 'in-l'); });
 }
 $('prevDay').onclick = () => step(-1);
 $('nextDay').onclick = () => step(1);
