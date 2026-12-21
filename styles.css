@@ -55,7 +55,8 @@
 html{touch-action:manipulation}body{overflow-x:clip}*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:24px;padding-block:20px 48px;-webkit-tap-highlight-color:transparent}
 /* App do Android: a tela vai até em cima, embaixo do relógio; o conteúdo começa depois dele. */
-[data-app="android"] body{padding-top:calc(20px + var(--sai-t))}
+[data-app="android"]{--sai-x:max(0px,calc(var(--sai-t) - env(safe-area-inset-top,0px)))}
+[data-app="android"] body{padding-top:calc(20px + var(--sai-x))}
 .wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -988,7 +989,6 @@ a.li{color:inherit;text-decoration:none}
 /* Item 54 (prévia aprovada em 12/11: https://claude.ai/artifact/CUY2ZjNWqmbAEr3b1GbiMw): o nome e a foto
    ficam a 6 px do relógio (2 px aqui e 4 px do botão), sem o vão de antes; no Android, sem os 20 px a mais. */
 .hcard{position:sticky;top:var(--sai-t);z-index:3;margin:-20px -24px 0;padding:2px 24px 12px;background:var(--surface);border-radius:0 0 22px 22px;transition:box-shadow .25s}
-[data-app="android"] .hcard{margin-top:calc(-20px - var(--sai-t))}
 body:has(#paneHome:not([hidden]))::before,body:has(#paneFamily:not([hidden]))::before{content:"";position:fixed;inset:0 0 auto;height:var(--sai-t);background:var(--surface);z-index:3}
 /* Tendências: o mesmo tampo opaco sobre a área do relógio, na cor do fundo das guias (.trs), para o conteúdo não aparecer por trás ao rolar */
 body:has(#paneTrends:not([hidden]))::before{content:"";position:fixed;inset:0 0 auto;height:var(--sai-t);background:var(--bg);z-index:3}
