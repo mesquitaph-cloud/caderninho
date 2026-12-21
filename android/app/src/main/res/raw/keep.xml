@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Item 139 (R8 + shrinkResources, 1.0.7): o Capacitor acha o tema AppTheme_NoActionBar só pelo NOME, em tempo de
+     execução (getIdentifier), e o encolhedor de recursos o apagava por parecer sem uso. Sem ele o app caía no tema
+     com barra de título (a faixa "Soneca" no topo). Os ícones de notificação também são buscados pelo nome. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@style/AppTheme*,@drawable/ic_stat_*" />
