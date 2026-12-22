@@ -464,7 +464,9 @@ da Play Store estava no dia 9 de 14 em 27/10 (os 14 dias fecham por volta de 01/
   colo (opcional)" no Dormiu e no Acordou (atalhos 10, 20, 30 min e 1 h; de 1 a 600 min), na coluna nova
   `lap_min`. Aparece na linha do registro ("Dormiu · 20 min no colo") e no resumo da Semana e do Mês ("Sono
   no colo: 9h30 em 18 sonos", e no texto para a família); fica fora do relatório do pediatra. O "Acordou"
-  da faixa continua salvando na hora, sem perguntar do colo. E todo "toque de novo para apagar" virou uma
+  da faixa continua salvando na hora, sem perguntar do colo (desde 22/12, item 129, com animação no toque:
+  o botão vira ✓, o texto passa a "Acordou às" e a capivara se espreguiça como na Ilha Dinâmica; se não
+  salvar, volta para "Dormindo há"; com Reduzir Movimento, sem animação; `wakeStrip` em `app.js`). E todo "toque de novo para apagar" virou uma
   caixa de confirmação (Cancelar e Apagar): registro, dúvida, medida, marco, bebê, remover membro, apagar
   família, sair da família e apagar a conta. Prévia aprovada em 02/11:
   https://claude.ai/artifact/Dy1u6aUe4YgCmzCGC1pAA8. `supabase/020_sono_no_colo.sql` rodado

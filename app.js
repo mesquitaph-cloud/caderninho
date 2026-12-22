@@ -1747,7 +1747,9 @@ $('sheetIn').addEventListener('change', e => {
 const BV_DESDE = window.testeBvDesde || Date.parse('2026-10-30T00:00:00-03:00');
 // Na faixa do sono, a mesma capivara com dois z acima da cabeça: o pequeno aparece, depois o grande
 // (em cima), e os dois somem juntos (prévia de 08/11). Parados para quem pede menos movimento.
-const CAPI_Z = CAPI.replace('</svg>', '<g class="zz"><path class="z z1" vector-effect="non-scaling-stroke" d="M93 4H99L93 10H99"/>'
+// O corpo vai num grupo à parte, para se espreguiçar no "Acordou" (item 129) sem levar os z.
+const CAPI_Z = CAPI.replace('aria-hidden="true">', 'aria-hidden="true"><g class="bd">').replace('d="M85.5', 'class="ea" d="M85.5')
+  .replace('</svg>', '<circle class="eo" cx="90" cy="27" r="2.6"/></g><g class="zz"><path class="z z1" vector-effect="non-scaling-stroke" d="M93 4H99L93 10H99"/>'
   + '<path class="z z2" vector-effect="non-scaling-stroke" d="M103 -14H112L103 -5H112"/></g></svg>');
 const bvKey = () => 'cad-bv-' + st.family.id;
 const bvDone = () => { try { return JSON.parse(lsGet(bvKey())) || []; } catch { return []; } };
@@ -2401,7 +2403,7 @@ function renderDock(last, open, now, sleeps) {
   stripK = want; stripReady = true;
   renderGrid(last, open, now, want === 'ninar' ? null : want);
   // A faixa do sono que já está na tela só troca o tempo: recriá-la reiniciava os zz no meio do ciclo.
-  const keep = want === 'sleep' && $('strip').querySelector(warn ? '.ext.k-sleep.nn' : '.ext.k-sleep:not(.nn)');
+  const keep = want === 'sleep' && $('strip').querySelector(warn ? '.ext.k-sleep.nn:not(.woke)' : '.ext.k-sleep:not(.nn):not(.woke)');
   if (keep) $('stripT').textContent = dur(now - open);
   else if (want === 'ninar' && $('strip').querySelector('.ext.nin')) $('stripT').textContent = dur(now - ninarOpen().t);
   else $('strip').innerHTML = want ? stripHtml(want, open, now, warn) : '';
@@ -6085,11 +6087,40 @@ $('strip').addEventListener('click', async e => {
   if (a === 'end') return ftFinish();
   if (a === 'open') return openEntry('feed');
   if (a === 'slept' || a === 'stop') return ninarEnd(e.target.closest('[data-strip]'), a === 'slept');
-  if (a === 'wake') {
-    const row = await addEntry({ kind: 'wake', t: Date.now() });
-    if (row) toast('Acordou às ' + hm(Date.parse(row.at)) + cheer({ kind: 'wake' }), () => deleteEntry(row.id));
-  }
+  if (a === 'wake') return wakeStrip(e.target.closest('[data-strip]'));
 });
+// "Acordou" na faixa (item 129): no toque, sem esperar o banco, o botão confirma, o texto passa a "Acordou às"
+// e a capivara se espreguiça; depois a faixa desce para dentro do botão. Se não salvar, volta como estava.
+async function wakeStrip(btn) {
+  const t = Date.now(), ext = btn.closest('.ext'), still = reduceMotion();
+  let conf = null, move = [], held = null;
+  stripBusy = true; btn.disabled = true;
+  if (!still) {
+    btn.innerHTML = `<span class="sgi">${btn.textContent}</span>`;
+    conf = confirmSave(btn, CHECK); move = stretch(ext); held = wait(1800);
+  }
+  let row = null;
+  try { row = await addEntry({ kind: 'wake', t }); if (row) await held; } finally { stripBusy = false; }
+  if (!row) { conf?.cancel(); move.forEach(a => a.cancel()); $('strip').innerHTML = ''; return render(); }
+  render();
+  toast('Acordou às ' + hm(Date.parse(row.at)) + cheer({ kind: 'wake' }), () => deleteEntry(row.id));
+}
+// Espreguiça (a mesma da Dynamic Island): achata, estica e volta em 1,5 s, os z estouram e o olho abre.
+function stretch(ext) {
+  const q = s => ext.querySelector(s), tx = q('.tx');
+  ext.classList.add('woke');
+  tx.style.minWidth = tx.offsetWidth + 'px';
+  tx.innerHTML = `<small>Acordou às</small><span class="t">${hm(Date.now())}</span>`;
+  const pose = (offset, x, y, r = 0) => ({ offset, transform: `scale(${x}, ${y}) rotate(${r}deg)` });
+  return [
+    tx.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: M_EASE }),
+    q('.bd').animate([pose(0, 1, 1), pose(.22, 1.05, .84), pose(.5, .95, 1.18), pose(.62, .95, 1.18, -2), pose(.82, 1.03, .95), pose(1, 1, 1)], { duration: 1500, easing: 'ease-in-out' }),
+    ...[...ext.querySelectorAll('.z')].map((z, i) => { z.style.animation = 'none';
+      return z.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 320, delay: 300 + 130 * i, easing: 'ease-out', fill: 'forwards' }); }),
+    q('.ea').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 750, fill: 'forwards' }),
+    q('.eo').animate([{ opacity: 0, transform: 'scaleY(.1)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 850, easing: M_EASE, fill: 'forwards' })
+  ];
+}
 $('strip').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.strip === 'open') { e.preventDefault(); openEntry('feed'); } });
 new ResizeObserver(dockSize).observe($('dock'));
 window.addEventListener('resize', dockSize);
