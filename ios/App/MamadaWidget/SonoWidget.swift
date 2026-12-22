@@ -15,6 +15,7 @@ private let capiTraco = Color(red: 230.0 / 255, green: 205.0 / 255, blue: 181.0 
 private let lilas = Color(red: 221.0 / 255, green: 187.0 / 255, blue: 233.0 / 255)      // botão
 private let lilasTinta = Color(red: 87.0 / 255, green: 42.0 / 255, blue: 107.0 / 255)   // texto do botão
 private let lilasTempo = Color(red: 210.0 / 255, green: 155.0 / 255, blue: 219.0 / 255) // tempo
+private let ondaClara = Color(red: 63.0 / 255, green: 127.0 / 255, blue: 189.0 / 255)  // começo da onda (prévia v08)
 private let cartao = Color(red: 43.0 / 255, green: 47.0 / 255, blue: 54.0 / 255)      // --lock
 
 private func hhmm(_ d: Date) -> String {
@@ -32,11 +33,15 @@ private func dur(_ s: TimeInterval) -> String {
 
 private func intervalo(_ start: Date) -> ClosedRange<Date> { start...start.addingTimeInterval(14 * 3600) }
 
-// A capivara de CAPI_PLAIN (util.js), no recorte x 4...116, y 8...56 do desenho original.
+// A capivara de CAPI_PLAIN (util.js), no recorte x 4...116, y 8...56 do desenho original. O olho vai à parte.
+private func ponto(_ x: CGFloat, _ y: CGFloat, _ r: CGRect) -> CGPoint {
+    let e = min(r.width / 112, r.height / 48)
+    return CGPoint(x: r.minX + (x - 4) * e, y: r.minY + (y - 8) * e)
+}
+
 private struct Capivara: Shape {
     func path(in r: CGRect) -> Path {
-        let e = min(r.width / 112, r.height / 48)
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + (x - 4) * e, y: r.minY + (y - 8) * e) }
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { ponto(x, y, r) }
         var d = Path()
         func c(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ x: CGFloat, _ y: CGFloat) {
             d.addCurve(to: p(x, y), control1: p(x1, y1), control2: p(x2, y2))
@@ -55,20 +60,85 @@ private struct Capivara: Shape {
         c(78.5, 49, 77.5, 54, 73, 54)
         d.closeSubpath()
         d.move(to: p(80, 15.8)); c(80, 9.5, 86.5, 8.5, 87.5, 14.6)                        // orelha
-        d.move(to: p(85.5, 26.5)); d.addQuadCurve(to: p(94.5, 27), control: p(90, 30.5))  // olho
         d.move(to: p(107.6, 24.6)); d.addLine(to: p(108.3, 28))                           // focinho
         d.move(to: p(57, 54)); c(58, 48.5, 65.5, 47.5, 68.5, 53)                          // pata
         return d
     }
 }
 
+private struct OlhoFechado: Shape {
+    func path(in r: CGRect) -> Path {
+        var d = Path()
+        d.move(to: ponto(85.5, 26.5, r)); d.addQuadCurve(to: ponto(94.5, 27, r), control: ponto(90, 30.5, r))
+        return d
+    }
+}
+
+private struct OlhoAberto: Shape {
+    func path(in r: CGRect) -> Path {
+        let c = ponto(90, 27, r), raio = 2.6 * min(r.width / 112, r.height / 48)
+        return Path(ellipseIn: CGRect(x: c.x - raio, y: c.y - raio, width: 2 * raio, height: 2 * raio))
+    }
+}
+
 struct CapivaraDesenho: View {
     var largura: CGFloat
     var traco: CGFloat = 2.2
+    var aberto = false   // o olho, no "Acordou"
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    // Escrito à mão: com as propriedades privadas, o da própria linguagem não valeria no MamadaWidget.swift.
+    init(largura: CGFloat, traco: CGFloat = 2.2, aberto: Bool = false) {
+        self.largura = largura
+        self.traco = traco
+        self.aberto = aberto
+    }
     var body: some View {
-        Capivara()
-            .stroke(capiTraco, style: StrokeStyle(lineWidth: traco, lineCap: .round, lineJoin: .round))
-            .frame(width: largura, height: largura * 48 / 112)
+        let parado = apagada || semMovimento
+        let estilo = StrokeStyle(lineWidth: traco, lineCap: .round, lineJoin: .round)
+        ZStack {
+            Capivara().stroke(capiTraco, style: estilo)
+            OlhoFechado().stroke(capiTraco, style: estilo)
+                .opacity(aberto ? 0 : 1)
+                .animation(parado ? nil : Animation.easeOut(duration: 0.16).delay(0.75), value: aberto)
+            OlhoAberto().fill(capiTraco)
+                .scaleEffect(x: 1, y: aberto ? 1 : 0.1, anchor: UnitPoint(x: 86.0 / 112, y: 19.0 / 48))
+                .opacity(aberto ? 1 : 0)
+                .animation(parado ? nil : Animation.spring(response: 0.26, dampingFraction: 0.6).delay(0.85), value: aberto)
+        }
+        .frame(width: largura, height: largura * 48 / 112)
+    }
+}
+
+// Um trecho de um movimento: vai de "parado" ao valor quando "ligado" vira verdadeiro. O sistema só anima de
+// um estado para outro, então o vai e volta é a soma de trechos com atrasos, que no fim se anulam.
+private struct Trecho: ViewModifier {
+    let ligado: Bool
+    var x: CGFloat = 1
+    var y: CGFloat = 1
+    var graus: Double = 0
+    let atraso: Double
+    let duracao: Double
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(x: ligado ? x : 1, y: ligado ? y : 1, anchor: .bottom)
+            .rotationEffect(.degrees(ligado ? graus : 0), anchor: .bottom)
+            .animation(ligado && !apagada && !semMovimento ? Animation.easeInOut(duration: duracao).delay(atraso) : nil, value: ligado)
+    }
+}
+
+// A capivara se acomoda ao dormir e se espreguiça ao acordar (item 129), com a base no lugar.
+private extension View {
+    func mexe(dormiu: Bool, acordou: Bool) -> some View {
+        self.modifier(Trecho(ligado: dormiu, x: 1.03, y: 0.88, atraso: 0.3, duracao: 0.45))
+            .modifier(Trecho(ligado: dormiu, x: 1 / 1.03, y: 1 / 0.88, atraso: 0.75, duracao: 0.45))
+            .modifier(Trecho(ligado: acordou, x: 1.05, y: 0.84, atraso: 0, duracao: 0.33))
+            .modifier(Trecho(ligado: acordou, x: 0.95 / 1.05, y: 1.18 / 0.84, atraso: 0.33, duracao: 0.42))
+            .modifier(Trecho(ligado: acordou, graus: -2, atraso: 0.75, duracao: 0.18))
+            .modifier(Trecho(ligado: acordou, x: 1.03 / 0.95, y: 0.95 / 1.18, graus: 2, atraso: 0.93, duracao: 0.3))
+            .modifier(Trecho(ligado: acordou, x: 1 / 1.03, y: 1 / 0.95, atraso: 1.23, duracao: 0.27))
     }
 }
 
@@ -99,15 +169,49 @@ private struct ZZ: View {
     }
 }
 
-private struct CapivaraDormindo: View {
+// A capivara do cartão: a mesma nos três momentos, para o sistema animar de um para o outro. Os zz entram um
+// depois do outro (cada cópia mostra um z da fonte) e, ao acordar, crescem e somem.
+private struct CapivaraSono: View {
     let start: Date
+    let dormiu: Bool
+    let acordou: Bool
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    private var zz: Bool { dormiu && !acordou }
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            CapivaraDesenho(largura: 104)
-            ZZ(start: start).foregroundStyle(capiTraco).offset(x: 94, y: -34)
+            CapivaraDesenho(largura: 104, traco: dormiu ? 2.2 : 2.6, aberto: acordou)
+                .mexe(dormiu: dormiu, acordou: acordou)
+            ZStack {
+                if zz {
+                    z(0, x: 0, largura: 10).transition(entraESai(0))
+                    z(1, x: 10, largura: 12).transition(entraESai(1))
+                }
+            }
+            .frame(width: 22, height: 24)
+            .foregroundStyle(capiTraco)
+            .offset(x: 94, y: -34)
         }
         .frame(width: 118, height: 60, alignment: .bottomLeading)
-        .accessibilityLabel("Capivara dormindo")
+        // Ninando ela é um pouco maior (88 de largura) que dormindo, onde sobra lugar para os zz.
+        .scaleEffect(dormiu ? 0.75 : 88.0 / 104, anchor: .bottomLeading)
+        .animation(apagada || semMovimento ? nil : Animation.easeInOut(duration: 0.9).delay(0.3), value: dormiu)
+        .frame(width: 88, height: 45, alignment: .bottomLeading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(zz ? "Capivara dormindo" : "Capivara")
+    }
+    private func z(_ i: Int, x: CGFloat, largura: CGFloat) -> some View {
+        ZZ(start: start)
+            .frame(width: 22, height: 24, alignment: .trailing)
+            .mask(alignment: .leading) { Rectangle().frame(width: largura).offset(x: x) }
+    }
+    private func entraESai(_ i: Int) -> AnyTransition {
+        if apagada || semMovimento { return .identity }
+        let entra = AnyTransition.offset(x: -6, y: 10).combined(with: .scale(scale: 0.4)).combined(with: .opacity)
+            .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(1.0 + 0.22 * Double(i)))
+        let sai = AnyTransition.scale(scale: 1.9).combined(with: .opacity)
+            .animation(.easeOut(duration: 0.32).delay(0.3 + 0.13 * Double(i)))
+        return .asymmetric(insertion: entra, removal: sai)
     }
 }
 
@@ -156,10 +260,91 @@ struct Pilula: View {
     }
 }
 
+// Os três momentos do cartão. Cada um é uma atualização da Atividade, e o sistema anima a troca (item 129).
+private enum Fase: Hashable { case ninando, dormindo, acordou }
+
+private extension SonoAttributes.ContentState {
+    var fase: Fase {
+        if lull == true { return .ninando }
+        return woke == nil ? .dormindo : .acordou
+    }
+}
+
+// O texto velho sobe e some; o novo entra por baixo.
+private func troca(_ fase: Fase, parado: Bool) -> AnyTransition {
+    if parado { return .identity }
+    let entra = AnyTransition.offset(y: 16).combined(with: .opacity)
+        .animation(.spring(response: 0.45, dampingFraction: 0.75).delay(fase == .acordou ? 0.9 : 0.55))
+    let sai = AnyTransition.offset(y: -14).combined(with: .opacity)
+        .animation(.easeIn(duration: 0.3).delay(fase == .ninando ? 0.35 : 0.7))
+    return .asymmetric(insertion: entra, removal: sai)
+}
+
+// A onda de "Cor do sono": nasce no centro do botão, cresce por trás do conteúdo e some. Antes e depois da
+// troca ela é invisível.
+private struct Onda: View {
+    let passou: Bool
+    let tamanho: CGFloat
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    var body: some View {
+        let parado = apagada || semMovimento
+        let cores = Gradient(stops: [.init(color: ondaClara, location: 0), .init(color: ceuTinta, location: 0.35),
+                                     .init(color: ceuTinta.opacity(0), location: 0.66)])
+        Circle()
+            .fill(RadialGradient(gradient: cores, center: .center, startRadius: 0, endRadius: tamanho * 0.707))
+            .frame(width: tamanho, height: tamanho)
+            .scaleEffect(passou ? 1.1 : 0.05)
+            .animation(passou && !parado ? Animation.easeInOut(duration: 1.7) : nil, value: passou)
+            .opacity(passou ? 1 : 0)
+            .animation(passou && !parado ? Animation.easeOut(duration: 0.85) : nil, value: passou)
+            .opacity(passou ? 0 : 1)
+            .animation(passou && !parado ? Animation.easeIn(duration: 0.85).delay(0.85) : nil, value: passou)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+// O desenho do botão grande. No toque, como no app (confirmSave): o texto gira, encolhe e some; o ícone entra
+// girando, com um leve salto.
+private struct Confirma: View {
+    let texto: String
+    let icone: String
+    let tocado: Bool
+    let fundo: Color
+    let tinta: Color
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    var body: some View {
+        let parado = apagada || semMovimento
+        ZStack {
+            Text(texto)
+                .rotationEffect(.degrees(tocado ? 120 : 0))
+                .scaleEffect(tocado ? 0.5 : 1)
+                .opacity(tocado ? 0 : 1)
+                .animation(tocado && !parado ? Animation.easeIn(duration: 0.2) : nil, value: tocado)
+            Image(systemName: icone)
+                .rotationEffect(.degrees(tocado ? 0 : -120))
+                .scaleEffect(tocado ? 1.15 : 0.4)
+                .opacity(tocado ? 1 : 0)
+                .animation(tocado && !parado ? Animation.spring(response: 0.38, dampingFraction: 0.55).delay(0.2) : nil, value: tocado)
+        }
+        .font(.body.weight(.medium))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .foregroundStyle(tinta)
+        .background(fundo, in: Capsule())
+        .accessibilityHidden(true)
+    }
+}
+
 // A Apple pode cortar o cartão acima de 160 pontos (item 125). Com o relógio correndo não há linha de cima:
 // 16 de recuo, a linha de 61, 16 de vão e o botão. Ela só aparece no aviso depois do toque, que é baixo.
 private struct SonoCartao: View {
     let s: SonoAttributes.ContentState
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    private var parado: Bool { apagada || semMovimento }
     private var lull: Bool { s.lull == true }
     private var cor: Color { lull ? lilasTempo : ceu }
     private var topo: String { "Soneca · " + (lull ? "ninando desde " : "dormiu ") + hhmm(s.start) }
@@ -168,60 +353,124 @@ private struct SonoCartao: View {
         return (s.act == "stop" ? "Parou às " : "Dormiu às ") + hhmm(woke)
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if let woke = s.woke {
-                Text(topo).font(.subheadline.weight(.medium))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text((s.sent ? "✓ " : "") + feito(woke)).font(.title3.weight(.medium)).foregroundStyle(cor)
-                    Text(s.sent ? "Dormiu " + dur(woke.timeIntervalSince(s.start)) : "Abra o Soneca com internet para enviar.")
-                        .font(.subheadline).opacity(0.85)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if lull {
-                ninando
-                Button(intent: NinarDormiuIntent()) { grande("Dormiu", lilas, lilasTinta) }.buttonStyle(.plain)
+        Group {
+            // O "Acordou" enviado fica no mesmo molde, para a capivara se espreguiçar. O resto é o aviso.
+            if let woke = s.woke, lull || !s.sent {
+                aviso(woke)
             } else {
-                dormindo
-                Button(intent: SonoAcordouIntent()) { grande("Acordou", ceu, ceuTinta) }.buttonStyle(.plain)
+                vivo
             }
         }
         .foregroundStyle(.white)
+        .transaction { if parado { $0.animation = nil } }
     }
-    // Capivara à esquerda, "Ninando há" e o tempo no centro do cartão, "Parar" no alto à direita.
-    private var ninando: some View {
-        Topo {
-            CapivaraDesenho(largura: 88).accessibilityLabel("Capivara")
-        } centro: {
-            relogio("Ninando há")
-        } pilula: {
-            Button(intent: NinarPararIntent()) { Pilula(texto: "Parar") }.buttonStyle(.plain)
+    private func aviso(_ woke: Date) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(topo).font(.subheadline.weight(.medium))
+            VStack(alignment: .leading, spacing: 2) {
+                Text((s.sent ? "✓ " : "") + feito(woke)).font(.title3.weight(.medium)).foregroundStyle(cor)
+                Text(s.sent ? "Dormiu " + dur(woke.timeIntervalSince(s.start)) : "Abra o Soneca com internet para enviar.")
+                    .font(.subheadline).opacity(0.85)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
-    // O mesmo molde, sem pílula (item 135). A capivara com os zz encolhe para os mesmos 88 de largura.
-    private var dormindo: some View {
-        Topo {
-            CapivaraDormindo(start: s.start)
-                .scaleEffect(0.75, anchor: .bottomLeading)
-                .frame(width: 88, height: 45, alignment: .bottomLeading)
-        } centro: {
-            relogio("Dormindo há")
-        } pilula: {
-            EmptyView()
+    // Capivara à esquerda, o rótulo e o tempo no centro do cartão, "Parar" no alto à direita só no Ninar.
+    private var vivo: some View {
+        VStack(spacing: 16) {
+            Topo {
+                CapivaraSono(start: s.start, dormiu: !lull, acordou: s.fase == .acordou)
+            } centro: {
+                ZStack {
+                    relogio
+                        .id(s.fase)
+                        .transition(troca(s.fase, parado: parado))
+                }
+            } pilula: {
+                if lull {
+                    Button(intent: NinarPararIntent()) { Pilula(texto: "Parar") }.buttonStyle(.plain)
+                        .transition(parado ? AnyTransition.identity : AnyTransition.opacity.animation(.easeOut(duration: 0.25)))
+                }
+            }
+            botao
+        }
+        // O centro da onda é o centro do botão (21 acima da base).
+        .background(alignment: .bottom) { Onda(passou: !lull, tamanho: 900).offset(y: 450 - 21) }
+    }
+    @ViewBuilder private var relogio: some View {
+        VStack(spacing: 0) {
+            if let woke = s.woke {
+                Text("Acordou às").font(.subheadline).opacity(0.8)
+                Text(hhmm(woke)).font(.system(size: 34, weight: .medium)).foregroundStyle(ceu)
+            } else {
+                Text(lull ? "Ninando há" : "Dormindo há").font(.subheadline).opacity(0.8)
+                Tempo(start: s.start, alinhamento: .center)
+                    .font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
+                    .minimumScaleFactor(0.7)
+            }
         }
     }
-    @ViewBuilder private func relogio(_ rotulo: String) -> some View {
-        Text(rotulo).font(.subheadline).opacity(0.8)
-        Tempo(start: s.start, alinhamento: .center)
-            .font(.system(size: 34, weight: .medium)).foregroundStyle(cor)
-            .minimumScaleFactor(0.7)
+    // Os desenhos ficam à parte do toque, para continuarem os mesmos de um momento para o outro. O "Acordou"
+    // se abre do centro por cima do "Dormiu", no tempo e na curva da onda.
+    private var botao: some View {
+        let dormindo = s.fase == .dormindo
+        return ZStack {
+            if s.fase != .acordou {
+                Confirma(texto: "Dormiu", icone: "moon", tocado: !lull || s.tap == true, fundo: lilas, tinta: lilasTinta)
+                    .opacity(lull ? 1 : 0)
+                    .animation(!lull && !parado ? Animation.linear(duration: 0.01).delay(1.2) : nil, value: lull)
+                Confirma(texto: "Acordou", icone: "checkmark", tocado: dormindo && s.tap == true, fundo: ceu, tinta: ceuTinta)
+                    .mask { Circle().frame(width: 600, height: 600).scaleEffect(lull ? 0.001 : 1) }
+                    .animation(!lull && !parado ? Animation.easeInOut(duration: 1.7) : nil, value: lull)
+                    .transition(parado ? AnyTransition.identity : AnyTransition.opacity.animation(.easeInOut(duration: 0.6).delay(0.2)))
+            } else if let woke = s.woke {
+                Text("✓ Dormiu " + dur(woke.timeIntervalSince(s.start)))
+                    .font(.subheadline.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(Color.white.opacity(0.12), in: Capsule())
+                    .transition(parado ? AnyTransition.identity : AnyTransition.opacity.animation(.easeOut(duration: 0.4).delay(0.65)))
+            }
+        }
+        .overlay {
+            if s.fase == .ninando {
+                Button(intent: NinarDormiuIntent()) { alvo }.buttonStyle(.plain).accessibilityLabel("Dormiu")
+            } else if s.fase == .dormindo {
+                Button(intent: SonoAcordouIntent()) { alvo }.buttonStyle(.plain).accessibilityLabel("Acordou")
+            }
+        }
     }
-    private func grande(_ texto: String, _ fundo: Color, _ tinta: Color) -> some View {
-        Text(texto)
-            .font(.body.weight(.medium))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .foregroundStyle(tinta)
-            .background(fundo, in: Capsule())
+    private var alvo: some View { Capsule().fill(Color.white.opacity(0.001)) }
+}
+
+// Na faixa compacta: a mesma onda, o mesmo movimento da capivara e a troca do tempo; sem zz.
+private struct CapivaraCompacta: View {
+    let s: SonoAttributes.ContentState
+    var largura: CGFloat
+    var traco: CGFloat
+    var body: some View {
+        CapivaraDesenho(largura: largura, traco: traco, aberto: s.fase == .acordou)
+            .mexe(dormiu: s.lull != true, acordou: s.fase == .acordou)
+    }
+}
+
+private struct TempoCompacto: View {
+    let s: SonoAttributes.ContentState
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            Group {
+                if let woke = s.woke {
+                    Text(hhmm(woke))
+                } else {
+                    Tempo(start: s.start).frame(maxWidth: 60)
+                }
+            }
+            .foregroundStyle(s.lull == true ? lilasTempo : ceu)
+            .id(s.fase)
+            .transition(troca(s.fase, parado: apagada || semMovimento))
+        }
     }
 }
 
@@ -238,15 +487,12 @@ struct SonoLiveActivity: Widget {
                     SonoCartao(s: ctx.state)
                 }
             } compactLeading: {
-                CapivaraDesenho(largura: 34, traco: 1.6)
+                CapivaraCompacta(s: ctx.state, largura: 34, traco: 1.6)
+                    .background { Onda(passou: ctx.state.lull != true, tamanho: 140) }
             } compactTrailing: {
-                if let woke = ctx.state.woke {
-                    Text(hhmm(woke)).foregroundStyle(ctx.state.lull == true ? lilasTempo : ceu)
-                } else {
-                    Tempo(start: ctx.state.start).frame(maxWidth: 60).foregroundStyle(ctx.state.lull == true ? lilasTempo : ceu)
-                }
+                TempoCompacto(s: ctx.state)
             } minimal: {
-                CapivaraDesenho(largura: 24, traco: 1.3)
+                CapivaraCompacta(s: ctx.state, largura: 24, traco: 1.3)
             }
         }
     }
