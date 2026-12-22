@@ -5,7 +5,8 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 
 | Versão | Em vigor | Revisão do advogado | Aceite de novo? |
 |---|---|---|---|
-| 1.7 | desde 15/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.8 | desde 03/01/2027 | pendente (advogado revisa até 30/12/2026) | Sim, pela tela "mudaram" |
+| 1.7 | 15/12/2026 a 02/01/2027 | pendente | Sim, pela tela "mudaram" |
 | 1.6 | 09/12/2026 a 14/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.5 | só em 09/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.4 | 02/12/2026 a 08/12/2026 | pendente | Sim, pela tela "mudaram" |
@@ -13,6 +14,31 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 | 1.2 | 10/10/2026 a 12/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.1 | só em 10/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.0 | 06/10/2026 a 09/10/2026 | 07/10/2026, sem mudanças | Primeira versão |
+
+## 1.8 (03/01/2027): assinatura e PHM GP
+
+Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.7 ficou em `termos/1.7.html` e
+`privacidade/1.7.html`. Rascunho e perguntas ao advogado: `Termos da assinatura - proposta.md` (vault,
+`02 Areas/Soneca/`). Item 169. Textos aprovados pelo Patrick em 21/12/2026. **Não juntar ao `main` antes
+de 03/01/2027**, e só com o Supabase Pro ligado (a seção 10 da Política promete cópias diárias por 7 dias).
+
+- **Responsável:** PHM GP Serviços Médicos Ltda, CNPJ 30.550.881/0001-85, no lugar do Patrick pessoa física
+  (Termos 1; Política 1). O Patrick segue como encarregado. Atendimento e privacidade: `patrick@soneca.app.br`.
+- **Termos, seção 6:** 30 dias grátis com tudo; depois só mamada, sono, fralda, ordenha e Perfil; fecha o
+  resto, inclusive o lembrete de remédio; R$ 9,90/mês ou R$ 99,90/ano por família; renovação, cancelamento e
+  arrependimento. "Início da cobrança" é 03/01/2027. Pioneira: família criada **até 02/01/2027**, grátis
+  sem prazo para acabar. Saem os 7 dias, o "só ver", o aviso de 30 dias antes de cobrar e a exclusão em 6 meses.
+- **Aviso às famílias atuais:** só um cartão no app, sem e-mail, sem falar da troca de responsável (Patrick,
+  21/12). A compra abre em 03/01.
+- **Política, seção 3:** linha da assinatura (RevenueCat, data de criação da família) e eventos da tela de assinatura.
+- **Política, seções 6, 9 e 10:** assinatura e o que a RevenueCat recebe (EUA, AWS); RevenueCat na lista de
+  empresas; cópias diárias guardadas 7 dias (Supabase Pro); sai a regra de apagar 6 meses depois do fim da assinatura.
+- **Política, seções 7 e 12:** o relatório em PDF passa a ser do acesso completo; a cópia dos dados por e-mail
+  vale para todos.
+- **Seção 9 da Política:** a frase das cláusulas-padrão deixa de dizer "da ANPD" (a RevenueCat oferece as da
+  União Europeia; pergunta 4 ao advogado).
+- **Prazo:** abaixo dos 30 dias de aviso da seção 9 dos Termos 1.7; pergunta 1 ao advogado.
+- **App:** `TERMS_VERSION` 1.8 (`TERMS_SINCE` 03/01/2027); a tela "mudaram" pede o aceite.
 
 ## 1.7 (15/12/2026): divulgação anônima dos dados
 
