@@ -2006,11 +2006,13 @@ body{overflow-x:hidden}
 .asok .asmk{background:var(--feed);color:var(--feed-ink)}
 .asok b{display:block;font-weight:500;line-height:24px}.asok p span{display:block;font-size:14px;color:var(--muted);line-height:24px}
 .aschv{font-size:22px!important;line-height:1}
-.midin.asof{flex:none;margin-block:auto 10px;gap:8px}.asof h1{max-width:none;text-wrap:balance}.asof p{max-width:36ch;margin:0;font-size:16px;line-height:24px}
+.asof{display:flex;flex-direction:column;gap:16px;margin-block:auto 10px;padding-inline:16px}.asof p{margin:0}#scrOnb .astx{color:var(--ink)}
+#scrOnb .asof h1{text-align:left;font-size:22px;line-height:26px;max-width:none;text-wrap:balance}
+.asgr{align-items:center;justify-content:center;min-height:56px;font-size:18px;font-weight:500;background:none}
 .asop{display:flex;flex-direction:column;gap:8px}
 .aslin{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:80px;background:var(--surface)}
 .aslin small{display:block;margin-top:0;white-space:normal;text-wrap:balance}.aslp{flex:none}.aslin b{display:block;margin-top:0}.aslp{text-align:right}
 .asof2{margin:0;text-align:center;text-wrap:balance}
 .aslk.asof2{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:16px;margin-bottom:auto}
 /* Celular baixo: vãos de 16 e 8, para o preço aparecer sem rolar */
-@media (max-height:700px){.sheet.assina .sbody{gap:16px;padding-top:16px}.asft{padding-top:8px;gap:8px}.asrn{margin-top:0!important}}
+@media (max-height:700px){#scrOnb .asof{gap:8px;margin-bottom:0}.aslin{min-height:72px;padding-block:8px}.sheet.assina .sbody{gap:16px;padding-top:16px}.asft{padding-top:8px;gap:8px}.asrn{margin-top:0!important}}
