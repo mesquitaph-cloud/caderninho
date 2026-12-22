@@ -43,8 +43,11 @@ const oQueTem = () => '<p class="astx">Uma pessoa assina e todos da família usa
   + `<ul class="asls">${LISTA.map(([k, c, t]) => `<li><span style="color:var(${c})">${ICON[k]}</span>${t}</li>`).join('')}</ul>`;
 const MARCA = '<span class="asmk" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>';
 const cabeca = t => `<div class="grab"></div><div class="shead"><h3>${esc(t)}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>`;
-const plano = (v, on, nome, preco, per, extra, selo = '') => `<button type="button" class="asp${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="asPlano" data-val="${v}">`
-  + `<span class="aspn">${nome}</span><b>${preco}</b><span class="aspp">${per}</span>${extra ? `<small>${extra}</small>` : ''}${selo}</button>`;
+// O cartão de um plano, igual no Perfil e no onboarding: um embaixo do outro. at: os atributos do toque de cada tela.
+const opcao = (v, on, nome, preco, per, extra, at, selo = '') => `<button type="button" class="asp aslin${on ? ' on' : ''}" ${at(v, on)}>`
+  + `<span><span class="aspn">${nome}</span>${extra ? `<small>${extra}</small>` : ''}</span><span class="aslp"><b>${preco}</b><span class="aspp">${per}</span></span>${selo}</button>`;
+const planos = (pl, at) => opcao('anual', pl === 'anual', 'Anual', PRECO.anual, 'por ano', `Equivale a ${PRECO.anualMes.replace(' ', '\u00a0')} por mês`, at, SELO)
+  + opcao('mensal', pl === 'mensal', 'Mensal', PRECO.mensal, 'por mês', '', at);
 
 // sit e ate: a situação e a data; quemAssinou: fui eu que assinei.
 export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual' }) {
@@ -57,9 +60,7 @@ export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual' }
   }
   return cabeca(TITULO)
     + '<div class="sbody">' + oQueTem()
-    + '<div class="g2" role="radiogroup" aria-label="Plano">'
-    + plano('anual', pl === 'anual', 'Anual', PRECO.anual, 'por ano', `Equivale a<br>${PRECO.anualMes} por mês`, SELO)
-    + plano('mensal', pl === 'mensal', 'Mensal', PRECO.mensal, 'por mês', '') + '</div>'
+    + `<div class="asop" role="radiogroup" aria-label="Plano">${planos(pl, (v, on) => `role="radio" aria-checked="${on}" data-act="asPlano" data-val="${v}"`)}</div>`
     + '<div class="aslk"><button data-act="asRestaurar">Restaurar compra</button><a href="/termos" target="_blank" rel="noopener">Termos de Uso</a><a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a></div>'
     + '<p class="asrd">PHM GP Serviços Médicos Ltda · CNPJ 30.550.881/0001-85 · Rua Albion, 229, conjunto 71, Lapa, CEP 05077-130, São Paulo (SP) · patrick@soneca.app.br</p></div>'
     + '<div class="sfoot asft">'
@@ -71,11 +72,8 @@ export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual' }
 /* ---------- onboarding: a última tela, depois da conta e de "Criar família" ---------- */
 // Três opções, uma embaixo da outra: Anual, Mensal e o plano gratuito (botão pedido pelo Patrick em 22/12).
 // O destaque é do Anual; tocar num plano, no app, abre a compra da loja. A frase dos 30 dias foi encurtada pelo Patrick em 22/12.
-const opcao = (v, on, nome, preco, per, extra, selo = '') => `<button type="button" class="asp aslin${on ? ' on' : ''}" aria-pressed="${on}" data-oferta="${v}">`
-  + `<span><span class="aspn">${nome}</span>${extra ? `<small>${extra}</small>` : ''}</span><span class="aslp"><b>${preco}</b><span class="aspp">${per}</span></span>${selo}</button>`;
 export const ofertaHtml = ({ plano: pl = 'anual' } = {}) => `<div class="asof"><h1>${TITULO}</h1>${oQueTem()}</div>`
-  + '<div class="asop">' + opcao('anual', pl === 'anual', 'Anual', PRECO.anual, 'por ano', `Equivale a ${PRECO.anualMes.replace(' ', '\u00a0')} por mês`, SELO)
-  + opcao('mensal', pl === 'mensal', 'Mensal', PRECO.mensal, 'por mês', '')
+  + '<div class="asop">' + planos(pl, (v, on) => `aria-pressed="${on}" data-oferta="${v}"`)
   + '<button class="asp asgr" type="button" data-oferta="gratis">Começar no plano gratuito</button></div>'
   + '<p class="asrd asof2">Nos primeiros 30 dias, você tem acesso à janela de sono do seu bebê e a tudo que o app oferece.</p>'
   + `<p class="asrd asof2">Se assinar agora, a cobrança começa hoje. Renova sozinha até você cancelar.</p>`
