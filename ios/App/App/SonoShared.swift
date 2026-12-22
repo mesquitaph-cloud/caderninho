@@ -24,6 +24,7 @@ struct SonoAttributes: ActivityAttributes {
         var lull: Bool? = nil     // ninando (e não dormindo)
         var act: String? = nil    // no Ninar, o botão tocado: "slept" ou "stop"
         var info: SonoPushInfo? = nil   // só no que chegou por push
+        var tap: Bool? = nil     // tocado no "Dormiu" ou no "Acordou", esperando o banco (item 129)
     }
 }
 
@@ -99,13 +100,19 @@ enum SonoStore {
 #if !WIDGET
 @available(iOS 16.2, *)
 enum SonoLive {
+    // Atividades mostrando o "Acordou" antes de encerrar: o app não as fecha no meio da animação.
+    @MainActor private static var farewell = Set<String>()
+
     // Abre, atualiza ou fecha a Atividade conforme o estado guardado. Só o app pode abrir uma Atividade, e só
     // com ele na tela. Depois de 8 horas o iPhone encerra a Atividade; abrir o app abre outra.
-    static func sync() async {
+    @MainActor static func sync() async {
         let acts = Activity<SonoAttributes>.activities
         guard let s = SonoStore.load(), Date().timeIntervalSince1970 - s.start / 1000 < SonoStore.limit(s),
               !(s.act == "stop" && s.sent == true) else {
-            for a in acts { await a.end(nil, dismissalPolicy: .immediate) }
+            // O "Acordou" enviado já tem hora para sair da tela de bloqueio.
+            for a in acts where !farewell.contains(a.id) && !(a.activityState == .ended && a.content.state.sent) {
+                await a.end(nil, dismissalPolicy: .immediate)
+            }
             return
         }
         if s.woke != nil { return }
@@ -145,15 +152,48 @@ enum SonoLive {
         if let device = SonoStore.pushConfig()?.device, !device.isEmpty { r.setValue(device, forHTTPHeaderField: "x-soneca-device") }
     }
 
-    // O aviso depois do "Acordou": enviado, sai em alguns segundos; sem envio, fica até 4 horas.
-    static func finish(_ s: SonoState, sent: Bool) async {
+    // O toque aparece no cartão antes da resposta do banco: o botão confirma, como no app (item 129).
+    private static func confirmTap(_ s: SonoState) async {
+        let start = Date(timeIntervalSince1970: s.start / 1000)
+        let content = ActivityContent(state: SonoAttributes.ContentState(start: start, woke: nil, sent: false, lull: s.lull, tap: true),
+                                      staleDate: start.addingTimeInterval(SonoStore.limit(s)))
+        for a in Activity<SonoAttributes>.activities where a.activityState == .active || a.activityState == .stale {
+            await a.update(content)
+        }
+    }
+
+    private static func pause(_ seconds: Double) async {
+        if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
+    }
+    // Uma resposta rápida não corta a confirmação do botão (0,6 s).
+    private static func letTapShow(since tapped: Date) async { await pause(0.65 - Date().timeIntervalSince(tapped)) }
+
+    // O aviso depois do "Acordou". Enviado: a Atividade continua aberta por 3 s, para a animação aparecer na
+    // Ilha Dinâmica (a encerrada sai dela na hora), e fica 8 s na tela de bloqueio. Sem envio: até 4 horas.
+    @MainActor static func finish(_ s: SonoState, sent: Bool) async {
         guard let woke = s.woke else { return }
         let content = ActivityContent(state: SonoAttributes.ContentState(
             start: Date(timeIntervalSince1970: s.start / 1000), woke: Date(timeIntervalSince1970: woke / 1000), sent: sent,
             lull: s.lull, act: s.act),
             staleDate: nil)
-        for a in Activity<SonoAttributes>.activities {
-            await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(sent ? 8 : 4 * 60 * 60)))
+        let acts = Activity<SonoAttributes>.activities
+        guard sent else {
+            for a in acts { await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(4 * 60 * 60))) }
+            return
+        }
+        let dismissal = Date().addingTimeInterval(8)
+        for a in acts { farewell.insert(a.id) }
+        for a in acts { await a.update(content) }
+        await pause(3)
+        for a in acts { farewell.remove(a.id) }
+        // Só encerra se ainda for o daquele toque: não fecha um sono ou uma ninada que começou nesses 3 s.
+        if let cur = SonoStore.load(), cur.woke != s.woke || cur.sleep != s.sleep {
+            await sync()
+            return
+        }
+        // Um push de outro celular pode ter posto um sono novo no cartão (vem com "info"): esse fica.
+        for a in acts where a.content.state.woke != nil || a.content.state.info == nil {
+            await a.end(content, dismissalPolicy: .after(dismissal))
         }
     }
 
@@ -179,17 +219,21 @@ enum SonoLive {
     }
 
     // O toque no cartão do Ninar: guarda a hora no celular, envia e troca o cartão.
-    static func lullTap(_ act: String) async {
+    // No ator principal, conferir e guardar o toque não se cruzam: dois toques não gravam em dobro.
+    @MainActor static func lullTap(_ act: String) async {
         adopt()
         guard var s = SonoStore.load(), s.lull == true, s.woke == nil else {
             await sync()
             return
         }
-        s.woke = (Date().timeIntervalSince1970 * 1000).rounded()
+        let tapped = Date()
+        s.woke = (tapped.timeIntervalSince1970 * 1000).rounded()
         s.act = act
         SonoStore.save(s)
         NotificationCenter.default.post(name: .sonoMudou, object: nil)
+        if act == "slept" { await confirmTap(s) }
         let answer = await postLull(s)
+        if act == "slept" { await letTapShow(since: tapped) }
         // O app pode ter resolvido ou trocado o estado enquanto a rede respondia.
         if var cur = SonoStore.load(), cur.woke == s.woke, cur.sleep == s.sleep {
             if act == "slept", let sleep = answer?.sleep, let key = answer?.key, let tapped = s.woke {
@@ -202,6 +246,36 @@ enum SonoLive {
                 SonoStore.save(cur)
                 if sent { await endAll() } else { await finish(cur, sent: false) }
             }
+        } else {
+            await sync()   // o cartão não fica preso na confirmação do botão
+        }
+        NotificationCenter.default.post(name: .sonoMudou, object: nil)
+    }
+
+    // O toque no "Acordou": guarda a hora no celular, envia e troca o cartão.
+    @MainActor static func wakeTap() async {
+        adopt()
+        guard var s = SonoStore.load(), s.woke == nil, s.lull != true else {
+            await sync()
+            return
+        }
+        // A hora do toque fica guardada antes de tentar enviar.
+        let tapped = Date()
+        s.woke = (tapped.timeIntervalSince1970 * 1000).rounded()
+        SonoStore.save(s)
+        NotificationCenter.default.post(name: .sonoMudou, object: nil)
+        await confirmTap(s)
+        let answer = await post(s)
+        await letTapShow(since: tapped)
+        let sent = answer == "ok" || answer == "already"
+        // O app pode ter resolvido ou trocado o estado enquanto a rede respondia.
+        if var cur = SonoStore.load(), cur.woke == s.woke {
+            if sent { cur.sent = true } else { cur.failed = true }
+            SonoStore.save(cur)
+            NotificationCenter.default.post(name: .sonoMudou, object: nil)
+            await finish(cur, sent: sent)
+        } else {
+            await sync()
         }
         NotificationCenter.default.post(name: .sonoMudou, object: nil)
     }
@@ -328,24 +402,7 @@ struct SonoAcordouIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         #if !WIDGET
-        SonoLive.adopt()
-        guard var s = SonoStore.load(), s.woke == nil, s.lull != true else {
-            await SonoLive.sync()
-            return .result()
-        }
-        // A hora do toque fica guardada antes de tentar enviar.
-        s.woke = (Date().timeIntervalSince1970 * 1000).rounded()
-        SonoStore.save(s)
-        NotificationCenter.default.post(name: .sonoMudou, object: nil)
-        let answer = await SonoLive.post(s)
-        let sent = answer == "ok" || answer == "already"
-        // O app pode ter resolvido ou trocado o estado enquanto a rede respondia.
-        if var cur = SonoStore.load(), cur.woke == s.woke {
-            if sent { cur.sent = true } else { cur.failed = true }
-            SonoStore.save(cur)
-            await SonoLive.finish(cur, sent: sent)
-        }
-        NotificationCenter.default.post(name: .sonoMudou, object: nil)
+        await SonoLive.wakeTap()
         #endif
         return .result()
     }
