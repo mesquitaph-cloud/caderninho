@@ -2008,6 +2008,8 @@ body{overflow-x:hidden}
 .aschv{font-size:22px!important;line-height:1}
 .asof{display:flex;flex-direction:column;gap:16px;margin-block:auto 10px;padding-inline:16px}.asof p{margin:0}#scrOnb .astx{color:var(--ink)}
 #scrOnb .asof h1{text-align:left;font-size:22px;line-height:26px;max-width:none;text-wrap:balance}
+.assl{background:var(--accent);color:var(--on-accent);border-radius:12px;padding:3px 8px;font-size:13px;line-height:18px;font-weight:500;white-space:nowrap}
+.asp{position:relative}.asp>.assl{position:absolute;top:-12px;left:16px}
 .asgr{align-items:center;justify-content:center;min-height:56px;font-size:18px;font-weight:500;background:none}
 .asop{display:flex;flex-direction:column;gap:8px}
 .aslin{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:80px;background:var(--surface)}
