@@ -852,7 +852,7 @@ async function loadAcesso(fid) {
 }
 const asSit = () => situacao(acesso, assin);
 const asFechado = () => asSit() === 'basico';
-function asSheet(onb) { asPlano = 'anual'; S = { mode: 'assina', sfix: true, onb: !!onb }; drawAssina(); }
+function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
 function drawAssina() {
   openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, quemAssinou: assin?.quem_assinou === st.user.id, plano: asPlano, android: ANDROID }));
   $('sheet').classList.add('assina');
@@ -862,13 +862,15 @@ function assinaAction(a, v) {
 }
 async function asOferta(fid) {
   ofertaFam = fid; await loadAcesso(fid);
-  $('scrOnb').innerHTML = ofertaHtml(); $('scrOnb').dataset.step = 'oferta';
+  $('scrOnb').innerHTML = ofertaHtml({ android: ANDROID }); $('scrOnb').dataset.step = 'oferta';
   show('scrOnb'); window.scrollTo(0, 0);
 }
 $('scrOnb').addEventListener('click', e => {
   const b = e.target.closest('[data-oferta]'); if (!b) return;
-  if (b.dataset.oferta === 'planos') return asSheet(true);
-  openFamily(ofertaFam);
+  const v = b.dataset.oferta;
+  if (v === 'gratis') return openFamily(ofertaFam);
+  // No app, tocar no plano abre a compra da loja. Na prévia, só realça a borda.
+  if (v === 'anual' || v === 'mensal') { $('scrOnb').innerHTML = ofertaHtml({ plano: v, android: ANDROID }); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
 });
 
 /* ---------- abrir família ---------- */
@@ -2719,7 +2721,6 @@ function openPanel(html) {
 }
 function closeSheet() {
   $('sheet').classList.remove('assina');
-  if (S?.onb) { S = null; $('scrim').hidden = true; $('sheet').hidden = true; return; }   // aberta no onboarding: a família ainda não está na tela
   if (S?.mode === 'duv' && document.activeElement?.dataset?.ans) document.activeElement.blur();
   const sh = $('sheet'), k = sheetK, anim = !sh.hidden && k && !reduceMotion() && !$('dock').hidden;
   const r = anim ? sh.getBoundingClientRect() : null, surf = anim ? getComputedStyle(sh).backgroundColor : '';

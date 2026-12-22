@@ -37,7 +37,7 @@ const LISTA = [
 const MARCA = '<span class="asmk" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>';
 const cabeca = t => `<div class="grab"></div><div class="shead"><h3>${esc(t)}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>`;
 const plano = (v, on, nome, preco, per, extra) => `<button type="button" class="asp${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="asPlano" data-val="${v}">`
-  + `<span class="aspn">${nome}${MARCA}</span><b>${preco}</b><span class="aspp">${per}</span>${extra ? `<small>${extra}</small>` : ''}</button>`;
+  + `<span class="aspn">${nome}</span><b>${preco}</b><span class="aspp">${per}</span>${extra ? `<small>${extra}</small>` : ''}</button>`;
 
 // sit e ate: a situação e a data; quemAssinou: fui eu que assinei; android: a loja do texto.
 export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual', android }) {
@@ -62,10 +62,17 @@ export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual', 
     + `<p class="asrn">Renova sozinha até você cancelar, nos ajustes ${android ? 'do Google Play' : 'da App Store'}.</p></div>`;
 }
 
-/* ---------- onboarding: logo depois de "Criar família" ---------- */
-// Título, botão e link: PROVISÓRIOS, a aprovar. A frase é a aprovada em 21/12.
-export const ofertaHtml = () => '<div class="midin asof">'
-  + `<div class="asic" aria-hidden="true">${[['sleep', 'sleep'], ['feed', 'feed'], ['diaper', 'diaper'], ['med', 'med']].map(([i, k]) => `<span class="k-${k}">${ICON[i]}</span>`).join('')}</div>`
-  + '<h1>30 dias grátis, com tudo</h1>'
+/* ---------- onboarding: a última tela, depois da conta e de "Criar família" ---------- */
+// Três opções, uma embaixo da outra: Anual, Mensal e o plano gratuito (botão pedido pelo Patrick em 22/12).
+// Nenhum plano vem marcado; tocar num plano realça a borda e, no app, abre a compra da loja.
+// Título e "Sem cartão…": PROVISÓRIOS, a aprovar. A frase dos 30 dias é a aprovada em 21/12.
+const opcao = (v, on, nome, preco, per, extra) => `<button type="button" class="asp aslin${on ? ' on' : ''}" aria-pressed="${on}" data-oferta="${v}">`
+  + `<span><span class="aspn">${nome}</span>${extra ? `<small>${extra}</small>` : ''}</span><span class="aslp"><b>${preco}</b><span class="aspp">${per}</span></span></button>`;
+export const ofertaHtml = ({ plano: pl, android } = {}) => '<div class="midin asof"><h1>30 dias grátis, com tudo</h1>'
   + '<p>Nos primeiros 30 dias, você tem acesso à janela de sono do seu bebê e a tudo que o app oferece. Depois, fica no plano básico, que é grátis, ou assina para manter tudo.</p></div>'
-  + '<button class="save" type="button" data-oferta="gratis">Começar grátis</button><button type="button" class="link" data-oferta="planos">Ver planos</button>';
+  + '<div class="asop">' + opcao('anual', pl === 'anual', 'Anual', PRECO.anual, 'por ano', `Equivale a ${PRECO.anualMes.replace(' ', '\u00a0')} por mês`)
+  + opcao('mensal', pl === 'mensal', 'Mensal', PRECO.mensal, 'por mês', '')
+  + '<button class="save" type="button" data-oferta="gratis">Começar no plano gratuito</button></div>'
+  + '<p class="asrd asof2">Sem cartão. Nada é cobrado nos 30 dias grátis.</p>'
+  + `<p class="asrd asof2">Se assinar agora, a cobrança começa hoje. Renova sozinha até você cancelar, nos ajustes ${android ? 'do Google Play' : 'da App Store'}.</p>`
+  + '<div class="aslk asof2"><button type="button" data-oferta="restaurar">Restaurar compra</button><a href="/termos" target="_blank" rel="noopener">Termos de Uso</a><a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a></div>';
