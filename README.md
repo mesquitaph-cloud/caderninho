@@ -1200,8 +1200,9 @@ mesmos, porque o texto cita os itens pelo número.
   - Tendências, janela de sono e todo o resto ficam na versão paga.
   - Os primeiros 30 dias têm tudo aberto, sem cartão. Do dia 31 em diante, quem quiser continuar com a parte paga
     assina; quem não assinar continua anotando.
-  - Continua valendo: R$ 9,90 por mês por família, pelas lojas; aviso 30 dias antes de começar a cobrar; famílias
-    pioneiras (criadas antes do início da cobrança) com tudo grátis para sempre.
+  - Preço (21/12): R$ 14,90 por mês ou R$ 99,90 por ano, por família, pelas lojas. Data de corte 03/01/2027, sem o
+    aviso de 30 dias antes de cobrar; famílias pioneiras (criadas até 02/01/2027) com tudo grátis enquanto o Soneca
+    existir. Regras completas na seção 6 dos Termos 1.8.
   - Em aberto: a lista exata do que é grátis e pago além de Tendências e janela de sono; plano anual; data de
     início; pessoa física ou empresa; o fim da regra de apagar os dados 6 meses depois do fim da assinatura.
   - Os Termos publicados ainda dizem 7 dias: **antes de cobrar, é preciso uma versão nova deles**.
@@ -1563,7 +1564,7 @@ Decidido em 07/10: controlador é o Patrick, pessoa física (CPF e endereço no 
 pelas lojas (compra dentro do app da Apple e do Google), sem anúncios nem parcerias. Os 7 primeiros
 dias depois de criar a família são grátis, sem assinar nem cadastrar cartão; depois, um membro assina. Dados ficam 6 meses depois do fim da assinatura, com aviso 30 dias antes de apagar.
 Cópia dos dados por e-mail em até 15 dias, sem botão por enquanto. Supabase no plano Free, sem cópias de
-segurança (a política diz isso): para cobrar, vale passar ao Pro e trocar a frase da seção 10. Preço R$ 9,90 por mês, uma assinatura para a família toda.
+segurança (a política diz isso): para cobrar, vale passar ao Pro e trocar a frase da seção 10. Preço R$ 9,90 por mês (desde 21/12: R$ 14,90 por mês ou R$ 99,90 por ano), uma assinatura para a família toda.
 Sem assinatura, depois do teste, a família só vê o que já anotou (e gera o relatório), sem registros novos.
 **Mudou em 16/12 (item 169, em "Próximos passos"):** o teste passa a 30 dias e os registros seguem grátis depois
 dele; a regra dos 6 meses está em aberto.
