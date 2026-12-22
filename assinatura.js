@@ -1,12 +1,12 @@
 // PRÉVIA (item 169, passo 18): tela de assinatura. Só a aparência e os textos, sem compra: "Assinar",
 // "Restaurar compra" e "Gerenciar assinatura" não fazem nada aqui. Textos aprovados pelo Patrick em 22/12/2026
-// (vault: "Tela de assinatura - proposta" e "Textos aprovados do Soneca"); os PROVISÓRIOS estão marcados.
+// (vault: "Tela de assinatura - proposta" e "Textos aprovados do Soneca"), e o selo e o título "Assinatura" com a v06 da prévia.
 import { ICON, MESES_L, esc } from './util.js';
 
 // Preço de EXEMPLO. No app, os três valores vêm da loja, já formatados, pela RevenueCat.
 const PRECO = { anual: 'R$ 99,90', anualMes: 'R$ 8,33', mensal: 'R$ 14,90', anualN: 99.9, mensalN: 14.9 };
 // Quanto o anual sai mais barato que 12 meses do mensal: a conta sai dos preços da loja, arredondada para baixo.
-// Texto do selo: PROVISÓRIO, a aprovar.
+// Texto do selo: aprovado pelo Patrick em 22/12/2026, com a v06 da prévia.
 const SELO = `<span class="assl">Economize ${Math.floor((1 - PRECO.anualN / (PRECO.mensalN * 12)) * 100)}%</span>`;
 
 // "4 de fevereiro"; de outro ano, "10 de janeiro de 2028".
