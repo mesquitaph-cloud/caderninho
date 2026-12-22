@@ -1202,7 +1202,7 @@ mesmos, porque o texto cita os itens pelo número.
   o plugin da RevenueCat: enquanto `disponivel()` for falso, não aparece plano, preço nem botão de assinar.
 - **No banco:** `supabase/047` (base) e `048` (situação real assim que houver data de corte). Sem data de corte,
   nada aparece no app. Teste: `node testes/assinatura-banco.mjs` e `node testes/assinatura.mjs`.
-- **Falta:** rodar o `048`; compra e aviso da RevenueCat ao banco; trava do dia 31 (vale a partir de 02/02);
+- **Falta:** (o `048` foi rodado em 22/12) compra e aviso da RevenueCat ao banco; trava do dia 31 (vale a partir de 02/02);
   cartões dos dias 23 e 29; eventos; gravar a data de corte em 03/01 (comando no fim do `048`).
 
 **Fora do `main`**
