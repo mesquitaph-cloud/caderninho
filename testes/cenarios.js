@@ -769,3 +769,22 @@ if (CEN === 'antes' || CEN === 'app-antes') {
   for (const u of Object.values(U)) localStorage.setItem('cad-nov60-' + u, '1');
   T.profiles.find(p => p.id === U.me).sleep_alert = CEN === 'app-antes';
 }
+
+// Prévia da assinatura (item 169): &assinatura=gratis|basico|assinante|membro|pioneira, com qualquer cenário. Responde
+// como o supabase/047. Família criada há 7 dias (gratis), há 36 (basico, assinante, membro) ou em julho (pioneira).
+// "membro": quem abre é o Pedro e quem assinou foi a Carol.
+{
+  const q = new URLSearchParams(location.search).get('assinatura');
+  if (q) sessionStorage.setItem('teste-assinatura', q);
+  const A = sessionStorage.getItem('teste-assinatura') || 'pioneira';
+  if (A === 'membro') { ME = U.p; T.consents = T.consents.filter(c => c.kind === 'terms'); }
+  if (A !== 'pioneira' && T.families[0]) T.families[0].created_at = new Date(NOW - (A === 'gratis' ? 7 : 36) * DAY).toISOString();
+  T.assinaturas = A === 'assinante' || A === 'membro' ? [{ family_id: F, loja: 'apple', plano: 'anual', situacao: 'ativa', quem_assinou: U.me,
+    valida_ate: new Date(new Date(NOW).setFullYear(new Date(NOW).getFullYear() + 1)).toISOString() }] : [];
+  RPC.acesso_da_familia = ({ p_family }) => {
+    const f = T.families.find(x => x.id === p_family), fim = Date.parse(f.created_at) + 30 * DAY, a = T.assinaturas.find(x => x.family_id === p_family);
+    if (A === 'pioneira') return [{ acesso_completo: true, motivo: 'pioneira', termina_em: null }];
+    if (a) return [{ acesso_completo: true, motivo: 'assinante', termina_em: a.valida_ate }];
+    return [{ acesso_completo: NOW < fim, motivo: NOW < fim ? 'periodo_gratis' : 'sem_assinatura', termina_em: new Date(fim).toISOString() }];
+  };
+}
