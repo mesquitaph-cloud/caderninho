@@ -854,7 +854,7 @@ const asSit = () => situacao(acesso, assin);
 const asFechado = () => asSit() === 'basico';
 function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
 function drawAssina() {
-  openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, quemAssinou: assin?.quem_assinou === st.user.id, plano: asPlano, android: ANDROID }));
+  openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, quemAssinou: assin?.quem_assinou === st.user.id, plano: asPlano }));
   $('sheet').classList.add('assina');
 }
 function assinaAction(a, v) {
@@ -862,7 +862,7 @@ function assinaAction(a, v) {
 }
 async function asOferta(fid) {
   ofertaFam = fid; await loadAcesso(fid);
-  $('scrOnb').innerHTML = ofertaHtml({ android: ANDROID }); $('scrOnb').dataset.step = 'oferta';
+  $('scrOnb').innerHTML = ofertaHtml(); $('scrOnb').dataset.step = 'oferta';
   show('scrOnb'); window.scrollTo(0, 0);
 }
 $('scrOnb').addEventListener('click', e => {
@@ -870,7 +870,7 @@ $('scrOnb').addEventListener('click', e => {
   const v = b.dataset.oferta;
   if (v === 'gratis') return openFamily(ofertaFam);
   // No app, tocar no plano abre a compra da loja. Na prévia, só realça a borda.
-  if (v === 'anual' || v === 'mensal') { $('scrOnb').innerHTML = ofertaHtml({ plano: v, android: ANDROID }); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
+  if (v === 'anual' || v === 'mensal') { $('scrOnb').innerHTML = ofertaHtml({ plano: v }); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
 });
 
 /* ---------- abrir família ---------- */

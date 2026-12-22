@@ -32,7 +32,7 @@ export const linhaPerfil = (sit, ate) => ({
 /* ---------- a folha ---------- */
 const LISTA = [
   ['sleep', '--c-sleep', 'Janela de sono e avisos'],
-  ['trends', '--c-feed', 'Tendências e Meu bebê'],
+  ['trends', '--c-feed', 'Tendências e retrospectiva'],
   ['med', '--c-med', 'Remédios, com lembretes'],
   ['care', '--c-care', 'Sintomas, tarefas e cuidados'],
   ['clip', '--muted', 'Relatório para o pediatra'],
@@ -46,8 +46,8 @@ const cabeca = t => `<div class="grab"></div><div class="shead"><h3>${esc(t)}</h
 const plano = (v, on, nome, preco, per, extra, selo = '') => `<button type="button" class="asp${on ? ' on' : ''}" role="radio" aria-checked="${on}" data-act="asPlano" data-val="${v}">`
   + `<span class="aspn">${nome}</span><b>${preco}</b><span class="aspp">${per}</span>${extra ? `<small>${extra}</small>` : ''}${selo}</button>`;
 
-// sit e ate: a situação e a data; quemAssinou: fui eu que assinei; android: a loja do texto.
-export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual', android }) {
+// sit e ate: a situação e a data; quemAssinou: fui eu que assinei.
+export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual' }) {
   if (sit === 'assinante' || sit === 'pioneira') {
     const [a, b] = sit === 'pioneira' ? ['Sua família tem tudo grátis, sem prazo para acabar.', '']
       : ['A assinatura da família está ativa.', quemAssinou ? `Renova em ${dataLonga(renova)}.` : 'Você já tem tudo.'];
@@ -65,18 +65,18 @@ export function folhaHtml({ sit, ate, renova, quemAssinou, plano: pl = 'anual', 
     + '<div class="sfoot asft">'
     + (sit === 'gratis' ? `<p class="asnt">Você já tem tudo grátis até ${dataLonga(ate)}. Se assinar agora, a cobrança começa hoje.</p>` : '')
     + '<button class="save" data-act="asAssinar">Assinar</button>'
-    + `<p class="asrn">Renova sozinha até você cancelar, nos ajustes ${android ? 'do Google Play' : 'da App Store'}.</p></div>`;
+    + `<p class="asrn">Renova sozinha até você cancelar.</p></div>`;
 }
 
 /* ---------- onboarding: a última tela, depois da conta e de "Criar família" ---------- */
 // Três opções, uma embaixo da outra: Anual, Mensal e o plano gratuito (botão pedido pelo Patrick em 22/12).
-// O destaque é do Anual; tocar num plano, no app, abre a compra da loja. A frase dos 30 dias é a aprovada em 21/12.
+// O destaque é do Anual; tocar num plano, no app, abre a compra da loja. A frase dos 30 dias foi encurtada pelo Patrick em 22/12.
 const opcao = (v, on, nome, preco, per, extra, selo = '') => `<button type="button" class="asp aslin${on ? ' on' : ''}" aria-pressed="${on}" data-oferta="${v}">`
   + `<span><span class="aspn">${nome}</span>${extra ? `<small>${extra}</small>` : ''}</span><span class="aslp"><b>${preco}</b><span class="aspp">${per}</span></span>${selo}</button>`;
-export const ofertaHtml = ({ plano: pl = 'anual', android } = {}) => `<div class="asof"><h1>${TITULO}</h1>${oQueTem()}</div>`
+export const ofertaHtml = ({ plano: pl = 'anual' } = {}) => `<div class="asof"><h1>${TITULO}</h1>${oQueTem()}</div>`
   + '<div class="asop">' + opcao('anual', pl === 'anual', 'Anual', PRECO.anual, 'por ano', `Equivale a ${PRECO.anualMes.replace(' ', '\u00a0')} por mês`, SELO)
   + opcao('mensal', pl === 'mensal', 'Mensal', PRECO.mensal, 'por mês', '')
   + '<button class="asp asgr" type="button" data-oferta="gratis">Começar no plano gratuito</button></div>'
-  + '<p class="asrd asof2">Nos primeiros 30 dias, você tem acesso à janela de sono do seu bebê e a tudo que o app oferece. Depois, fica no plano básico, que é grátis, ou assina para manter tudo.</p>'
-  + `<p class="asrd asof2">Se assinar agora, a cobrança começa hoje. Renova sozinha até você cancelar, nos ajustes ${android ? 'do Google Play' : 'da App Store'}.</p>`
+  + '<p class="asrd asof2">Nos primeiros 30 dias, você tem acesso à janela de sono do seu bebê e a tudo que o app oferece.</p>'
+  + `<p class="asrd asof2">Se assinar agora, a cobrança começa hoje. Renova sozinha até você cancelar.</p>`
   + '<div class="aslk asof2"><button type="button" data-oferta="restaurar">Restaurar compra</button><a href="/termos" target="_blank" rel="noopener">Termos de Uso</a><a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a></div>';
