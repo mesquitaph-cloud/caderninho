@@ -31,9 +31,9 @@ public class SonoPlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         // Depois de um "Dormiu" do Ninar enviado pela tela de bloqueio, o app, ainda sem o sono novo, não pode
-        // trazer a ninada de volta.
+        // trazer a ninada de volta. Do mesmo jeito, depois do "Voltar a ninar" (item 212), o sono encerrado.
         if let d = raw?.data(using: .utf8), let new = try? JSONDecoder().decode(SonoState.self, from: d),
-           let old = SonoStore.load(), new.lull == true, old.from == new.sleep, Date().timeIntervalSince1970 - old.start / 1000 < 30 {
+           let old = SonoStore.load(), old.from == new.sleep, Date().timeIntervalSince1970 - old.start / 1000 < 30 {
             notifyListeners("changed", data: [:])
             call.resolve()
             return

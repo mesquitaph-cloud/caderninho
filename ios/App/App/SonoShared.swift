@@ -14,6 +14,10 @@ import AppIntents
 // Push (item 126): a função sono-push do Supabase abre (iOS 17.2+), muda e encerra a Atividade quando outro
 // celular da família anota. A Atividade que chega assim não passa pelo app: o que os botões precisam vem
 // dentro dela ("info"), e adopt() guarda no celular antes de usar.
+// Voltar a ninar (item 212): com o "Acordou" enviado, o botão fica 10 segundos no cartão ("again" = até
+// quando). O toque começa uma ninada (supabase/049). O sono encerrado fica à parte, em "sonoAgain", porque o
+// app pode limpar o estado assim que lê o "Acordou". Sem resposta do banco, o estado leva "relull" (a hora
+// do toque) e o app grava quando for aberto.
 
 @available(iOS 16.1, *)
 struct SonoAttributes: ActivityAttributes {
@@ -24,7 +28,8 @@ struct SonoAttributes: ActivityAttributes {
         var lull: Bool? = nil     // ninando (e não dormindo)
         var act: String? = nil    // no Ninar, o botão tocado: "slept" ou "stop"
         var info: SonoPushInfo? = nil   // só no que chegou por push
-        var tap: Bool? = nil     // tocado no "Dormiu" ou no "Acordou", esperando o banco (item 129)
+        var tap: Bool? = nil     // tocado no "Dormiu", no "Acordou" ou no "Voltar a ninar", esperando o banco
+        var again: Date? = nil   // até quando vale o "Voltar a ninar" (item 212)
     }
 }
 
@@ -58,13 +63,16 @@ struct SonoState: Codable {
     var lull: Bool?
     var act: String?
     var from: String?
+    var relull: Double? = nil   // "Voltar a ninar" tocado e ainda não gravado
+    var until: Double? = nil    // só em "sonoAgain"
 }
 
-// A resposta da lull_with_key (supabase/034).
+// A resposta da lull_with_key (supabase/034) e da relull_with_key (supabase/049, com "lull").
 struct LullAnswer: Codable {
     var status: String
     var sleep: String?
     var key: String?
+    var lull: String? = nil
 }
 
 extension Notification.Name {
@@ -84,6 +92,16 @@ enum SonoStore {
         return try? JSONDecoder().decode(SonoPushConfig.self, from: d)
     }
     static func savePushConfig(_ c: SonoPushConfig) { defaults?.set(try? JSONEncoder().encode(c), forKey: "sonoPush") }
+
+    // O sono que acabou de ser encerrado, enquanto o "Voltar a ninar" está no cartão.
+    static func loadAgain() -> SonoState? {
+        guard let d = defaults?.data(forKey: "sonoAgain") else { return nil }
+        return try? JSONDecoder().decode(SonoState.self, from: d)
+    }
+    static func saveAgain(_ s: SonoState?) {
+        guard let s, let d = try? JSONEncoder().encode(s) else { defaults?.removeObject(forKey: "sonoAgain"); return }
+        defaults?.set(d, forKey: "sonoAgain")
+    }
 
     static func raw() -> String? { defaults?.string(forKey: "sono") }
     static func saveRaw(_ s: String?) { defaults?.set(s, forKey: "sono") }
@@ -140,7 +158,7 @@ enum SonoLive {
               a.content.state.woke == nil, let info = a.content.state.info else { return }
         let start = (a.content.state.start.timeIntervalSince1970 * 1000).rounded()
         if let cur = SonoStore.load() {
-            if cur.woke != nil && cur.sent != true { return }
+            if cur.woke != nil && (cur.sent != true || cur.relull != nil) { return }
             if cur.woke == nil && cur.sleep == info.sleep && cur.start == start { return }
         }
         SonoStore.save(SonoState(sleep: info.sleep, baby: info.baby, family: info.family, start: start, key: info.key,
@@ -181,20 +199,106 @@ enum SonoLive {
             for a in acts { await a.end(content, dismissalPolicy: .after(Date().addingTimeInterval(4 * 60 * 60))) }
             return
         }
+        // Item 212: o botão "Voltar a ninar" (iOS 17+, só no sono e com a chave).
+        var again = false
+        if #available(iOS 17.0, *) { again = s.lull != true && s.key != nil }
         let dismissal = Date().addingTimeInterval(8)
         for a in acts { farewell.insert(a.id) }
         for a in acts { await a.update(content) }
-        await pause(3)
+        // Primeiro a capivara se espreguiça; depois o botão.
+        await pause(again ? 2.4 : 3)
+        if again, sameTap(s) {
+            let until = Date().addingTimeInterval(10)
+            var ended = s
+            ended.until = (until.timeIntervalSince1970 * 1000).rounded()
+            SonoStore.saveAgain(ended)
+            var state = content.state
+            state.again = until
+            // Se o iPhone parar o app antes dos 10 s, "stale" tira o botão do cartão.
+            for a in acts { await a.update(ActivityContent(state: state, staleDate: until)) }
+            await pause(10)
+            // Tocado: quem cuida do cartão agora é o againTap().
+            guard SonoStore.loadAgain()?.woke == s.woke else { return }
+            SonoStore.saveAgain(nil)
+        }
         for a in acts { farewell.remove(a.id) }
-        // Só encerra se ainda for o daquele toque: não fecha um sono ou uma ninada que começou nesses 3 s.
-        if let cur = SonoStore.load(), cur.woke != s.woke || cur.sleep != s.sleep {
+        // Só encerra se ainda for o daquele toque: não fecha um sono ou uma ninada que começou enquanto isso.
+        if !sameTap(s) {
             await sync()
             return
         }
         // Um push de outro celular pode ter posto um sono novo no cartão (vem com "info"): esse fica.
         for a in acts where a.content.state.woke != nil || a.content.state.info == nil {
-            await a.end(content, dismissalPolicy: .after(dismissal))
+            await a.end(content, dismissalPolicy: again ? .immediate : .after(dismissal))
         }
+    }
+
+    // O estado guardado ainda é o daquele "Acordou" (ou o app já o leu e limpou).
+    private static func sameTap(_ s: SonoState) -> Bool {
+        guard let cur = SonoStore.load() else { return true }
+        return cur.woke == s.woke && cur.sleep == s.sleep
+    }
+
+    // "Voltar a ninar": guarda a hora, envia e o mesmo cartão vira o do Ninar.
+    @MainActor static func againTap() async {
+        guard let a = SonoStore.loadAgain(), let woke = a.woke, let until = a.until,
+              Date().timeIntervalSince1970 * 1000 < until + 1000 else {
+            await sync()
+            return
+        }
+        SonoStore.saveAgain(nil)   // dois toques não gravam em dobro
+        if !sameTap(a) {
+            for act in Activity<SonoAttributes>.activities { farewell.remove(act.id) }
+            await sync()
+            return
+        }
+        let tapped = Date()
+        let at = (tapped.timeIntervalSince1970 * 1000).rounded()
+        let acts = Activity<SonoAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
+        for act in acts { farewell.insert(act.id) }
+        var state = SonoAttributes.ContentState(start: Date(timeIntervalSince1970: a.start / 1000),
+                                                woke: Date(timeIntervalSince1970: woke / 1000), sent: true)
+        state.tap = true
+        state.again = Date(timeIntervalSince1970: until / 1000)
+        for act in acts { await act.update(ActivityContent(state: state, staleDate: nil)) }
+        let answer = await postAgain(a, tapped: at)
+        await letTapShow(since: tapped)
+        for act in acts { farewell.remove(act.id) }
+        if answer?.status == "ok", let lull = answer?.lull, let key = answer?.key {
+            SonoStore.save(SonoState(sleep: lull, baby: a.baby, family: a.family, start: at, key: key,
+                                     url: a.url, apikey: a.apikey, lull: true, from: a.sleep))
+            await sync()
+        } else if answer?.status == "already" {
+            for act in acts { await act.end(nil, dismissalPolicy: .immediate) }
+        } else {
+            // Sem resposta: o app grava a ninada quando for aberto, e o cartão pede para abrir.
+            var pending = a
+            pending.until = nil
+            pending.sent = true
+            pending.failed = true
+            pending.relull = at
+            SonoStore.save(pending)
+            state.tap = nil
+            state.again = nil
+            state.sent = false
+            for act in acts { await act.end(ActivityContent(state: state, staleDate: nil), dismissalPolicy: .after(Date().addingTimeInterval(4 * 60 * 60))) }
+        }
+        NotificationCenter.default.post(name: .sonoMudou, object: nil)
+    }
+
+    private static func postAgain(_ s: SonoState, tapped: Double) async -> LullAnswer? {
+        guard let key = s.key, let url = URL(string: s.url + "/rest/v1/rpc/relull_with_key") else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var r = URLRequest(url: url, timeoutInterval: 6)
+        r.httpMethod = "POST"
+        r.setValue(s.apikey, forHTTPHeaderField: "apikey")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        identify(&r)
+        r.httpBody = try? JSONSerialization.data(withJSONObject: ["k": key, "tapped_at": iso.string(from: Date(timeIntervalSince1970: tapped / 1000))])
+        guard let (data, response) = try? await URLSession.shared.data(for: r),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? JSONDecoder().decode(LullAnswer.self, from: data)
     }
 
     // "Parar" enviado: o cartão some na hora.
@@ -403,6 +507,20 @@ struct SonoAcordouIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         #if !WIDGET
         await SonoLive.wakeTap()
+        #endif
+        return .result()
+    }
+}
+
+// "Voltar a ninar", depois do "Acordou" (item 212).
+@available(iOS 17.0, *)
+struct VoltarANinarIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Voltar a ninar"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        #if !WIDGET
+        await SonoLive.againTap()
         #endif
         return .result()
     }

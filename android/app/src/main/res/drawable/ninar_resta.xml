@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A barra do "Voltar a ninar" (item 212): o que falta por cima do que já passou. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle"><solid android:color="@color/ninar_resta_fundo"/><corners android:radius="24dp"/></shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <clip><shape android:shape="rectangle"><solid android:color="@color/ninar_resta_barra"/><corners android:radius="24dp"/></shape></clip>
+    </item>
+</layer-list>

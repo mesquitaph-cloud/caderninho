@@ -50,6 +50,12 @@ snap = { ...base }; rpcs = [];
 await lock.sync();
 ok(rpcs[0]?.[0] === 'lull_with_key' && rpcs[0][1].slept === false && state === null, '"Parar" pendente: envia e fecha o cartão');
 
+// "Voltar a ninar" tocado lá sem internet (item 212): o app começa a ninada ao abrir.
+state = JSON.stringify({ sleep: 's3', baby: 'b', family: 'f', start: Date.now() - 60 * MIN, key: 'x', url: 'u', apikey: 'k', woke: Date.now() - 2 * MIN, sent: true, relull: Date.now() - 2 * MIN + 4000 });
+snap = { ...base }; rpcs = [];
+await lock.sync();
+ok(rpcs[0]?.[0] === 'relull_with_key' && state === null, '"Voltar a ninar" pendente: envia e fecha o cartão');
+
 // "Dormiu" já enviado pela tela de bloqueio: o app recarrega antes de mexer no cartão.
 state = JSON.stringify({ sleep: 's9', baby: 'b', family: 'f', start: Date.now(), key: 'nova', url: 'u', apikey: 'k', from: 'n9' });
 reloads = 0; rpcs = [];
