@@ -2017,4 +2017,4 @@ body{overflow-x:hidden}
 .asof2{margin:0;text-align:center;text-wrap:balance}
 .aslk.asof2{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:16px;margin-bottom:auto}
 /* Celular baixo: vãos de 16 e 8, para o preço aparecer sem rolar */
-@media (max-height:700px){#scrOnb .asof{gap:8px;margin-bottom:0}.aslin{min-height:72px;padding-block:8px}.sheet.assina .sbody{gap:16px;padding-top:16px}.asft{padding-top:8px;gap:8px}.asrn{margin-top:0!important}}
+@media (max-height:700px){#scrOnb .asof{gap:8px;margin-bottom:0}.aslin{min-height:72px;padding-block:8px}.aslin:has(.assl){padding-top:16px}.sheet.assina .sbody{gap:16px;padding-top:16px}.asft{padding-top:8px;gap:8px}.asrn{margin-top:0!important}}
