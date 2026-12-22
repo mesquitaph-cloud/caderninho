@@ -178,7 +178,7 @@ if (CEN === 'app-convite') {
   const real = window.Capacitor;
   window.Capacitor = { ...real, isNativePlatform: () => true, getPlatform: () => 'ios',
     registerPlugin: name => name === 'App'
-      ? { getLaunchUrl: async () => ({ url: 'https://soneca.app.br/?convite=teste-convite' }), addListener: () => ({ remove() {} }) }
+      ? { getLaunchUrl: async () => ({ url: 'https://soneca.app.br/?convite=teste-convite' }), addListener: () => ({ remove() {} }), getInfo: async () => ({ version: '1.0.4', build: '1' }) }
       : new Proxy({}, { get: () => async () => ({}) }) };
 }
 
@@ -197,7 +197,7 @@ if (CEN === 'app-remedio' || CEN === 'app-tarefas' || CEN === 'app-janela' || CE
     cancel: async ({ notifications }) => { const ids = new Set(notifications.map(n => n.id)); window.avisos = window.avisos.filter(n => !ids.has(n.id)); },
     addListener: (ev, f) => { if (ev === 'localNotificationActionPerformed') taps.push(f); return { remove() {} }; },
   };
-  window.Capacitor = { ...real, isNativePlatform: () => true, getPlatform: () => 'android',
+  window.Capacitor = { ...real, isNativePlatform: () => true, getPlatform: () => new URLSearchParams(location.search).get('ios') ? 'ios' : 'android',   // &ios=1: iPhone
     registerPlugin: name => name === 'LocalNotifications' ? LN : name === 'App'
       ? { getLaunchUrl: async () => ({}), addListener: () => ({ remove() {} }), getInfo: async () => ({ version: '1.0.4', build: '1' }) }
       : name === 'SocialLogin' ? { initialize: async () => ({}), login: async () => ({ result: { idToken: 'token-de-teste', profile: { givenName: 'Nova' } } }) }
@@ -770,21 +770,28 @@ if (CEN === 'antes' || CEN === 'app-antes') {
   T.profiles.find(p => p.id === U.me).sleep_alert = CEN === 'app-antes';
 }
 
-// Prévia da assinatura (item 169): &assinatura=gratis|basico|assinante|membro|pioneira, com qualquer cenário. Responde
-// como o supabase/047. Família criada há 7 dias (gratis), há 36 (basico, assinante, membro) ou em julho (pioneira).
-// "membro": quem abre é o Pedro e quem assinou foi a Carol.
+// Assinatura (item 169): &assinatura=gratis|basico|assinante|membro|pioneira|antes, com qualquer cenário. Responde
+// como o supabase/048; sem o parâmetro, o banco não responde e nada de assinatura aparece (como hoje).
+// Família criada há 7 dias (gratis), há 36 (basico, assinante, membro) ou em julho (pioneira; antes = o corte está
+// gravado mas não chegou). "membro": quem abre é o Pedro e quem assinou foi a Carol. A que o teste criar agora
+// vale pela data dela.
 {
   const q = new URLSearchParams(location.search).get('assinatura');
   if (q) sessionStorage.setItem('teste-assinatura', q);
-  const A = sessionStorage.getItem('teste-assinatura') || 'pioneira';
+  const A = sessionStorage.getItem('teste-assinatura');
+  if (A) {
   if (A === 'membro') { ME = U.p; T.consents = T.consents.filter(c => c.kind === 'terms'); }
-  if (A !== 'pioneira' && T.families[0]) T.families[0].created_at = new Date(NOW - (A === 'gratis' ? 7 : 36) * DAY).toISOString();
-  T.assinaturas = A === 'assinante' || A === 'membro' ? [{ family_id: F, loja: 'apple', plano: 'anual', situacao: 'ativa', quem_assinou: U.me,
-    valida_ate: new Date(new Date(NOW).setFullYear(new Date(NOW).getFullYear() + 1)).toISOString() }] : [];
+  const pion = A === 'pioneira' || A === 'antes';
+  if (!pion && T.families[0]) T.families[0].created_at = new Date(NOW - (A === 'gratis' ? 7 : 36) * DAY).toISOString();
+  const ate = () => new Date(new Date(NOW).setFullYear(new Date(NOW).getFullYear() + 1)).toISOString();
+  T.assinaturas = A === 'assinante' || A === 'membro' ? [{ family_id: F, loja: 'apple', plano: 'anual', situacao: 'ativa', quem_assinou: U.me, valida_ate: ate() }] : [];
+  window.testeAssinar = (family_id, plano) => T.assinaturas.push({ family_id, loja: 'apple', plano, situacao: 'ativa', quem_assinou: ME, valida_ate: ate() });
   RPC.acesso_da_familia = ({ p_family }) => {
-    const f = T.families.find(x => x.id === p_family), fim = Date.parse(f.created_at) + 30 * DAY, a = T.assinaturas.find(x => x.family_id === p_family);
-    if (A === 'pioneira') return [{ acesso_completo: true, motivo: 'pioneira', termina_em: null }];
-    if (a) return [{ acesso_completo: true, motivo: 'assinante', termina_em: a.valida_ate }];
-    return [{ acesso_completo: NOW < fim, motivo: NOW < fim ? 'periodo_gratis' : 'sem_assinatura', termina_em: new Date(fim).toISOString() }];
+    const f = T.families.find(x => x.id === p_family), fim = Date.parse(f?.created_at || new Date(NOW)) + 30 * DAY, a = T.assinaturas.find(x => x.family_id === p_family);
+    const r = (acesso_completo, motivo, termina_em) => [{ acesso_completo, motivo, termina_em, corte_chegou: A !== 'antes' }];
+    if (pion) return r(true, 'pioneira', null);
+    if (a) return r(true, 'assinante', a.valida_ate);
+    return r(true, Date.now() < fim ? 'periodo_gratis' : 'sem_assinatura', new Date(fim).toISOString());
   };
+  }
 }

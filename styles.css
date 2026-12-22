@@ -1976,7 +1976,13 @@ body{overflow-x:hidden}
 /* Item 207: Boas-vindas com capivara, texto e botoes num bloco so, no meio da tela (o Ja tenho conta nao fica sob a barra do Android). */
 #scrWelcome{justify-content:center}
 #scrWelcome .midin{flex:none;margin-bottom:24px}
-/* Assinatura (prévia do item 169): planos um embaixo do outro, linhas internas a 32 px da borda, escala 8/16/24. */
+/* Cartão das famílias de antes do corte (item 169) */
+.cbox.c169{position:relative;padding:24px 16px;gap:16px;max-height:calc(100dvh - 48px);overflow-y:auto}
+.cbox.c169>.x{position:absolute;top:12px;right:12px}
+.cbox.c169:focus{outline:none}
+.cbox.c169 h3{padding-right:40px}
+.cbox.c169 p{color:var(--ink);font-size:15px;line-height:1.45}
+/* Assinatura (item 169): planos um embaixo do outro, linhas internas a 32 px da borda, escala 8/16/24. */
 .sheet.assina{max-height:calc(100% - 24px - var(--sai-t))}
 .assina .shead{gap:16px;align-items:flex-start}
 .assina .shead h3{line-height:26px;padding-block:7px;text-wrap:balance}

@@ -27,7 +27,8 @@ import { oneLoad } from './carga.js';
 import { onSwipe } from './deslize.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
-import { situacao, linhaPerfil, folhaHtml, ofertaHtml } from './assinatura.js';
+import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML } from './assinatura.js';
+import { compra } from './compra.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
 import { criarEventos, passoDe, uuid } from './eventos.js';
 import { seenKey as semanaKey, weekData, weekPopHtml, weekFile, canShareImage } from './semana.js';
@@ -838,40 +839,75 @@ async function onbCreate() {
   if (O.sleep === 'wake' && O.alert !== null) await setWinAlert(O.alert, true);
   onbClear(); O = null;
   // A família já existe: se a leitura falhar, boot() a encontra ou mostra o aviso.
-  // Prévia (item 169): entre "Criar família" e o Diário, a oferta. A família já existe, os 30 dias começaram; quem
-  // entra por convite não passa por aqui.
+  // Depois do corte (item 169): entre "Criar família" e o Diário, a oferta. A família já existe, os 30 dias
+  // começaram; quem entra por convite não passa por aqui.
   try { await loadFamilies(); await asOferta(fid); } catch { show('scrLoading'); startApp(); }
   return true;
 }
 
-/* ---------- assinatura (prévia do item 169, sem compra) ---------- */
-let acesso = null, assin = null, ofertaFam = null, asPlano = 'anual';
+/* ---------- assinatura (item 169) ---------- */
+// Sem data de corte no banco, asSit() é null e nada disto aparece. A compra passa só por compra.js. Nada é
+// fechado aqui: a trava é de outra etapa.
+let acesso = null, assin = null, precos = null, acessoDe = null, ofertaFam = null, asPlano = 'anual', asBusy = false;
 async function loadAcesso(fid) {
-  const [{ data: a }, { data: l }] = await Promise.all([sb.rpc('acesso_da_familia', { p_family: fid }), sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle()]);
-  acesso = (Array.isArray(a) ? a[0] : a) || null; assin = l || null;
+  if (acessoDe !== fid) { acessoDe = fid; acesso = assin = null; }
+  try {
+    const { data, error } = await sb.rpc('acesso_da_familia', { p_family: fid });
+    if (error || acessoDe !== fid) return;   // sem rede, fica a última resposta desta família
+    const a = (Array.isArray(data) ? data[0] : data) || null, sit = situacao(a);
+    const [l, p] = await Promise.all([sit === 'assinante' ? sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle() : null,
+      sit === 'gratis' || sit === 'basico' ? compra.precos().catch(() => null) : null]);
+    if (acessoDe === fid) { acesso = a; assin = l?.data || null; precos = p; }
+  } catch {}
 }
-const asSit = () => situacao(acesso, assin);
-const asFechado = () => asSit() === 'basico';
+const asSit = () => situacao(acesso);
 function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
 function drawAssina() {
-  openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, quemAssinou: assin?.quem_assinou === st.user.id, plano: asPlano }));
-  $('sheet').classList.add('assina');
+  openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, ativa: assin?.situacao === 'ativa',
+    quemAssinou: !!assin && assin.quem_assinou === st.user.id, gerir: compra.disponivel(), precos, plano: asPlano }));
 }
-function assinaAction(a, v) {
-  if (a === 'asPlano') { const b = $('sheetIn').querySelector('.sbody').scrollTop; asPlano = v; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b; }
+// Assinar e restaurar. Antes, confere no banco se a família já assina, para ninguém pagar em dobro.
+async function asComprar(fid, plano) {
+  if (asBusy) return false;
+  asBusy = true;
+  try {
+    await loadAcesso(fid);
+    if (asSit() === 'assinante') return true;
+    const ok = plano ? await compra.assinar(plano, fid) : await compra.restaurar(fid);
+    if (ok) await loadAcesso(fid);
+    return ok;
+  } catch { return false; } finally { asBusy = false; }
+}
+async function assinaAction(a, v) {
+  if (a === 'asPlano') { const b = $('sheetIn').querySelector('.sbody').scrollTop; asPlano = v; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b; return; }
+  if (a === 'asGerir') return compra.gerenciar();
+  if (a !== 'asAssinar' && a !== 'asRestaurar') return;
+  await asComprar(st.family.id, a === 'asAssinar' ? asPlano : null);
+  if (S?.mode === 'assina' && asSit()) { drawAssina(); render(); }
 }
 async function asOferta(fid) {
   ofertaFam = fid; await loadAcesso(fid);
-  $('scrOnb').innerHTML = ofertaHtml(); $('scrOnb').dataset.step = 'oferta';
+  if (asSit() !== 'gratis') return openFamily(fid);
+  $('scrOnb').innerHTML = ofertaHtml({ precos }); $('scrOnb').dataset.step = 'oferta';
   show('scrOnb'); window.scrollTo(0, 0);
 }
-$('scrOnb').addEventListener('click', e => {
-  const b = e.target.closest('[data-oferta]'); if (!b) return;
+$('scrOnb').addEventListener('click', async e => {
+  const b = e.target.closest('[data-oferta]'); if (!b || asBusy) return;
   const v = b.dataset.oferta;
   if (v === 'gratis') return openFamily(ofertaFam);
-  // No app, tocar no plano abre a compra da loja. Na prévia, só realça a borda.
-  if (v === 'anual' || v === 'mensal') { $('scrOnb').innerHTML = ofertaHtml({ plano: v }); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
+  // O plano tocado ganha a borda e a compra da loja abre; se a pessoa desistir, fica nesta tela.
+  if (v !== 'restaurar') { $('scrOnb').innerHTML = ofertaHtml({ plano: v, precos }); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
+  if (await asComprar(ofertaFam, v === 'restaurar' ? null : v)) openFamily(ofertaFam);
 });
+// O cartão das famílias de antes do corte: no Diário, sem outra janela aberta, até a pessoa fechar.
+let cartaoPronto = false, cartaoTimer = 0;
+function cartaoPopup() {
+  if (!st.user || !cartaoPede(acesso) || acessoDe !== st.family?.id || lsGet(cartaoKey(st.user.id)) || !bmLivre() || !$('pop').hidden) return;
+  // Espera a versão nova, as novidades e a troca de idade abrirem antes.
+  if (!cartaoPronto) { cartaoTimer ||= setTimeout(() => { cartaoPronto = true; render(); }, NATIVE ? 3800 : 1200); return; }
+  $('ask').innerHTML = CARTAO_HTML; $('ask').hidden = false; $('ask').querySelector('.cbox').focus();
+}
+$('ask').addEventListener('click', e => { if (e.target.closest('[data-c169]')) closeAsk(); });
 
 /* ---------- abrir família ---------- */
 function clearBabyData() {
@@ -892,7 +928,9 @@ async function openFamily(fid) {
     sb.from('family_settings').select('*').eq('family_id', fid).maybeSingle(),
   ]);
   st.babies = babies || []; st.members = mem || []; st.track = fset?.sleep_track !== false; st.nightCard = fset?.night_card !== false;
-  await Promise.all([loadNames(st.members.map(m => m.user_id)), loadAcesso(fid)]);
+  await loadNames(st.members.map(m => m.user_id));
+  // Sem esperar: a assinatura não atrasa a abertura do Diário.
+  loadAcesso(fid).then(() => { if (st.family?.id === fid) render(); });
   const savedBaby = lsGet('cad-baby-' + fid);
   const prevBaby = st.baby?.id;
   st.baby = st.babies.find(b => b.id === savedBaby) || st.babies[0] || null;
@@ -1241,12 +1279,12 @@ function render() {
   if (st.tab === 'family') drawFamilyPane(); else if (st.tab === 'profile') drawProfilePane();
   else if (st.tab === 'trends') drawTrendsPane();
   else if (st.tab === 'mb') drawMbPane();
+  cartaoPopup();   // antes das outras janelas (item 169)
   renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); badgeLater(); winSyncLater(); sono?.later(); dockSize(); winMsgs();
   checkExtras();
 }
 // Trocar de aba: começa do alto. Tocar na aba aberta volta para o alto dela. "anchor" leva até uma seção.
 function goTab(t, anchor) {
-  if ((t === 'trends' || t === 'mb') && asFechado()) return asSheet();   // prévia do item 169
   if (t === st.tab && !anchor) return window.scrollTo({ top: 0, behavior: smooth() });
   if (t !== st.tab) { if (st.tab === 'family') FP.invite = null; mbCar = null; st.tab = t; window.scrollTo(0, 0); }
   render();
@@ -2715,17 +2753,17 @@ function openPanel(html) {
   // A tela de uma tarefa ocupa a tela inteira (prévia de 08/11).
   $('sheet').classList.toggle('full', ['duv', 'orient'].includes(S?.mode));
   $('sheet').classList.toggle('sfix', !!S?.sfix);
+  $('sheet').classList.toggle('assina', S?.mode === 'assina');
   if (was) return;
   sheetK = from ? from.home : null; stripAtOpen = stripK;
   if (from && !reduceMotion()) growSheet(from);
 }
 function closeSheet() {
-  $('sheet').classList.remove('assina');
   if (S?.mode === 'duv' && document.activeElement?.dataset?.ans) document.activeElement.blur();
   const sh = $('sheet'), k = sheetK, anim = !sh.hidden && k && !reduceMotion() && !$('dock').hidden;
   const r = anim ? sh.getBoundingClientRect() : null, surf = anim ? getComputedStyle(sh).backgroundColor : '';
   sheetK = null; closing = !!anim;
-  S = null; $('scrim').hidden = true; sh.hidden = true; sh.classList.remove('full'); render(); closing = false;
+  S = null; $('scrim').hidden = true; sh.hidden = true; sh.classList.remove('full', 'assina'); render(); closing = false;
   // A faixa do sono ou da mamada que começou com a tela aberta esperou escondida: a tela encolhe até
   // ela (quando é o mesmo registro) ou ela sai do botão como antes.
   if ($('din').classList.contains('pre') && !stripBusy && stripK && stripK !== stripAtOpen) {
@@ -2837,7 +2875,7 @@ function askConfirm(title, text, yes, onYes, cls = 'go-del', no = 'Cancelar') {
     <div class="row2"><button class="ghost" data-ask="no">${esc(no)}</button><button class="${cls}" data-ask="yes">${esc(yes)}</button></div></div>`;
   $('ask').hidden = false; $('ask').querySelector('[data-ask="no"]').focus();
 }
-function closeAsk() { $('ask').hidden = true; $('ask').innerHTML = ''; askYes = null; askUsada = true; }
+function closeAsk() { if ($('ask').querySelector('.c169')) lsSet(cartaoKey(st.user.id), '1'); $('ask').hidden = true; $('ask').innerHTML = ''; askYes = null; askUsada = true; }
 let askUsada = false;   // já houve uma janela nesta abertura: a do criador (item 105) espera a próxima
 $('ask').addEventListener('click', async e => {
   const b = e.target.closest('[data-ask]');
@@ -5265,7 +5303,7 @@ function drawProfilePane() {
   // Privacidade · Conta. O bloco das notificações é reorganizado na etapa 5.
   let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
   h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
-  h += `<button class="li tg" id="profAssina" data-act="assina"><span>Assinatura<small class="tsub">${linhaPerfil(asSit(), acesso?.termina_em)}</small></span><span class="go aschv" aria-hidden="true">›</span></button>`;
+  if (asSit()) h += `<button class="li tg" id="profAssina" data-act="assina"><span>Assinatura<small class="tsub">${linhaPerfil(asSit(), acesso?.termina_em)}</small></span><span class="go aschv" aria-hidden="true">›</span></button>`;
   if (medNotif) h += notifBlock();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
@@ -5429,12 +5467,9 @@ async function afterLeavingFamily() {
   else { show('scrLoading'); startApp(); }
 }
 // Os toques nas abas Família e Perfil.
-const AS_FECHA = new Set(['openMeds', 'oneMed', 'newMed', 'editMed', 'allMeds', 'openTasks', 'newCare', 'openCare', 'openOrient', 'openReport']);
 async function paneAction(a, v, btn) {
   const f = st.family;
   if (a === 'assina') return asSheet();
-  // Prévia do item 169: na aba Família, remédios, cuidados e relatório fechados levam à tela de assinatura.
-  if (AS_FECHA.has(a) && asFechado()) return asSheet();
   // Rotina
   if (a === 'openMeds') return medsSheet();
   if (a === 'oneMed') return medItem(v, 'pane');
@@ -6254,6 +6289,7 @@ document.addEventListener('visibilitychange', () => {
   sono?.resume();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();
   extras.stale(); extrasDue = true;
+  if (st.family) loadAcesso(st.family.id).then(render);   // o corte ou a assinatura podem ter mudado
   if (st.baby && !$('scrMain').hidden && !S && $('rpView').hidden) {
     // Medidas, momentos e dúvidas: só na tela que os mostra. Fora dela, só depois de horas sem buscar (o peso
     // no alto da tela Hoje) ou com o link de uma foto perto de vencer.

@@ -97,7 +97,6 @@ async function quasePronto(page, { nome = 'Marina Pai', fam = 'Família Teste' }
   await page.fill('#oFam', fam);
   await page.check('#oOk');
   await page.click('#fOnb .save');
-  await page.click('[data-oferta="gratis"]');   // prévia do item 169: 30 dias grátis
   await esperaTela(page, 'scrMain');
 }
 
@@ -144,7 +143,7 @@ await caso('criar-familia-grava-tudo', async page => {
   ok(antes.join() === 'consents:insert', 'depois do login só o aceite da Política e dos Termos é gravado (' + antes.join() + ')');
   ok(!antes.some(x => x.startsWith('rpc:') || x.startsWith('babies') || x.startsWith('families')), 'nenhuma família nem bebê antes de "Criar família"');
   const c = await page.evaluate(() => window.testeT.consents.map(x => x.kind + ':' + x.version));
-  ok(c.includes('terms:1.7'), 'aceite registrado com a versão vigente (1.7, VERSOES-TERMOS.md)');
+  ok(c.includes('terms:1.8'), 'aceite registrado com a versão vigente (1.8, VERSOES-TERMOS.md)');
   // o aceite do quadro de saúde é exigido
   await page.fill('#oPname', 'Marina Pai'); await page.fill('#oFam', 'Família Teste');
   await page.click('#fOnb .save');
@@ -152,7 +151,6 @@ await caso('criar-familia-grava-tudo', async page => {
   await page.click('[data-role="avoa"]'); await page.click('[data-side="pai"]');
   await page.check('#oOk');
   await page.click('#fOnb .save');
-  await page.click('[data-oferta="gratis"]');   // prévia do item 169: 30 dias grátis
   await esperaTela(page, 'scrMain');
   const w = await escritas(page);
   ok(w.includes('rpc:create_family') && w.includes('profiles:insert') && w.includes('entries:insert'), 'Criar família grava perfil, família e o primeiro registro (' + w.join(', ') + ')');
@@ -210,7 +208,6 @@ await caso('conta-sem-familia', async page => {
   ok((await escritas(page)).length === 0, 'nada gravado até "Criar família"');
   await page.fill('#oFam', 'Família Teste'); await page.check('#oOk');
   await page.click('#fOnb .save');
-  await page.click('[data-oferta="gratis"]');   // prévia do item 169: 30 dias grátis
   await esperaTela(page, 'scrMain');
   const T = await page.evaluate(() => window.testeT.entries.map(e => ({ kind: e.kind, min: Math.round((Date.now() - Date.parse(e.at)) / 60000) })));
   ok(T.length === 1 && T[0].kind === 'sleep' && Math.abs(T[0].min - 30) <= 1, 'Dormindo sem horário: o "Dormiu" é de 30 min atrás (' + JSON.stringify(T) + ')');

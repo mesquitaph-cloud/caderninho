@@ -44,6 +44,7 @@ http.createServer((req, res) => {
     const parts = []; req.on('data', d => parts.push(d)); req.on('end', () => { fs.writeFileSync(path.join(process.env.SALVAR_EM, p.slice(10)), Buffer.concat(parts)); res.end('ok'); }); return;
   }
   if (p === '/') p = '/index.html';
+  if (p === '/compra.js') p = '/testes/compra-mentira.js';   // a compra simulada (&compra=1)
   if (/^\/vendor\/supabase-js-/.test(p)) { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(fake()); }
   const f = path.join(REPO, p);
   if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
