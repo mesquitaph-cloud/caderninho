@@ -19,9 +19,8 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 
 Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.7 ficou em `termos/1.7.html` e
 `privacidade/1.7.html`. Rascunho e perguntas ao advogado: `Termos da assinatura - proposta.md` (vault,
-`02 Areas/Soneca/`). Item 169. Texto aprovado pelo Patrick e pelo advogado em 21/12/2026. **Publicar só a
-partir de 03/01/2027**, com o Supabase Pro ligado (a seção 10 da Política promete cópias diárias por 7 dias).
-Uma versão anterior deste texto (PR #300) foi juntada ao `main` em 21/12, antes da data.
+`02 Areas/Soneca/`). Item 169. Texto aprovado pelo Patrick e pelo advogado em 21/12/2026. Publicado antes da data: uma versão anterior entrou pelo PR #300 em 21/12, e o texto aprovado, em 22/12, por
+decisão do Patrick. A seção 10 da Política promete cópias diárias por 7 dias: depende do Supabase Pro ligado.
 
 - **Responsável:** PHM GP Serviços Médicos Ltda, CNPJ 30.550.881/0001-85, no lugar do Patrick pessoa física
   (Termos 1; Política 1). O Patrick segue como encarregado. Atendimento e privacidade: `patrick@soneca.app.br`.
