@@ -1976,3 +1976,53 @@ body{overflow-x:hidden}
 /* Item 207: Boas-vindas com capivara, texto e botoes num bloco so, no meio da tela (o Ja tenho conta nao fica sob a barra do Android). */
 #scrWelcome{justify-content:center}
 #scrWelcome .midin{flex:none;margin-bottom:24px}
+/* Cartão das famílias de antes do corte (item 169) */
+.cbox.c169{position:relative;padding:24px 16px;gap:16px;max-height:calc(100dvh - 48px);overflow-y:auto}
+.cbox.c169>.x{position:absolute;top:12px;right:12px}
+.cbox.c169:focus{outline:none}
+.cbox.c169 h3{padding-right:40px}
+.cbox.c169 p{color:var(--ink);font-size:15px;line-height:1.45}
+/* Assinatura (item 169): planos um embaixo do outro, linhas internas a 32 px da borda, escala 8/16/24. */
+.sheet.assina{max-height:calc(100% - 24px - var(--sai-t))}
+.assina .shead{gap:16px;align-items:flex-start}
+.assina .shead h3{line-height:26px;padding-block:7px;text-wrap:balance}
+.assina .shead .x{flex:none}
+.assina .sbody{padding-inline:16px}
+.assina p{margin:0}
+.astx{font-size:16px;line-height:24px}
+.asls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.asls li{display:flex;align-items:center;gap:16px;min-height:24px;font-weight:500}
+.asls span{display:flex;flex:none}.asls svg{width:24px;height:24px}
+.aslk{display:flex;flex-direction:column;align-items:flex-start}
+.aslk>*{min-height:44px;display:flex;align-items:center;padding:0;color:var(--link);font-weight:500;font-size:14px;text-decoration:none}
+.asrd{font-size:13px;line-height:18px;color:var(--muted)}
+.assina .in{gap:0}.assina .asop{margin-inline:-16px}
+.asft{padding-top:16px;gap:16px}
+.asp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;padding:16px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--line);line-height:18px}
+.asp.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.aspn{display:block;font-weight:500;font-size:16px;line-height:24px}
+.asp b{font-weight:500;font-size:26px;line-height:32px;margin-top:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.aspp{font-size:16px;line-height:24px}
+.asp small{font-size:13px;color:var(--muted);margin-top:8px;white-space:nowrap}
+.asmk{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;}
+.asmk svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.asnt{font-size:14px;line-height:20px;padding-inline:16px}
+.asrn{font-size:13px;line-height:18px;color:var(--muted);text-align:center;text-wrap:balance;margin-top:-8px!important}
+.asok{display:flex;align-items:flex-start;gap:16px}
+.asok .asmk{background:var(--feed);color:var(--feed-ink)}
+.asok b{display:block;font-weight:500;line-height:24px}.asok p span{display:block;font-size:14px;color:var(--muted);line-height:24px}
+.aschv{font-size:22px!important;line-height:1}
+.asof{display:flex;flex-direction:column;gap:16px;margin-block:auto 10px;padding-inline:16px}.asof p{margin:0}#scrOnb .astx{color:var(--ink)}
+#scrOnb .asof h1{text-align:left;font-size:22px;line-height:26px;max-width:none;text-wrap:balance}
+.assl{background:var(--accent);color:var(--on-accent);border-radius:12px;padding:3px 8px;font-size:13px;line-height:18px;font-weight:500;white-space:nowrap}
+.asp{position:relative}.asp>.assl{position:absolute;top:-12px;left:16px}
+.asgr{align-items:center;justify-content:center;min-height:56px;font-size:18px;font-weight:500;background:none}
+.asop{display:flex;flex-direction:column;gap:8px}
+.aslin{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:80px;background:var(--surface)}
+.aslin small{display:block;margin-top:0;white-space:normal;text-wrap:balance}.aslp{flex:none}.aslin b{display:block;margin-top:0}.aslp{text-align:right}
+.asof2{margin:0;text-align:center;text-wrap:balance}
+.aslk.asof2{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:16px;margin-bottom:auto}
+/* Perfil em celular de até 820 px de altura: os dois planos cabem inteiros acima do rodapé */
+@media (max-height:820px){.sheet.assina .sbody{gap:16px;padding-top:16px}.asft{padding-top:8px;gap:8px}.asrn{margin-top:0!important}.assina .aslin{min-height:72px;padding-block:8px}.assina .aslin:has(.assl){padding-top:16px}.assina .aslk{margin-top:8px}}
+/* Celular baixo: vãos de 16 e 8, para o preço aparecer sem rolar */
+@media (max-height:700px){#scrOnb .asof{gap:8px;margin-bottom:0}.aslin{min-height:72px;padding-block:8px}.aslin:has(.assl){padding-top:16px}.sheet.assina .sbody{gap:8px;padding-top:8px}.assina .asls{gap:0}.assina .asop{margin-top:8px}.assina .shead h3{padding-block:0}.assina .aslk{margin-top:16px}}

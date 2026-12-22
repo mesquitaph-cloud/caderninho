@@ -1192,23 +1192,18 @@ mesmos, porque o texto cita os itens pelo número.
 - Botão "Cópia dos dados" (JSON e CSV); por enquanto, a cópia sai à mão pelo Supabase, por e-mail.
 - Tarefa agendada que apaga as provas de aceite com mais de 5 anos (a primeira vence em 2031).
 
-**Quando vier a cobrança** (versão seguinte, com aviso 30 dias antes; famílias pioneiras grátis para sempre)
+**Assinatura (item 169)**
 
-- **169 · Modelo de assinatura** (Patrick, 16/12; nada programado). Substitui, do decidido em 07 e 10/10, o teste
-  de 7 dias e o "só vê o que já anotou" sem assinatura:
-  - Registros grátis para sempre.
-  - Tendências, janela de sono e todo o resto ficam na versão paga.
-  - Os primeiros 30 dias têm tudo aberto, sem cartão. Do dia 31 em diante, quem quiser continuar com a parte paga
-    assina; quem não assinar continua anotando.
-  - Preço (21/12): R$ 14,90 por mês ou R$ 99,90 por ano, por família, pelas lojas. Data de corte 03/01/2027, sem o
-    aviso de 30 dias antes de cobrar; famílias pioneiras (criadas até 02/01/2027) com tudo grátis enquanto o Soneca
-    existir. Regras completas na seção 6 dos Termos 1.8.
-  - Em aberto: a lista exata do que é grátis e pago além de Tendências e janela de sono; plano anual; data de
-    início; pessoa física ou empresa; o fim da regra de apagar os dados 6 meses depois do fim da assinatura.
-  - Os Termos publicados ainda dizem 7 dias: **antes de cobrar, é preciso uma versão nova deles**.
-- Assinatura pelas lojas, com os 7 dias grátis contados pelo app; Supabase no plano Pro, com cópias de
-  segurança, e a frase da seção 10 da Política trocada; tarefa que avisa e apaga famílias 6 meses depois
-  do fim da assinatura. O prazo de 7 dias mudou e a regra dos 6 meses está em aberto (item 169).
+- **Regras** (Patrick, 21/12; Termos 1.8, seção 6): 30 dias com tudo, sem cartão; depois, plano básico grátis ou
+  assinatura de R$ 14,90 por mês ou R$ 99,90 por ano, uma por família. Corte em 03/01/2027: famílias criadas
+  até 02/01 são pioneiras, grátis sem prazo.
+- **No código:** telas (`assinatura.js`): Perfil > Assinatura, última tela do onboarding depois de "Criar
+  família" (convite não passa) e o cartão das famílias pioneiras. A compra passa só por `compra.js`, ainda sem
+  o plugin da RevenueCat: enquanto `disponivel()` for falso, não aparece plano, preço nem botão de assinar.
+- **No banco:** `supabase/047` (base) e `048` (situação real assim que houver data de corte). Sem data de corte,
+  nada aparece no app. Teste: `node testes/assinatura-banco.mjs` e `node testes/assinatura.mjs`.
+- **Falta:** rodar o `048`; compra e aviso da RevenueCat ao banco; trava do dia 31 (vale a partir de 02/02);
+  cartões dos dias 23 e 29; eventos; gravar a data de corte em 03/01 (comando no fim do `048`).
 
 **Fora do `main`**
 

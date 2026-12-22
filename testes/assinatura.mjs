@@ -1,0 +1,227 @@
+// Testes de navegador da assinatura (item 169): cada situação no iPhone e no Android, com o banco e a compra de
+// mentira (testes/cenarios.js, &assinatura=; testes/compra-mentira.js, &compra=).
+//   node testes/assinatura.mjs            (FOTOS=pasta grava capturas das telas)
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+function achaPlaywright() {
+  if (process.env.PLAYWRIGHT_DIR) return process.env.PLAYWRIGHT_DIR;
+  const npx = path.join(os.homedir(), 'AppData/Local/npm-cache/_npx'), alt = path.join(os.homedir(), '.npm/_npx');
+  for (const raiz of [npx, alt]) {
+    if (!fs.existsSync(raiz)) continue;
+    for (const d of fs.readdirSync(raiz)) { const p = path.join(raiz, d, 'node_modules/playwright-core'); if (fs.existsSync(p)) return p; }
+  }
+  throw new Error('Playwright não encontrado: defina PLAYWRIGHT_DIR');
+}
+const { chromium } = createRequire(import.meta.url)(achaPlaywright());
+
+const PORT = 5181, BASE = 'http://localhost:' + PORT + '/';
+const srv = spawn(process.execPath, [path.join(REPO, 'testes/servidor.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+await new Promise(r => setTimeout(r, 800));
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+
+let falhas = 0, total = 0;
+const ok = (c, m) => { total++; if (!c) { falhas++; console.log('FALHOU:', m); } };
+async function caso(nome, fn, { width = 390, height = 844, escuro = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, locale: 'pt-BR', colorScheme: escuro ? 'dark' : 'light' });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  await page.addInitScript(() => { window.testeNovDesde = 1; });   // sem o aviso de novidade da janela (item 119) por cima
+  const erros = []; page.on('pageerror', e => erros.push(e.message));
+  try { await fn(page); console.log('feito:', nome); } catch (e) { falhas++; console.log('FALHOU (erro):', nome, '-', e.message.split('\n')[0]); }
+  if (erros.length) { falhas++; console.log('FALHOU: erro de JavaScript em', nome, '-', erros[0]); }
+  await ctx.close();
+}
+const vis = (page, id) => page.locator('#' + id).isVisible();
+const esperaTela = (page, id) => page.locator('#' + id).waitFor({ state: 'visible', timeout: 6000 });
+const passo = page => page.locator('#scrOnb').getAttribute('data-step');
+// Sem o "abriu o app" (item 93, rpc:log_open), que sai em toda abertura com login e não é dado da família.
+const escritas = page => page.evaluate(() => window.escritas.filter(x => x !== 'rpc:log_open'));
+const abrir = (page, cen, q = '') => page.goto(BASE + '?cenario=' + cen + q);
+const ls = (page, k) => page.evaluate(k => localStorage.getItem(k), k);
+
+// Do começo às perguntas do bebê e do sono, até a tela do login. ramo: 'acordada' | 'dormindo' | 'pular'.
+async function perguntas(page, { ramo = 'acordada', sexo = 'Menina', conta = false } = {}) {
+  await esperaTela(page, 'scrOnb');
+  ok(await passo(page) === 'bebe', 'abre em "Sobre o bebê"');
+  const nasc = new Date(); nasc.setMonth(nasc.getMonth() - 2); nasc.setDate(nasc.getDate() - 3);
+  await page.fill('#oName', 'Marina');
+  await page.fill('#oBirth', nasc.toISOString().slice(0, 10));
+  await page.click(`[data-sex="${sexo === 'Menina' ? 'F' : 'M'}"]`);
+  await page.click('#fOnb .save');
+  ok(await passo(page) === 'mama', '"Como mama hoje?" depois do bebê');
+  await page.click('[data-pick="feed"][data-v="breast"]');
+  if (!conta) {
+    ok(await passo(page) === 'quem', 'quem começa por "Começar" vê "Quem fez o Soneca"');
+    ok((await page.locator('#scrOnb').innerText()).includes('CRM-SP 192.379 · RQE 92.300'), 'a tela 4 traz CRM-SP 192.379 · RQE 92.300');
+    await page.click('[data-onb="next"]');
+  } else ok(await passo(page) === 'gancho', 'quem já tem conta não vê "Quem fez o Soneca"');
+  ok(await passo(page) === 'gancho', 'gancho do sono');
+  await page.click('button:has-text("Sim, quero ajuda")');
+  ok(await passo(page) === 'agora', '"acordada ou dormindo agora?"');
+  if (ramo === 'pular') { await page.click('[data-onb="skip"]'); return; }
+  if (ramo === 'acordada') {
+    await page.click('[data-sleep="wake"]');
+    ok(await passo(page) === 'acordada', 'ramo Acordada');
+    const ha = new Date(Date.now() - 50 * 60000), hh = String(ha.getHours()).padStart(2, '0') + ':' + String(ha.getMinutes()).padStart(2, '0');
+    await page.fill('#oAt', hh);
+    await page.click('[data-nap="60"]');
+    await page.click('[data-night="20"]');
+    await page.click('#fOnb .save');
+    ok(await passo(page) === 'janela', 'tela da janela de sono');
+    const t = await page.locator('#scrOnb').innerText();
+    ok(/A próxima janela de sono começa em \d+ minutos? e termina às \d+h/.test(t), 'a frase da janela: ' + t.split('\n').find(l => l.includes('próxima')));
+    ok(t.includes('depois das 17h'), 'aviso da soneca tardia usa a noite menos 3 h (20h → 17h)');
+    await page.click('[data-onb="next"]');
+  } else {
+    await page.click('[data-sleep="sleep"]');
+    ok(await passo(page) === 'dormindo', 'ramo Dormindo');
+    await page.click('#fOnb .save');   // campo vazio: 30 minutos atrás
+    ok(await passo(page) === 'dormindo2', 'tela "está dormindo"');
+    ok((await page.locator('#scrOnb').innerText()).includes('Dormindo há 30 min'), 'sem horário, o Soneca usa 30 min atrás');
+    await page.click('[data-onb="next"]');
+  }
+}
+const foto = async (page, nome) => { if (process.env.FOTOS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(process.env.FOTOS, nome + '.png') }); } };
+const texto = (page, sel) => page.locator(sel).innerText();
+const compras = page => page.evaluate(() => window.compras.join(','));
+const SEM_PRECO = /R\$|Assinar\b|Anual|Mensal|Restaurar|Gerenciar|Economize|cobrança/;
+const APARELHOS = [['Android', ''], ['iPhone', '&ios=1']];
+const casa = async page => { await esperaTela(page, 'scrMain'); await page.waitForTimeout(4600); await fecharOutra(page); };   // no app, o cartão espera 3,8 s
+// Outras janelas do app (mamadeira, semana do bebê, criador) podem abrir depois: fecha, para não tapar o toque.
+const fecharOutra = async page => { if (await page.locator('#ask').isVisible() && !await temCartao(page)) await page.keyboard.press('Escape'); };
+const perfil = async page => { await page.click('#tabbar [data-tab="profile"]'); await page.waitForTimeout(300); };
+const temCartao = async page => await page.locator('#ask .c169').count() === 1;
+async function criar(page, q) {
+  await abrir(page, 'onb-app', q);
+  await esperaTela(page, 'scrWelcome'); await page.click('#wStart');
+  await perguntas(page, { ramo: 'dormindo' });
+  await esperaTela(page, 'scrLogin'); await page.click('#googleBtn');
+  await esperaTela(page, 'scrOnb');
+  await page.fill('#oPname', 'Marina Pai'); await page.click('[data-role="mae"]'); await page.fill('#oFam', 'Teste'); await page.check('#oOk');
+  await page.click('#fOnb .save');
+}
+
+for (const [ap, ios] of APARELHOS) {
+  // 1. Sem data de corte (o banco de hoje): nada aparece em lugar nenhum.
+  await caso(ap + ': sem corte', async page => {
+    await abrir(page, 'app-janela', ios + '&compra=1'); await casa(page);
+    ok(!await temCartao(page), 'sem corte: sem cartão');
+    await perfil(page);
+    ok(await page.locator('#profAssina').count() === 0, 'sem corte: sem linha Assinatura');
+  });
+  await caso(ap + ': sem corte, criar família', async page => {
+    await criar(page, ios + '&compra=1');
+    await esperaTela(page, 'scrMain');
+    ok(await page.locator('[data-oferta]').count() === 0, 'sem corte: sem oferta no onboarding');
+  });
+
+  // 2. Perfil, por situação, sem compra e com compra.
+  for (const [sit, linha] of [['gratis', /Tudo aberto até \d+ de /], ['basico', /Plano básico/], ['pioneira', /Grátis, sem prazo para acabar/],
+    ['antes', /Grátis, sem prazo para acabar/], ['assinante', /Ativa para a família toda/], ['membro', /Ativa para a família toda/]]) {
+    for (const compra of ['0', '1']) {
+      await caso(`${ap}: ${sit}, compra ${compra}`, async page => {
+        await abrir(page, 'app-janela', `${ios}&assinatura=${sit}&compra=${compra}`); await casa(page);
+        ok(await temCartao(page) === (sit === 'pioneira'), sit + ': cartão só para pioneira depois do corte');
+        if (sit === 'pioneira') {
+          ok((await texto(page, '#ask .c169')).includes('para você continua grátis'), 'texto do cartão');
+          await foto(page, ap + '-cartao');
+          await page.click('[data-c169]');
+          await page.reload(); await casa(page);
+          ok(!await temCartao(page), 'cartão fechado não volta');
+        }
+        await perfil(page);
+        ok(linha.test(await texto(page, '#profAssina')), sit + ': linha do Perfil: ' + await texto(page, '#profAssina'));
+        await page.click('#profAssina');
+        const t = await texto(page, '#sheet');
+        await foto(page, `${ap}-perfil-${sit}-${compra}`);
+        if (sit === 'gratis' || sit === 'basico') {
+          if (compra === '0') ok(!SEM_PRECO.test(t) && t.includes('O Soneca completo'), sit + ' sem compra: sem plano, preço nem botão: ' + t);
+          else {
+            ok(t.includes('R$ 99,90') && t.includes('Economize 44%') && t.includes('R$ 14,90') && t.includes('Restaurar compra'), sit + ': planos da loja: ' + t);
+            ok(t.includes('Você já tem tudo grátis até') === (sit === 'gratis'), 'aviso dos 30 dias só em quem está neles');
+            await page.click('#sheet [data-val="mensal"]'); await page.click('[data-act="asAssinar"]');
+            await page.waitForFunction(() => document.querySelector('#sheet').innerText.includes('está ativa'));
+            ok(await compras(page) === 'assinar:mensal', 'assinou o mensal');
+            ok((await texto(page, '#sheet')).includes('Renova em'), 'depois de assinar: "Renova em"');
+          }
+        }
+        if (sit === 'pioneira') ok(t.includes('Sua família tem tudo grátis') && !SEM_PRECO.test(t), 'pioneira: sem botão de pagar');
+        if (sit === 'membro') ok(t.includes('Você já tem tudo.') && !SEM_PRECO.test(t), 'outro membro: sem botão de pagar: ' + t);
+        if (sit === 'assinante') {
+          ok(t.includes('Renova em') && t.includes('Gerenciar') === (compra === '1'), 'assinante: Gerenciar só onde há compra: ' + t);
+          if (compra === '1') { await page.click('[data-act="asGerir"]'); ok(await compras(page) === 'gerenciar', 'gerenciar abre a loja'); }
+        }
+      });
+    }
+  }
+  // 3. Nada fica fechado (a trava é de outra etapa).
+  await caso(ap + ': plano básico, nada fechado', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=1'); await casa(page);
+    await page.click('#tabbar [data-tab="trends"]');
+    ok(await page.locator('#sheet').isHidden(), 'Tendências continua abrindo');
+  });
+
+  // 4. Onboarding depois do corte.
+  for (const compra of ['0', '1', 'cancela']) {
+    await caso(`${ap}: criar família, compra ${compra}`, async page => {
+      await criar(page, `${ios}&assinatura=gratis&compra=${compra}`);
+      await page.locator('[data-oferta="gratis"]').waitFor();
+      const t = await texto(page, '#scrOnb');
+      await foto(page, `${ap}-onboarding-${compra}`);
+      if (compra === '0') {
+        ok(t.includes('Depois, fica no plano básico, que é grátis, ou assina para manter tudo.') && !SEM_PRECO.test(t), 'sem compra: frase longa, sem preço: ' + t);
+        await page.click('[data-oferta="gratis"]');
+      } else {
+        ok(t.includes('R$ 99,90') && t.includes('Se assinar agora') && !t.includes('ou assina para manter'), 'com compra: planos e frase curta');
+        await page.click('[data-oferta="anual"]');
+        if (compra === 'cancela') {
+          await page.waitForTimeout(400);
+          ok(await page.locator('#scrOnb').isVisible(), 'desistiu da compra: fica na tela');
+          await page.click('[data-oferta="gratis"]');
+        }
+      }
+      await esperaTela(page, 'scrMain');
+      ok(await compras(page) === (compra === '0' ? '' : 'assinar:anual'), 'compras: ' + await compras(page));
+    });
+  }
+  await caso(ap + ': restaurar no onboarding', async page => {
+    await criar(page, ios + '&assinatura=gratis&compra=1');
+    await page.click('[data-oferta="restaurar"]');
+    await esperaTela(page, 'scrMain');
+    ok(await compras(page) === 'restaurar', 'restaurou');
+  });
+}
+
+// 5. Quem entra por convite não passa pela oferta.
+await caso('convite', async page => {
+  await abrir(page, 'app-convite', '&assinatura=gratis&compra=1');
+  await page.locator('#scrInvite input[type="checkbox"]').check();
+  await page.click('#acceptInvite');
+  await esperaTela(page, 'scrMain');
+  ok(await page.locator('[data-oferta]').count() === 0, 'convite: sem oferta');
+});
+
+// 6. Capturas para conferir contra a v06: celular pequeno e à noite.
+if (process.env.FOTOS) for (const [nome, op] of [['pequeno', { width: 360, height: 640 }], ['noite', { escuro: true }]]) {
+  await caso('fotos ' + nome, async page => {
+    await abrir(page, 'app-janela', '&assinatura=gratis&compra=1'); await casa(page);
+    await perfil(page); await page.click('#profAssina'); await foto(page, nome + '-perfil');
+  }, op);
+  await caso('fotos onboarding ' + nome, async page => {
+    await criar(page, '&assinatura=gratis&compra=1');
+    await page.locator('[data-oferta="gratis"]').waitFor(); await foto(page, nome + '-onboarding');
+  }, op);
+  await caso('fotos cartão ' + nome, async page => {
+    await abrir(page, 'app-janela', '&assinatura=pioneira'); await casa(page); await foto(page, nome + '-cartao');
+  }, op);
+}
+
+await browser.close(); srv.kill();
+console.log(falhas ? `\n${falhas} falha(s) em ${total} conferências` : `\ntodas as ${total} conferências passaram`);
+process.exit(falhas ? 1 : 0);

@@ -1,4 +1,4 @@
-// Testes do banco da assinatura (item 169, supabase/047_assinatura.sql). Roda os arquivos de supabase/ num
+// Testes do banco da assinatura (item 169, supabase/047 e 048). Roda os arquivos de supabase/ num
 // Postgres de verdade que vive só na memória (PGlite), com papéis e auth.uid() de mentira no lugar do Supabase.
 //   npm i --no-save @electric-sql/pglite     (uma vez; não entra no package.json)
 //   node testes/assinatura-banco.mjs
@@ -77,12 +77,18 @@ await adm();
 ok((await q('select count(*)::int n from public.assinatura_config'))[0].n === 1, 'a configuração nasce com uma linha, vazia');
 ok((await q('select corte_em, compra_abre_em, termos_novos_versao from public.assinatura_config'))[0].corte_em === null, 'data de corte vazia por padrão');
 
-// Com corte mas sem data de abertura da compra: ninguém é fechado.
+// Com corte mas sem data de abertura da compra: a situação real aparece, e ninguém é fechado.
 await adm();
-await db.exec(`update public.families set created_at = now() - interval '60 days'`);
+await db.exec(`update public.families set created_at = now() - interval '35 days'`);
 await cfg(`corte_em = now() - interval '40 days'`);
 await como(A);
-ok((await acesso(fid)).acesso_completo === true && (await acesso(fid)).motivo === 'cobranca_desligada', 'corte sem data de compra: ninguém é fechado');
+r = await acesso(fid);
+ok(r.acesso_completo === true && r.motivo === 'sem_assinatura' && r.corte_chegou === true, 'corte sem data de compra: situação real, ninguém é fechado');
+
+// Corte gravado para o futuro: as famílias de hoje já são pioneiras, mas o cartão ainda não sai.
+await cfg(`corte_em = now() + interval '10 days'`);
+await como(A); r = await acesso(fid);
+ok(r.motivo === 'pioneira' && r.corte_chegou === false, 'corte no futuro: pioneira, e o corte ainda não chegou');
 
 /* ---------- 2. Cobrança ligada ---------- */
 const ligar = async () => cfg(`corte_em = now() - interval '40 days', compra_abre_em = now() - interval '1 day'`);
@@ -120,15 +126,22 @@ await db.query(`update public.assinaturas set situacao = 'expirada', valida_ate 
 await como(A); r = await acesso(fid);
 ok(!r.acesso_completo && r.motivo === 'sem_assinatura', 'assinatura vencida: volta a ser só o básico');
 
-// Compra ainda não abriu: tudo aberto, mas o fim dos 30 dias já aparece (cartão do dia 23)
+// Compra ainda não abriu: tudo aberto, com a situação real
 await adm();
 await idade(25);
 await db.exec(`update public.assinatura_config set corte_em = now() - interval '40 days', compra_abre_em = now() + interval '1 day'`);
 await como(A); r = await acesso(fid);
-ok(r.acesso_completo && r.motivo === 'cobranca_desligada' && r.termina_em !== null, 'compra ainda fechada: acesso completo, com a data do fim dos 30 dias');
-await idade(40);
+ok(r.acesso_completo && r.motivo === 'periodo_gratis' && r.termina_em !== null, 'trava desligada: período grátis, com a data do fim');
+await idade(35);
 await como(A); r = await acesso(fid);
-ok(r.acesso_completo && r.motivo === 'cobranca_desligada', 'compra ainda fechada: ninguém é fechado, nem passando de 30 dias');
+ok(r.acesso_completo && r.motivo === 'sem_assinatura', 'trava desligada: passando de 30 dias, sem assinatura mas com acesso completo');
+await idade(60);
+await como(A); r = await acesso(fid);
+ok(r.acesso_completo && r.motivo === 'pioneira' && r.corte_chegou === true, 'trava desligada: pioneira já é reconhecida');
+await servidor();
+await db.query(`update public.assinaturas set valida_ate = now() + interval '5 days' where family_id = $1`, [fid]);
+await idade(10);
+await como(B); ok((await acesso(fid)).motivo === 'assinante', 'trava desligada: assinante já é reconhecido');
 
 /* ---------- 3. Pioneira pelo aceite dos Termos antigos ---------- */
 await ligar();
