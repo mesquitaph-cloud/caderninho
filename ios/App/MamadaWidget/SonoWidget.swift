@@ -15,6 +15,8 @@ private let capiTraco = Color(red: 230.0 / 255, green: 205.0 / 255, blue: 181.0 
 private let lilas = Color(red: 221.0 / 255, green: 187.0 / 255, blue: 233.0 / 255)      // botão
 private let lilasTinta = Color(red: 87.0 / 255, green: 42.0 / 255, blue: 107.0 / 255)   // texto do botão
 private let lilasTempo = Color(red: 210.0 / 255, green: 155.0 / 255, blue: 219.0 / 255) // tempo
+private let barraCheia = Color(red: 123.0 / 255, green: 78.0 / 255, blue: 142.0 / 255)  // "Voltar a ninar", o que falta
+private let barraFundo = Color(red: 51.0 / 255, green: 40.0 / 255, blue: 58.0 / 255)    // o que já passou
 private let ondaClara = Color(red: 63.0 / 255, green: 127.0 / 255, blue: 189.0 / 255)  // começo da onda (prévia v08)
 private let cartao = Color(red: 43.0 / 255, green: 47.0 / 255, blue: 54.0 / 255)      // --lock
 
@@ -305,6 +307,57 @@ private struct Onda: View {
     }
 }
 
+// O berço do Ninar (ICON.ninar, util.js), num quadro de 24.
+private struct Berco: Shape {
+    func path(in r: CGRect) -> Path {
+        let e = min(r.width, r.height) / 24
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * e, y: r.minY + y * e) }
+        var c = Path()
+        c.move(to: p(4, 11))
+        c.addLine(to: p(20, 11))
+        c.addCurve(to: p(12, 18), control1: p(20, 14.9), control2: p(16.4, 18))
+        c.addCurve(to: p(4, 11), control1: p(7.6, 18), control2: p(4, 14.9))
+        c.addCurve(to: p(12, 4), control1: p(4, 7.1), control2: p(7.6, 4))
+        c.addLine(to: p(12, 11))
+        c.move(to: p(3, 19))
+        c.addCurve(to: p(21, 19), control1: p(8, 22), control2: p(16, 22))
+        return c
+    }
+}
+
+// "Voltar a ninar" (item 212): a barra se esvazia em 10 segundos, sem números. Quem anima é o sistema.
+private struct VoltarANinar: View {
+    let ate: Date
+    let tocado: Bool
+    @Environment(\.isLuminanceReduced) private var apagada
+    @Environment(\.accessibilityReduceMotion) private var semMovimento
+    var body: some View {
+        let parado = apagada || semMovimento
+        ZStack {
+            barraFundo
+            ProgressView(timerInterval: ate.addingTimeInterval(-10)...ate, countsDown: true,
+                         label: { EmptyView() }, currentValueLabel: { EmptyView() })
+                .progressViewStyle(.linear)
+                .tint(barraCheia)
+                .scaleEffect(x: 1, y: 12)
+            Text("Voltar a ninar")
+                .rotationEffect(.degrees(tocado ? 120 : 0))
+                .scaleEffect(tocado ? 0.5 : 1)
+                .opacity(tocado ? 0 : 1)
+                .animation(tocado && !parado ? Animation.easeIn(duration: 0.2) : nil, value: tocado)
+            Berco().stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                .frame(width: 24, height: 24)
+                .rotationEffect(.degrees(tocado ? 0 : -120))
+                .scaleEffect(tocado ? 1.15 : 0.4)
+                .opacity(tocado ? 1 : 0)
+                .animation(tocado && !parado ? Animation.spring(response: 0.38, dampingFraction: 0.55).delay(0.2) : nil, value: tocado)
+        }
+        .font(.body.weight(.medium))
+        .frame(height: 42)
+        .clipShape(Capsule())
+    }
+}
+
 // O desenho do botão grande. No toque, como no app (confirmSave): o texto gira, encolhe e some; o ícone entra
 // girando, com um leve salto.
 private struct Confirma: View {
@@ -342,6 +395,7 @@ private struct Confirma: View {
 // 16 de recuo, a linha de 61, 16 de vão e o botão. Ela só aparece no aviso depois do toque, que é baixo.
 private struct SonoCartao: View {
     let s: SonoAttributes.ContentState
+    var vencido = false   // isStale: passou a hora do "Voltar a ninar" sem o app tirar o botão
     @Environment(\.isLuminanceReduced) private var apagada
     @Environment(\.accessibilityReduceMotion) private var semMovimento
     private var parado: Bool { apagada || semMovimento }
@@ -414,8 +468,12 @@ private struct SonoCartao: View {
     // se abre do centro por cima do "Dormiu", no tempo e na curva da onda.
     private var botao: some View {
         let dormindo = s.fase == .dormindo
+        let ninarDeNovo = s.fase == .acordou && !vencido ? s.again : nil
         return ZStack {
-            if s.fase != .acordou {
+            if let ate = ninarDeNovo {
+                VoltarANinar(ate: ate, tocado: s.tap == true)
+                    .transition(parado ? AnyTransition.identity : AnyTransition.opacity.animation(.easeOut(duration: 0.35)))
+            } else if s.fase != .acordou {
                 Confirma(texto: "Dormiu", icone: "moon", tocado: !lull || s.tap == true, fundo: lilas, tinta: lilasTinta)
                     .opacity(lull ? 1 : 0)
                     .animation(!lull && !parado ? Animation.linear(duration: 0.01).delay(1.2) : nil, value: lull)
@@ -437,6 +495,8 @@ private struct SonoCartao: View {
                 Button(intent: NinarDormiuIntent()) { alvo }.buttonStyle(.plain).accessibilityLabel("Dormiu")
             } else if s.fase == .dormindo {
                 Button(intent: SonoAcordouIntent()) { alvo }.buttonStyle(.plain).accessibilityLabel("Acordou")
+            } else if ninarDeNovo != nil, s.tap != true {
+                Button(intent: VoltarANinarIntent()) { alvo }.buttonStyle(.plain).accessibilityLabel("Voltar a ninar")
             }
         }
     }
@@ -477,14 +537,14 @@ private struct TempoCompacto: View {
 struct SonoLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SonoAttributes.self) { ctx in
-            SonoCartao(s: ctx.state)
+            SonoCartao(s: ctx.state, vencido: ctx.isStale)
                 .padding(16)
                 .activityBackgroundTint(cartao)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { ctx in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
-                    SonoCartao(s: ctx.state)
+                    SonoCartao(s: ctx.state, vencido: ctx.isStale)
                 }
             } compactLeading: {
                 CapivaraCompacta(s: ctx.state, largura: 34, traco: 1.6)

@@ -209,6 +209,16 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
 - Teste: `?cenario=noite82&passos=1`. Prévias v05 e v06 (opção A aprovada):
   https://claude.ai/artifact/NDqrV8zM2mQqxgC9Ff9PGR
 
+## Voltar a ninar (22/12, item 212, no código, falta compilar, testar e publicar)
+
+- Com o "Acordou" enviado, o botão **Voltar a ninar** fica 10 segundos na Dynamic Island, no cartão da tela de
+  bloqueio do iPhone e na notificação do Android, com a barra se esvaziando, sem números. Sem toque, vale o
+  "Acordou" e o cartão sai. No Android, a partir do Android 8. Prévia v09 aprovada.
+- O "Acordou" é gravado no toque, como antes. A ninada começa pela `relull_with_key`
+  (`supabase/049_voltar_a_ninar.sql`, **rodar antes de publicar**). Sem resposta do banco, o aviso pede para
+  abrir o Soneca, que grava a ninada com a hora do toque.
+- Testes: `node testes/ninar.mjs` e `node testes/voltar-ninar-banco.mjs`.
+
 ## Ninar (29/11, item 121, no código, falta publicar)
 
 - `supabase/034_ninar.sql` já está no banco (conferido por consulta em 29/11).

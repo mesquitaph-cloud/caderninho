@@ -9,6 +9,10 @@
     <color name="ninar_time">#10525E</color>
     <color name="ninar_botao_fundo">#A3DDE6</color>
     <color name="ninar_botao_texto">#10525E</color>
+    <!-- "Voltar a ninar" (item 212): o que falta, o que já passou e o texto -->
+    <color name="ninar_resta_barra">#A3DDE6</color>
+    <color name="ninar_resta_fundo">#DDF1F4</color>
+    <color name="ninar_resta_texto">#10525E</color>
     <!-- Mamada (item 135): menta -->
     <color name="mamada_time">#1F5A3B</color>
     <color name="mamada_botao_fundo">#9ED9B8</color>

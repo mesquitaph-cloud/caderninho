@@ -15,6 +15,9 @@
 // (supabase/036) com o endereço de push que o plugin entrega e o que o cartão mostra ("shown"); a função
 // sono-push envia as mudanças. Chave Sono desligada: o aparelho sai da lista.
 
+// Voltar a ninar (item 212): o botão que aparece por 10 segundos depois do "Acordou". Se o celular não
+// conseguiu gravar, o estado chega com "relull" (a hora do toque) e o app grava a ninada.
+
 import { lullMinutes } from './util.js';
 
 // A identidade desta instalação: "id" vai no cabeçalho das gravações (para o aparelho que fez a ação não
@@ -69,6 +72,21 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot, phone, onPush, st
     if (e2) return false;
     if (done?.length) return true;
     const { error } = await sb.from('entries').insert({ family_id: s.family, baby_id: s.baby, kind: 'wake', at });
+    return !error;
+  }
+
+  // "Voltar a ninar" que o celular não conseguiu enviar: começa a ninada com o login do app, a não ser que já
+  // exista uma ninada ou um sono depois do "Acordou".
+  async function sendAgain(s) {
+    const at = new Date(s.relull).toISOString();
+    if (s.key) {
+      const { data } = await sb.rpc('relull_with_key', { k: s.key, tapped_at: at });
+      if (data?.status === 'ok' || data?.status === 'already') return true;
+    }
+    const { data: done, error: e } = await sb.from('entries').select('id').eq('baby_id', s.baby).in('kind', ['ninar', 'sleep']).gte('at', new Date(s.woke).toISOString()).limit(1);
+    if (e) return false;
+    if (done?.length) return true;
+    const { error } = await sb.from('entries').insert({ family_id: s.family, baby_id: s.baby, kind: 'ninar', at });
     return !error;
   }
 
@@ -153,6 +171,9 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot, phone, onPush, st
       // O botão ainda está enviando (o plugin avisa quando termina): não grava ao mesmo tempo que ele.
       if (cur.key && !cur.sent && !cur.failed && Date.now() - cur.woke < 15000) return;
       if (!cur.sent && !await sendPending(cur)) return;   // sem internet: tenta de novo depois
+      // "Voltar a ninar": o botão ainda pode estar enviando.
+      if (cur.relull && !cur.failed && Date.now() - cur.relull < 15000) return;
+      if (cur.relull && !await sendAgain(cur)) return;
       await snapshot()?.reload(cur.baby);
       await put(null); cur = null;
     }

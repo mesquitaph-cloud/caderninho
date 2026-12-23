@@ -39,9 +39,14 @@ import org.json.JSONObject;
 // (com "from", a ninada) e a notificação passa a mostrar o sono.
 // Push (item 126): o mesmo cartão chega aos outros celulares da família pelo SonoPushService. "push" guarda
 // {device, secret, url, apikey, on}, entregue pelo app; com a chave Sono desligada, on = false.
+// Voltar a ninar (item 212): com o "Acordou" enviado, o botão fica 10 segundos na notificação. O toque começa
+// uma ninada (supabase/049). O sono encerrado fica à parte, em "again", porque o app pode limpar o estado assim
+// que lê o "Acordou". Sem resposta do banco, o estado leva "relull" (a hora do toque) e é enviado depois.
 final class Sono {
     static final String PREFS = "soneca_sono", KEY = "state", ACT_WAKE = "br.app.soneca.SONO_ACORDOU";
     static final String ACT_SLEPT = "br.app.soneca.NINAR_DORMIU", ACT_STOP = "br.app.soneca.NINAR_PARAR";
+    static final String ACT_AGAIN = "br.app.soneca.VOLTAR_A_NINAR";
+    private static final long AGAIN_FOR = 10000;
     private static final String CHANNEL = "sono_bloqueio";
     private static final int ID = 1216, JOB = 1216;
     // Igual ao app: depois de 14 horas o "Dormiu" é tratado como esquecido.
@@ -73,7 +78,7 @@ final class Sono {
         if (cfg == null || !cfg.optBoolean("on")) return false;
         JSONObject old = load(c);
         // Um toque feito aqui que ainda não foi enviado não pode ser apagado: o SonoSendJob ou o app envia.
-        if (old != null && old.has("woke") && !old.optBoolean("sent")) return false;
+        if (old != null && old.has("woke") && (!old.optBoolean("sent") || old.has("relull"))) return false;
         if (end != null) {
             if (old != null && !end.equals(old.optString("baby"))) return false;   // cartão de outro bebê
             save(c, null);
@@ -120,7 +125,8 @@ final class Sono {
     // Mostra (ou fecha) a notificação do sono em andamento.
     static void show(Context c, JSONObject t) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (t == null) { nm.cancel(ID); return; }
+        // Sem estado, o "Voltar a ninar" continua os 10 segundos dele (sai sozinho).
+        if (t == null) { if (again(c) == null) nm.cancel(ID); return; }
         if (t.has("woke")) return;
         boolean lull = t.optBoolean("lull");
         long now = System.currentTimeMillis(), start = t.optLong("start"), left = start + (lull ? LONG_LULL : LONG_SLEEP) - now;
@@ -135,6 +141,95 @@ final class Sono {
             .setOngoing(true)
             .setTimeoutAfter(left);
         nm.notify(ID, b.build());
+    }
+
+    // O sono encerrado enquanto o botão vale (com 1 s de folga), ou null.
+    private static JSONObject again(Context c) {
+        String s = prefs(c).getString("again", null);
+        if (s == null) return null;
+        try {
+            JSONObject a = new JSONObject(s);
+            return System.currentTimeMillis() < a.optLong("until") + 1000 ? a : null;
+        } catch (JSONException e) { return null; }
+    }
+
+    // false = sem o botão (antes do Android 8 a notificação não sai sozinha): vale o aviso de sempre.
+    private static boolean showAgain(Context c, JSONObject t) {
+        if (Build.VERSION.SDK_INT < 26 || t.isNull("key") || System.currentTimeMillis() - t.optLong("woke") > 15000) return false;
+        NotificationCompat.Builder b = builder(c);
+        if (b == null) return false;
+        try {
+            JSONObject a = new JSONObject(t.toString()).put("until", System.currentTimeMillis() + AGAIN_FOR);
+            prefs(c).edit().putString("again", a.toString()).apply();
+        } catch (JSONException e) { return false; }
+        RemoteViews[] v = { new RemoteViews(c.getPackageName(), R.layout.sono_again_small), new RemoteViews(c.getPackageName(), R.layout.sono_again_big) };
+        for (RemoteViews r : v) {
+            r.setTextViewText(R.id.sono_woke, hhmm(t.optLong("woke")));
+            r.setOnClickPendingIntent(R.id.sono_again, tap(c, ACT_AGAIN, 15));
+        }
+        b.setSubText("dormiu " + hhmm(t.optLong("start")))
+            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(v[0])
+            .setCustomBigContentView(v[1])
+            .setOngoing(false)
+            .setTimeoutAfter(AGAIN_FOR);
+        c.getSystemService(NotificationManager.class).notify(ID, b.build());
+        return true;
+    }
+
+    // O toque em "Voltar a ninar": guarda a hora. null = passou o tempo ou já foi tocado.
+    static synchronized JSONObject tappedAgain(Context c) {
+        JSONObject a = again(c);
+        prefs(c).edit().remove("again").apply();
+        if (a == null) return null;
+        JSONObject t = load(c);
+        // Outro sono ou ninada começou enquanto isso: o botão não vale mais.
+        if (t != null && !(t.has("woke") && t.optString("sleep").equals(a.optString("sleep")))) { show(c, t); return null; }
+        try {
+            a.remove("until");
+            a.put("sent", true).put("relull", System.currentTimeMillis());
+        } catch (JSONException e) { return null; }
+        save(c, a);
+        return a;
+    }
+
+    // Envia o "Voltar a ninar" guardado. false = tentar de novo mais tarde.
+    private static boolean sendAgain(Context c, JSONObject t) {
+        String answer = null;
+        JSONObject cfg = config(c);
+        String device = cfg == null || cfg.isNull("device") ? null : cfg.optString("device");
+        long at = t.optLong("relull");
+        try {
+            JSONObject json = new JSONObject().put("k", t.optString("key")).put("tapped_at", iso(at));
+            answer = rpc(t.optString("url"), t.optString("apikey"), "relull_with_key", json, device);
+        } catch (JSONException e) { return true; }
+        JSONObject obj = null;
+        if (answer != null) {
+            try { obj = new JSONObject(answer); answer = obj.optString("status"); } catch (JSONException e) { answer = null; }
+        }
+        JSONObject cur = load(c);
+        if (cur == null || cur.optLong("relull") != at) return true;
+        if ("ok".equals(answer)) {
+            try {
+                JSONObject next = new JSONObject().put("sleep", obj.getString("lull")).put("baby", cur.optString("baby"))
+                    .put("family", cur.optString("family")).put("start", at).put("key", obj.getString("key"))
+                    .put("url", cur.optString("url")).put("apikey", cur.optString("apikey")).put("lull", true)
+                    .put("from", cur.optString("sleep"));
+                save(c, next);
+                show(c, next);
+            } catch (JSONException e) { /* o app mostra ao abrir */ }
+            return true;
+        }
+        if ("already".equals(answer)) {
+            save(c, null);
+            c.getSystemService(NotificationManager.class).cancel(ID);
+            return true;
+        }
+        // Sem resposta ou recusado: o aviso pede para abrir o app, que grava a ninada.
+        try { cur.put("failed", true); } catch (JSONException e) { /* segue */ }
+        save(c, cur);
+        showDone(c, cur, false);
+        return "invalid".equals(answer);
     }
 
     // Depois do "Acordou": o aviso curto. Enviado, sai em alguns segundos; sem envio, fica até ser tocado.
@@ -208,6 +303,7 @@ final class Sono {
     // Envia o "Acordou" guardado (fora da tela principal: usa a rede). false = tentar de novo mais tarde.
     static boolean send(Context c) {
         JSONObject t = load(c);
+        if (t != null && t.has("relull")) return sendAgain(c, t);
         if (t == null || !t.has("woke") || t.optBoolean("sent")) return true;
         String key = t.isNull("key") ? "" : t.optString("key");
         boolean lull = t.optBoolean("lull"), slept = "slept".equals(t.optString("act"));
@@ -238,22 +334,26 @@ final class Sono {
         save(c, cur);
         // "Parar" enviado: a notificação some.
         if (sent && lull) c.getSystemService(NotificationManager.class).cancel(ID);
-        else showDone(c, cur, sent);
+        else if (!sent || !showAgain(c, cur)) showDone(c, cur, sent);
         // Sem resposta do banco: tenta de novo. Sem chave ou chave recusada: fica para o app.
         return sent || key.isEmpty() || "invalid".equals(answer);
     }
 
     private static String post(JSONObject t, String key, boolean lull, boolean slept, String device) {
         try {
-            SimpleDateFormat iso = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
-            iso.setTimeZone(TimeZone.getTimeZone("UTC"));
-            JSONObject json = new JSONObject().put("k", key).put(lull ? "tapped_at" : "woke_at", iso.format(new Date(t.optLong("woke"))));
+            JSONObject json = new JSONObject().put("k", key).put(lull ? "tapped_at" : "woke_at", iso(t.optLong("woke")));
             if (lull) json.put("slept", slept);
             String r = rpc(t.optString("url"), t.optString("apikey"), lull ? "lull_with_key" : "wake_with_key", json, device);
             return r == null || lull ? r : r.replace("\"", "");
         } catch (JSONException e) {
             return null;
         }
+    }
+
+    private static String iso(long t) {
+        SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        f.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return f.format(new Date(t));
     }
 
     // Uma função do banco, sem login. "device" diz qual aparelho gravou (o push não volta para ele).

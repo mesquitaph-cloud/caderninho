@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Depois do "Acordou" (item 212), aberta: capivara | hora; o "Voltar a ninar" na largura toda, 8 abaixo. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp">
+            <ImageView android:layout_width="104dp" android:layout_height="54dp" android:src="@drawable/sono_capi_acordada" android:contentDescription="@null"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="end">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/sono_acordou_as" android:textAppearance="@style/TextAppearance.Compat.Notification"/>
+            <TextView android:id="@+id/sono_woke" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="@color/sono_time" android:textSize="32sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
+        </LinearLayout>
+    </LinearLayout>
+    <include layout="@layout/ninar_resta" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginTop="8dp"/>
+</LinearLayout>
