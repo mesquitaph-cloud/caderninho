@@ -1218,7 +1218,7 @@ mesmos, porque o texto cita os itens pelo número.
 - **No banco:** `supabase/047` (base), `048` (situação real assim que houver data de corte) e `050` (avisos e
   família de teste). Sem data de corte, nada aparece no app. Testes: `node testes/assinatura-banco.mjs`,
   `assinatura.mjs`, `compra.mjs` e `revenuecat.mjs`.
-- **Falta:** rodar o `050`, publicar a função e ligar o webhook; criar os produtos nas lojas e pôr as chaves;
+- **Falta:** rodar o `050`, publicar a função e ligar o webhook; criar os produtos nas lojas;
   testar em aparelho; trava do dia 31 (vale a partir de 02/02); cartões dos dias 23 e 29; eventos; gravar a data
   de corte em 03/01 (comando no fim do `048`).
 
