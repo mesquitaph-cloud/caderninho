@@ -18,8 +18,8 @@ export const GOOGLE_IOS_CLIENT_ID = '826802260715-6kv6ootv0hjlhp06ocoo01vlti5nv5
 // Compra da assinatura (item 169). Chaves PÚBLICAS da RevenueCat (painel > Apps > Public API Key): a do app da
 // Apple começa com "appl_" e a do Google com "goog_". São feitas para ir dentro do app. Vazias = o app não mostra
 // plano, preço nem botão de assinar. Nunca colocar aqui a chave secreta ("sk_").
-export const RC_APPLE_KEY = '';
-export const RC_GOOGLE_KEY = '';
+export const RC_APPLE_KEY = 'appl_cWnVSROdAFgMZtToZeBXmrHFIbE';
+export const RC_GOOGLE_KEY = 'goog_dYomnZiUVtXqWJQnjLSyCjrIzWe';
 
 // Conta de demonstração para a revisão da Apple: com este e-mail, a entrada pede senha em vez de
 // mandar código. Aqui fica só o SHA-256 do e-mail (minúsculo), para o endereço não aparecer no site.

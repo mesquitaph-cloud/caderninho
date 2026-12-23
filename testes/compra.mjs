@@ -1,6 +1,7 @@
 // compra.js (item 169) com o plugin da RevenueCat de mentira: sem chave, na web, sem produtos, cancelar,
 // pendente, sem rede, já assinado, restaurar, gerenciar e troca de família.   node testes/compra.mjs
 import { criarCompra, compra as padrao } from '../compra.js';
+import { RC_APPLE_KEY, RC_GOOGLE_KEY } from '../config.js';
 
 let falhas = 0, total = 0;
 const ok = (c, m) => { total++; if (!c) { falhas++; console.log('FALHOU:', m); } };
@@ -33,10 +34,10 @@ function monta({ plat = 'ios', chaves = { ios: 'appl_teste', android: 'goog_test
   return { M, c: criarCompra({ cap: () => Capacitor, chaves, abrir: u => M.abertos.push(u) }) };
 }
 
-// Como o app está hoje: sem chave no config.js, nada liga.
-globalThis.window = { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: () => { throw new Error('não devia'); } } };
+// O config.js de verdade: só chaves públicas, cada loja com a sua. Na web, mesmo com chave, nada liga.
+ok(/^appl_\w+$/.test(RC_APPLE_KEY) && /^goog_\w+$/.test(RC_GOOGLE_KEY), 'config.js: chaves públicas da Apple e do Google');
 ok(padrao.disponivel() === false && await padrao.precos('fam') === null && await padrao.assinar('anual', 'fam') === false
-  && await padrao.restaurar('fam') === false && await padrao.ativa('fam') === null && padrao.disponivel() === false, 'config.js sem chaves: nada disponível');
+  && await padrao.restaurar('fam') === false && await padrao.ativa('fam') === null, 'fora do app: nada disponível');
 
 for (const [nome, op] of [['na web', { plat: null }], ['sem chave', { chaves: { ios: '', android: '' } }]]) {
   const { M, c } = monta(op);
