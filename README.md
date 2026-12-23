@@ -1210,12 +1210,17 @@ mesmos, porque o texto cita os itens pelo número.
   assinatura de R$ 14,90 por mês ou R$ 99,90 por ano, uma por família. Corte em 03/01/2027: famílias criadas
   até 02/01 são pioneiras, grátis sem prazo.
 - **No código:** telas (`assinatura.js`): Perfil > Assinatura, última tela do onboarding depois de "Criar
-  família" (convite não passa) e o cartão das famílias pioneiras. A compra passa só por `compra.js`, ainda sem
-  o plugin da RevenueCat: enquanto `disponivel()` for falso, não aparece plano, preço nem botão de assinar.
-- **No banco:** `supabase/047` (base) e `048` (situação real assim que houver data de corte). Sem data de corte,
-  nada aparece no app. Teste: `node testes/assinatura-banco.mjs` e `node testes/assinatura.mjs`.
-- **Falta:** rodar o `048`; compra e aviso da RevenueCat ao banco; trava do dia 31 (vale a partir de 02/02);
-  cartões dos dias 23 e 29; eventos; gravar a data de corte em 03/01 (comando no fim do `048`).
+  família" (convite não passa) e o cartão das famílias pioneiras. A compra passa só por `compra.js`, pelo plugin
+  da RevenueCat (o número da família é o usuário de lá). Sem as chaves públicas no `config.js`, na web ou sem os
+  produtos da loja, `disponivel()` é falso e não aparece plano, preço nem botão de assinar.
+- **Aviso ao banco:** função `supabase/functions/revenuecat` → `aplicar_aviso_revenuecat` (`050`). É o único
+  caminho que grava a assinatura. O que configurar: `docs/assinatura-configurar.md`.
+- **No banco:** `supabase/047` (base), `048` (situação real assim que houver data de corte) e `050` (avisos e
+  família de teste). Sem data de corte, nada aparece no app. Testes: `node testes/assinatura-banco.mjs`,
+  `assinatura.mjs`, `compra.mjs` e `revenuecat.mjs`.
+- **Falta:** rodar o `050`, publicar a função e ligar o webhook; criar os produtos nas lojas e pôr as chaves;
+  testar em aparelho; trava do dia 31 (vale a partir de 02/02); cartões dos dias 23 e 29; eventos; gravar a data
+  de corte em 03/01 (comando no fim do `048`).
 
 **Fora do `main`**
 

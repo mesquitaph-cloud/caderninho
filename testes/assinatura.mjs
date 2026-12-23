@@ -160,6 +160,24 @@ for (const [ap, ios] of APARELHOS) {
       });
     }
   }
+  // Ativa mostra quando renova; cancelada com tempo pago mostra até quando vale (23/12).
+  for (const [sit, tem, naoTem] of [['assinante', /Renova em \d+ de /, /Vale até/], ['cancelada', /está ativa\.\s+Vale até \d\d\/\d\d(\/\d{4})?\./, /Renova em/]]) {
+    await caso(`${ap}: folha da assinatura ${sit}`, async page => {
+      await abrir(page, 'app-janela', `${ios}&assinatura=${sit}&compra=1`); await casa(page);
+      await perfil(page); await page.click('#profAssina');
+      const t = await texto(page, '#sheet');
+      ok(tem.test(t) && !naoTem.test(t), sit + ': ' + t);
+      await foto(page, `${ap}-folha-${sit}`);
+    });
+  }
+  // A loja confirmou e o aviso ainda não chegou ao banco: a tela já mostra a assinatura.
+  await caso(ap + ': aviso atrasado', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=atrasa'); await casa(page);
+    await perfil(page); await page.click('#profAssina'); await page.click('[data-act="asAssinar"]');
+    await page.waitForFunction(() => document.querySelector('#sheet').innerText.includes('está ativa'));
+    const t = await texto(page, '#sheet');
+    ok(t.includes('Renova em') && t.includes('Gerenciar') && !/R\$|Assinar\b/.test(t), 'aviso atrasado: assinante, sem preço: ' + t);
+  });
   // 3. Nada fica fechado (a trava é de outra etapa).
   await caso(ap + ': plano básico, nada fechado', async page => {
     await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=1'); await casa(page);

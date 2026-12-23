@@ -1,4 +1,4 @@
-// Testes do banco da assinatura (item 169, supabase/047 e 048). Roda os arquivos de supabase/ num
+// Testes do banco da assinatura (item 169, supabase/047, 048 e 050). Roda os arquivos de supabase/ num
 // Postgres de verdade que vive só na memória (PGlite), com papéis e auth.uid() de mentira no lugar do Supabase.
 //   npm i --no-save @electric-sql/pglite     (uma vez; não entra no package.json)
 //   node testes/assinatura-banco.mjs
@@ -255,6 +255,106 @@ await db.query('delete from public.families where id = $1', [fid]);
 await adm();
 h = (await q(`select * from public.assinaturas where id_da_compra = 'txn-1'`))[0];
 ok(h && h.family_id === null && h.familia_apagada_em !== null, 'família apagada pelo criador: a assinatura fica, sem ligação');
+
+/* ---------- 7. Avisos da RevenueCat (supabase/050) ---------- */
+const [D, E] = (await q(`insert into auth.users (email) values ('d@x'), ('e@x') returning id`)).map(r => r.id);
+for (const [u, n] of [[D, 'D'], [E, 'E']]) await db.query('insert into public.profiles (id, display_name) values ($1, $2)', [u, n]);
+const familia = async (u, nome) => { await como(u); return (await q(`select public.create_family($1, null, null) as id`, [nome]))[0].id; };
+const F1 = await familia(D, 'F1'), F2 = await familia(E, 'F2');
+await cfg(`corte_em = now() - interval '40 days', compra_abre_em = now() - interval '1 day', termos_novos_versao = null, familias_teste = '{}'`);
+await adm();
+await db.exec(`update public.families set created_at = now() - interval '35 days'`);   // depois do corte, passados os 30 dias
+
+const T0 = Date.now(), DIA = 864e5;
+let n = 0;
+// Um aviso como a RevenueCat manda. em: minutos depois de T0; fim: dias a partir de agora.
+const ev = (type, { fam = F1, em = n, fim = 30, id = 'ev' + (++n), compra = 'tx-A', quem = D, ...resto } = {}) => ({ id, type, event_timestamp_ms: T0 + em * 6e4,
+  app_user_id: fam, original_app_user_id: fam, environment: 'PRODUCTION', store: 'APP_STORE', product_id: 'br.app.soneca.anual',
+  original_transaction_id: compra, expiration_at_ms: T0 + fim * DIA, subscriber_attributes: { quem: { value: quem } }, ...resto });
+const aplica = async a => { await servidor(); return (await q('select public.aplicar_aviso_revenuecat($1) as r', [JSON.stringify(a)]))[0].r; };
+const linha = async fam => { await adm(); return (await q('select * from public.assinaturas where family_id = $1', [fam]))[0]; };
+const dias = l => Math.round((new Date(l.valida_ate).getTime() - T0) / DIA);
+const motivo = async (u, fam) => { await como(u); return (await acesso(fam)).motivo; };
+
+const compraA = ev('INITIAL_PURCHASE', { em: 1 });
+ok(await aplica(compraA) === 'aplicado', 'compra: aplicada');
+let l = await linha(F1);
+ok(l.situacao === 'ativa' && l.plano === 'anual' && l.loja === 'apple' && l.ambiente === 'producao' && l.quem_assinou === D && dias(l) === 30, 'compra grava plano, loja, quem e validade');
+ok(await motivo(D, F1) === 'assinante', 'a família passa a assinante');
+ok(await aplica(compraA) === 'repetido', 'o mesmo aviso de novo não faz nada');
+ok(await aplica(ev('RENEWAL', { em: 10, fim: 60 })) === 'aplicado' && dias(await linha(F1)) === 60, 'renovação estende');
+ok(await aplica(ev('CANCELLATION', { em: 20, fim: 60, cancel_reason: 'UNSUBSCRIBE' })) === 'aplicado', 'cancelamento');
+l = await linha(F1);
+ok(l.situacao === 'cancelada' && dias(l) === 60 && await motivo(D, F1) === 'assinante', 'cancelada continua valendo até o fim do período');
+ok(await aplica(ev('RENEWAL', { em: 15, fim: 60 })) === 'antigo' && (await linha(F1)).situacao === 'cancelada', 'aviso mais velho chegando depois não desfaz o cancelamento');
+ok(await aplica(ev('UNCANCELLATION', { em: 25, fim: 60 })) === 'aplicado' && (await linha(F1)).situacao === 'ativa', 'descancelou');
+
+// Cobrança que falhou, com carência: os dois avisos vêm juntos, em qualquer ordem.
+const carencia = T0 + 66 * DIA;
+for (const [ordem, a, b] of [['falha, depois cancelamento', 'BILLING_ISSUE', 'CANCELLATION'], ['cancelamento, depois falha', 'CANCELLATION', 'BILLING_ISSUE']]) {
+  await adm(); await db.query(`update public.assinaturas set situacao = 'ativa', valida_ate = now() + interval '1 day' where family_id = $1`, [F1]);
+  const base = 30 + n;
+  const de = (tipo, em) => ev(tipo, { em, fim: 60, ...(tipo === 'BILLING_ISSUE' ? { grace_period_expiration_at_ms: carencia } : { cancel_reason: 'BILLING_ERROR' }) });
+  await aplica(de(a, base + 1)); await aplica(de(b, a === 'CANCELLATION' ? base : base + 1.01));
+  l = await linha(F1);
+  ok(l.situacao === 'em_atraso' && dias(l) === 66, 'carência vale (' + ordem + '): ' + dias(l));
+}
+await adm(); await db.query(`update public.assinaturas set situacao = 'ativa', valida_ate = now() - interval '1 hour' where family_id = $1`, [F1]);
+await aplica(ev('BILLING_ISSUE', { em: 45, fim: -0.05, grace_period_expiration_at_ms: T0 + 16 * DIA }));
+await aplica(ev('CANCELLATION', { em: 45, fim: -0.05, cancel_reason: 'BILLING_ERROR' }));
+ok(dias(await linha(F1)) === 16 && await motivo(D, F1) === 'assinante', 'carência de 16 dias: depois do vencimento, a família segue liberada');
+await adm(); await db.query(`update public.assinaturas set valida_ate = now() - interval '1 minute' where family_id = $1`, [F1]);
+ok(await motivo(D, F1) === 'sem_assinatura', 'carência acabou sem pagamento: fecha, mesmo sem aviso novo');
+ok(await aplica(ev('EXPIRATION', { em: 50, fim: -1 })) === 'aplicado' && await motivo(D, F1) === 'sem_assinatura', 'expiração fecha');
+ok(await aplica(ev('RENEWAL', { em: 51, fim: 30 })) === 'aplicado' && await motivo(D, F1) === 'assinante', 'voltou a pagar');
+ok(await aplica(ev('CANCELLATION', { em: 60, fim: 30, cancel_reason: 'CUSTOMER_SUPPORT' })) === 'aplicado' && await motivo(D, F1) === 'sem_assinatura', 'reembolso fecha na hora');
+ok(await aplica(ev('REFUND_REVERSED', { em: 61, fim: 30 })) === 'aplicado' && await motivo(D, F1) === 'assinante', 'reembolso desfeito reabre');
+for (const t of ['TEST', 'PRODUCT_CHANGE', 'SUBSCRIPTION_PAUSED', 'TEMPORARY_ENTITLEMENT_GRANT', 'TIPO_NOVO']) ok(await aplica(ev(t, { em: 62, fim: -5 })) === 'ignorado', t + ' não muda nada');
+ok(await aplica(ev('INITIAL_PURCHASE', { em: 63, store: 'PROMOTIONAL' })) === 'ignorado', 'loja desconhecida é ignorada');
+ok(await aplica(ev('RENEWAL', { em: 64, fim: 40, product_id: 'soneca_mensal:mensal', store: 'PLAY_STORE', compra: 'GPA-1' })) === 'aplicado', 'outra compra que vale mais toma o lugar');
+l = await linha(F1);
+ok(l.loja === 'google' && l.plano === 'mensal' && l.id_da_compra === 'GPA-1', 'produto do Google (assinatura:plano base) reconhecido');
+ok(await aplica(ev('EXPIRATION', { em: 65, fim: -1, compra: 'tx-A' })) === 'outra_compra' && await motivo(D, F1) === 'assinante', 'o fim da compra antiga não derruba a nova');
+ok(await aplica(ev('INITIAL_PURCHASE', { fam: 'nao-e-familia', compra: 'tx-Z' })) === 'sem_familia', 'sem família reconhecida, não grava');
+
+// Teste (sandbox) não se mistura com o real.
+ok(await aplica(ev('INITIAL_PURCHASE', { fam: F2, compra: 'sb-1', environment: 'SANDBOX', quem: E })) === 'teste_ignorado' && !await linha(F2), 'compra de teste em família comum: ignorada');
+await cfg(`familias_teste = array['${F2}']::uuid[]`);
+ok(await aplica(ev('INITIAL_PURCHASE', { fam: F2, compra: 'sb-2', environment: 'SANDBOX', quem: E })) === 'aplicado' && (await linha(F2)).ambiente === 'teste', 'na família de teste, grava marcado como teste');
+ok(await motivo(E, F2) === 'assinante', 'e vale para ela');
+await cfg(`familias_teste = '{}'`);
+ok(await motivo(E, F2) === 'sem_assinatura', 'tirada da lista, a compra de teste deixa de valer');
+await cfg(`familias_teste = array['${F1}']::uuid[]`);
+ok(await aplica(ev('RENEWAL', { em: 70, fim: 90, compra: 'sb-3', environment: 'SANDBOX' })) === 'outra_compra' && (await linha(F1)).ambiente === 'producao', 'teste nunca passa por cima do real');
+// Família de teste sem data de corte: vê as telas, ninguém mais.
+await cfg(`corte_em = null, compra_abre_em = null, familias_teste = array['${F2}']::uuid[]`);
+await adm(); await db.query('delete from public.assinaturas where family_id = $1', [F2]);
+await db.query(`update public.families set created_at = now() - interval '1 day' where id = $1`, [F2]);
+ok(await motivo(E, F2) === 'periodo_gratis' && await motivo(D, F1) === 'cobranca_desligada', 'sem corte, só a família de teste vê a assinatura');
+await cfg(`corte_em = now() - interval '40 days', compra_abre_em = now() - interval '1 day', familias_teste = '{}'`);
+await adm(); await db.query(`update public.families set created_at = now() - interval '35 days' where id = $1`, [F2]);
+
+// Transferência: "Restaurar compra" em outra família.
+const transfere = (de, para, em) => ({ id: 'tr' + (++n), type: 'TRANSFER', event_timestamp_ms: T0 + em * 6e4, store: 'PLAY_STORE', environment: 'PRODUCTION', transferred_from: [de], transferred_to: [para] });
+ok(await aplica(transfere(F1, F2, 80)) === 'aplicado', 'transferência aplicada');
+ok(!await linha(F1) && (await linha(F2)).id_da_compra === 'GPA-1' && await motivo(E, F2) === 'assinante' && await motivo(D, F1) === 'sem_assinatura', 'a assinatura muda de família');
+ok(await aplica(ev('RENEWAL', { em: 75, fim: 40, compra: 'GPA-1', store: 'PLAY_STORE', product_id: 'soneca_mensal:mensal' })) === 'antigo' && !await linha(F1), 'aviso velho da família de origem não traz de volta');
+ok(await aplica(ev('RENEWAL', { fam: F1, em: 90, fim: 70, compra: 'GPA-1', store: 'PLAY_STORE', product_id: 'soneca_mensal:mensal' })) === 'aplicado' && !!await linha(F1) && !await linha(F2), 'aviso novo com outra família move, mesmo sem o de transferência');
+ok(await aplica(transfere('nada', F2, 91)) === 'sem_origem', 'transferência de quem o banco não conhece');
+
+// Família apagada com a assinatura valendo: o "Restaurar" na família nova recupera.
+await como(D); await db.query('delete from public.families where id = $1', [F1]);
+await adm();
+h = (await q(`select * from public.assinaturas where id_da_compra = 'GPA-1'`))[0];
+ok(h.family_id === null && h.familia_apagada_rc?.length === 64 && !JSON.stringify(h).includes(F1), 'apagada: fica só o resumo do número da família');
+ok(await aplica(transfere(F1, F2, 92)) === 'aplicado' && (await linha(F2)).familia_apagada_rc === null, 'restaurar na família nova recupera a assinatura');
+
+await como(D);
+ok(await nega('select public.aplicar_aviso_revenuecat($1)', [JSON.stringify(ev('RENEWAL'))], 'permission denied'), 'o app não chama a função dos avisos');
+await anonimo();
+ok(await nega('select public.aplicar_aviso_revenuecat($1)', [JSON.stringify(ev('RENEWAL'))], 'permission denied'), 'deslogado também não');
+await como(E);
+ok(await nega('select * from public.assinatura_avisos', [], 'permission denied'), 'o app não lê os avisos');
 
 await adm();
 console.log(falhas ? `\n${falhas} caso(s) falharam` : '\ntodos os casos passaram');

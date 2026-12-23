@@ -1,6 +1,7 @@
 // Assinatura (item 169): a situação da família e o desenho das telas. A compra em si fica em compra.js.
 // Textos aprovados pelo Patrick em 22/12/2026, com a v06 da prévia (vault: "Tela de assinatura - proposta" e
 // "Textos aprovados do Soneca"): não mudar sem nova aprovação.
+// "Vale até {data}." (cancelada com tempo pago) aprovado em 23/12.
 // Sem preços (precos = null: não há compra neste aparelho), não aparece plano, preço nem botão de assinar.
 import { ICON, MESES_L, esc } from './util.js';
 
@@ -46,12 +47,20 @@ const planos = (p, pl, at) => opcao('anual', pl === 'anual', 'Anual', p.anual, '
 const LEGAIS = '<a href="/termos" target="_blank" rel="noopener">Termos de Uso</a><a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>';
 const RODAPE = '<p class="asrd">PHM GP Serviços Médicos Ltda · CNPJ 30.550.881/0001-85 · Rua Albion, 229, conjunto 71, Lapa, CEP 05077-130, São Paulo (SP) · patrick@soneca.app.br</p>';
 
+// "10/02"; de outro ano, "10/02/2028".
+export function dataCurta(t, agora = Date.now()) {
+  const d = new Date(t), dois = n => String(n).padStart(2, '0');
+  return dois(d.getDate()) + '/' + dois(d.getMonth() + 1) + (d.getFullYear() !== new Date(agora).getFullYear() ? '/' + d.getFullYear() : '');
+}
+
 // sit e ate: a situação e a data; quemAssinou: fui eu que assinei; ativa: a assinatura vai renovar;
-// gerir: este aparelho abre os ajustes da loja.
-export function folhaHtml({ sit, ate, renova, quemAssinou, ativa, gerir, precos, plano: pl = 'anual' }) {
+// cancelada: a renovação foi desligada
+// (renova passa a ser o fim do que foi pago); gerir: este aparelho abre os ajustes da loja.
+export function folhaHtml({ sit, ate, renova, quemAssinou, ativa, cancelada, gerir, precos, plano: pl = 'anual' }) {
   if (sit === 'assinante' || sit === 'pioneira') {
     const [a, b] = sit === 'pioneira' ? ['Sua família tem tudo grátis, sem prazo para acabar.', '']
-      : ['A assinatura da família está ativa.', !quemAssinou ? 'Você já tem tudo.' : ativa && renova ? `Renova em ${dataLonga(renova)}.` : ''];
+      : ['A assinatura da família está ativa.', !quemAssinou ? 'Você já tem tudo.' : ativa && renova ? `Renova em ${dataLonga(renova)}.`
+        : cancelada && Date.parse(renova) > Date.now() ? `Vale até ${dataCurta(renova)}.` : ''];
     return cabeca('Assinatura')
       + `<div class="sbody"><div class="asok">${MARCA}<p><b>${a}</b>${b ? `<span>${b}</span>` : ''}</p></div></div>`
       + (sit === 'assinante' && quemAssinou && gerir ? '<div class="sfoot"><button class="save" data-act="asGerir">Gerenciar assinatura</button></div>' : '');

@@ -9,12 +9,14 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- singleTop (item 169): a RevenueCat pede "standard" ou "singleTop"; com "singleTask", sair do app no meio da
+             compra (para confirmar no banco, por exemplo) podia cancelá-la. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:exported="true">
 
             <intent-filter>
@@ -61,6 +63,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Assinatura pela Play (item 169). O Google só deixa criar os produtos depois de receber um pacote com ela. -->
+    <uses-permission android:name="com.android.vending.BILLING" />
     <!-- A mamada em andamento na tela de bloqueio (Android 13 em diante pede a permissão) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Tirar a foto de um momento do bebê pela câmera (a galeria não pede permissão) -->
