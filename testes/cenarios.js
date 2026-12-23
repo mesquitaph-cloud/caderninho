@@ -770,9 +770,9 @@ if (CEN === 'antes' || CEN === 'app-antes') {
   T.profiles.find(p => p.id === U.me).sleep_alert = CEN === 'app-antes';
 }
 
-// Assinatura (item 169): &assinatura=gratis|basico|assinante|membro|pioneira|antes, com qualquer cenário. Responde
+// Assinatura (item 169): &assinatura=gratis|basico|assinante|cancelada|membro|pioneira|antes, com qualquer cenário. Responde
 // como o supabase/048; sem o parâmetro, o banco não responde e nada de assinatura aparece (como hoje).
-// Família criada há 7 dias (gratis), há 36 (basico, assinante, membro) ou em julho (pioneira; antes = o corte está
+// Família criada há 7 dias (gratis), há 36 (basico, assinante, cancelada, membro) ou em julho (pioneira; antes = o corte está
 // gravado mas não chegou). "membro": quem abre é o Pedro e quem assinou foi a Carol. A que o teste criar agora
 // vale pela data dela.
 {
@@ -784,7 +784,7 @@ if (CEN === 'antes' || CEN === 'app-antes') {
   const pion = A === 'pioneira' || A === 'antes';
   if (!pion && T.families[0]) T.families[0].created_at = new Date(NOW - (A === 'gratis' ? 7 : 36) * DAY).toISOString();
   const ate = () => new Date(new Date(NOW).setFullYear(new Date(NOW).getFullYear() + 1)).toISOString();
-  T.assinaturas = A === 'assinante' || A === 'membro' ? [{ family_id: F, loja: 'apple', plano: 'anual', situacao: 'ativa', quem_assinou: U.me, valida_ate: ate() }] : [];
+  T.assinaturas = A === 'assinante' || A === 'cancelada' || A === 'membro' ? [{ family_id: F, loja: 'apple', plano: 'anual', situacao: A === 'cancelada' ? 'cancelada' : 'ativa', quem_assinou: U.me, valida_ate: ate() }] : [];
   window.testeAssinar = (family_id, plano) => T.assinaturas.push({ family_id, loja: 'apple', plano, situacao: 'ativa', quem_assinou: ME, valida_ate: ate() });
   RPC.acesso_da_familia = ({ p_family }) => {
     const f = T.families.find(x => x.id === p_family), fim = Date.parse(f?.created_at || new Date(NOW)) + 30 * DAY, a = T.assinaturas.find(x => x.family_id === p_family);

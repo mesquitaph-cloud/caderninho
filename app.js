@@ -854,16 +854,25 @@ async function loadAcesso(fid) {
   try {
     const { data, error } = await sb.rpc('acesso_da_familia', { p_family: fid });
     if (error || acessoDe !== fid) return;   // sem rede, fica a última resposta desta família
-    const a = (Array.isArray(data) ? data[0] : data) || null, sit = situacao(a);
-    const [l, p] = await Promise.all([sit === 'assinante' ? sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle() : null,
-      sit === 'gratis' || sit === 'basico' ? compra.precos().catch(() => null) : null]);
-    if (acessoDe === fid) { acesso = a; assin = l?.data || null; precos = p; }
+    let a = (Array.isArray(data) ? data[0] : data) || null;
+    const sit = situacao(a);
+    // Assinante também pergunta os preços: é o que diz se este aparelho abre a loja em "Gerenciar".
+    const [l, p, loja] = await Promise.all([sit === 'assinante' ? sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle() : null,
+      sit && sit !== 'pioneira' ? compra.precos(fid).catch(() => null) : null,
+      sit === 'gratis' || sit === 'basico' ? compra.ativa(fid) : null]);
+    let linha = l?.data || null;
+    // A loja já confirmou a assinatura e o aviso ao banco ainda não chegou: a tela mostra assinada.
+    if (loja) {
+      a = { ...a, motivo: 'assinante', acesso_completo: true, termina_em: loja.ate };
+      linha = { valida_ate: loja.ate, situacao: loja.renova ? 'ativa' : 'cancelada', quem_assinou: loja.minha ? st.user.id : null };
+    }
+    if (acessoDe === fid) { acesso = a; assin = linha; precos = p; }
   } catch {}
 }
 const asSit = () => situacao(acesso);
 function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
 function drawAssina() {
-  openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, ativa: assin?.situacao === 'ativa',
+  openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, ativa: assin?.situacao === 'ativa', cancelada: assin?.situacao === 'cancelada',
     quemAssinou: !!assin && assin.quem_assinou === st.user.id, gerir: compra.disponivel(), precos, plano: asPlano }));
 }
 // Assinar e restaurar. Antes, confere no banco se a família já assina, para ninguém pagar em dobro.
@@ -873,7 +882,7 @@ async function asComprar(fid, plano) {
   try {
     await loadAcesso(fid);
     if (asSit() === 'assinante') return true;
-    const ok = plano ? await compra.assinar(plano, fid) : await compra.restaurar(fid);
+    const ok = plano ? await compra.assinar(plano, fid, st.user.id) : await compra.restaurar(fid, st.user.id);
     if (ok) await loadAcesso(fid);
     return ok;
   } catch { return false; } finally { asBusy = false; }

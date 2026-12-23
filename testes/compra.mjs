@@ -1,0 +1,94 @@
+// compra.js (item 169) com o plugin da RevenueCat de mentira: sem chave, na web, sem produtos, cancelar,
+// pendente, sem rede, já assinado, restaurar, gerenciar e troca de família.   node testes/compra.mjs
+import { criarCompra, compra as padrao } from '../compra.js';
+
+let falhas = 0, total = 0;
+const ok = (c, m) => { total++; if (!c) { falhas++; console.log('FALHOU:', m); } };
+console.warn = () => {};
+const erro = code => Object.assign(new Error('x'), { code });
+const produto = (identifier, price, priceString) => ({ identifier: '$rc_' + identifier, presentedOfferingContext: { offeringIdentifier: 'default' },
+  product: { identifier, price, priceString, pricePerMonthString: identifier.includes('anual') ? 'R$ 8,33' : priceString } });
+const APPLE = [produto('br.app.soneca.mensal', 14.9, 'R$ 14,90'), produto('br.app.soneca.anual', 99.9, 'R$ 99,90')];
+const GOOGLE = [produto('soneca_anual:anual', 99.9, 'R$ 99,90'), produto('soneca_mensal:mensal', 14.9, 'R$ 14,90')];
+const ATIVO = { entitlements: { active: { full_access: { expirationDate: '2028-01-01T00:00:00Z', willRenew: true } } }, managementURL: 'https://loja/gerir' };
+const NADA = { entitlements: { active: {} }, managementURL: null };
+
+// O plugin: M guarda o que foi chamado e o que responder.
+function monta({ plat = 'ios', chaves = { ios: 'appl_teste', android: 'goog_teste' }, pacotes = APPLE, ...M } = {}) {
+  M.chamou = []; M.id = null; M.info ??= NADA; M.abertos = [];
+  const anota = (...a) => M.chamou.push(a.join(':'));
+  const P = {
+    isConfigured: async () => ({ isConfigured: !!M.id }),
+    configure: async o => { anota('configure', o.apiKey, o.appUserID); M.id = o.appUserID; },
+    getAppUserID: async () => ({ appUserID: M.id }),
+    logIn: async o => { anota('logIn', o.appUserID); M.id = o.appUserID; },
+    getOfferings: async () => { if (M.semRede) throw erro('10'); return { all: { default: { availablePackages: pacotes } }, current: null }; },
+    invalidateCustomerInfoCache: async () => {},
+    getCustomerInfo: async () => ({ customerInfo: M.info }),
+    setAttributes: async a => anota('quem', a.quem),
+    purchasePackage: async ({ aPackage }) => { anota('comprar', aPackage.product.identifier); if (M.falha) throw erro(M.falha); M.info = ATIVO; return { customerInfo: ATIVO }; },
+    restorePurchases: async () => { anota('restaurar'); M.info = M.temCompra ? ATIVO : M.info; return { customerInfo: M.info }; },
+  };
+  const Capacitor = plat ? { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => { anota('plugin', n); return P; } } : undefined;
+  return { M, c: criarCompra({ cap: () => Capacitor, chaves, abrir: u => M.abertos.push(u) }) };
+}
+
+// Como o app está hoje: sem chave no config.js, nada liga.
+globalThis.window = { Capacitor: { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: () => { throw new Error('não devia'); } } };
+ok(padrao.disponivel() === false && await padrao.precos('fam') === null && await padrao.assinar('anual', 'fam') === false
+  && await padrao.restaurar('fam') === false && await padrao.ativa('fam') === null && padrao.disponivel() === false, 'config.js sem chaves: nada disponível');
+
+for (const [nome, op] of [['na web', { plat: null }], ['sem chave', { chaves: { ios: '', android: '' } }]]) {
+  const { M, c } = monta(op);
+  ok(await c.precos('f1') === null && !c.disponivel() && M.chamou.length === 0, nome + ': não liga o plugin');
+}
+{
+  const { c } = monta({ pacotes: [] });
+  ok(await c.precos('f1') === null && !c.disponivel(), 'sem produtos na loja: indisponível');
+  const s = monta({ semRede: true });
+  ok(await s.c.precos('f1') === null && !s.c.disponivel() && await s.c.assinar('anual', 'f1', 'u') === false, 'sem rede: indisponível, e assinar devolve false');
+}
+for (const [plat, pacotes, anual] of [['ios', APPLE, 'br.app.soneca.anual'], ['android', GOOGLE, 'soneca_anual:anual']]) {
+  const { M, c } = monta({ plat, pacotes });
+  const p = await c.precos('f1');
+  ok(c.disponivel() && p.anual === 'R$ 99,90' && p.mensal === 'R$ 14,90' && p.anualMes === 'R$ 8,33' && p.anualN === 99.9 && p.mensalN === 14.9, plat + ': preços da loja');
+  ok(M.chamou.includes(`configure:${plat === 'ios' ? 'appl' : 'goog'}_teste:f1`), plat + ': configura com o número da família');
+  ok(await c.assinar('anual', 'f1', 'u1') === true && M.chamou.includes('comprar:' + anual), plat + ': assina o anual');
+  ok(M.chamou.indexOf('quem:u1') < M.chamou.indexOf('comprar:' + anual), plat + ': a conta de quem compra vai antes da compra');
+  const a = await c.ativa('f1');
+  ok(a.renova && a.minha && a.ate, plat + ': ativa depois de comprar');
+  await c.gerenciar();
+  ok(M.abertos[0] === 'https://loja/gerir', plat + ': gerenciar abre o endereço da loja');
+}
+for (const [code, nome] of [['1', 'cancelou'], ['20', 'pendente'], ['10', 'sem rede na compra'], ['2', 'erro da loja']]) {
+  const { M, c } = monta({ falha: code });
+  ok(await c.assinar('mensal', 'f1', 'u') === false && !M.chamou.includes('restaurar'), nome + ': false, sem quebrar');
+}
+{
+  const { M, c } = monta({ falha: '6', temCompra: true });
+  ok(await c.assinar('anual', 'f1', 'u') === true && M.chamou.includes('restaurar'), 'a conta da loja já tem: recupera em vez de cobrar');
+}
+{
+  const { M, c } = monta({ info: ATIVO });
+  ok(await c.assinar('anual', 'f1', 'u2') === true && !M.chamou.some(x => x.startsWith('comprar') || x.startsWith('quem')), 'segunda pessoa da família: não paga de novo');
+  ok((await c.ativa('f1')).minha === false, 'e não aparece como quem assinou');
+}
+{
+  const { M, c } = monta();
+  ok(await c.restaurar('f1', 'u') === false && !M.chamou.some(x => x.startsWith('quem')), 'restaurar sem compra: false');
+  M.temCompra = true;
+  ok(await c.restaurar('f1', 'u') === true && M.chamou.includes('quem:u'), 'restaurar em outro aparelho');
+}
+{
+  const { M, c } = monta();
+  await Promise.all([c.precos('f1'), c.ativa('f1')]);
+  ok(M.chamou.filter(x => x.startsWith('configure')).length === 1, 'duas chamadas juntas: configura uma vez só');
+  await c.precos('f2');
+  ok(M.chamou.includes('logIn:f2'), 'trocou de família: logIn na nova');
+  const s = monta({ plat: 'android' });
+  await s.c.gerenciar();
+  ok(s.M.abertos[0] === 'https://play.google.com/store/account/subscriptions?package=br.app.soneca', 'gerenciar sem dados: a página de assinaturas da loja');
+}
+
+console.log(falhas ? `${falhas} de ${total} falharam` : `todos os ${total} casos passaram`);
+process.exit(falhas ? 1 : 0);
