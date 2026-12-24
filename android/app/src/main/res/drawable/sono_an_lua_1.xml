@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por scripts/gerar-animacao-sono-android.py (item 129). Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+<group android:pivotX="12" android:pivotY="12" android:rotation="-106.286" android:scaleX="0.486" android:scaleY="0.486">
+<path android:pathData="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" android:strokeColor="@color/ninar_botao_texto" android:strokeAlpha="0.114" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent"/>
+</group>
+</vector>

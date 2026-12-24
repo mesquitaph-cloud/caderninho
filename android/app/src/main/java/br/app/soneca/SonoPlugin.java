@@ -75,7 +75,8 @@ public class SonoPlugin extends Plugin {
             return;
         }
         Sono.save(getContext(), t);
-        Sono.show(getContext(), t);
+        if (t == null) Sono.show(getContext(), null);
+        else Sono.change(getContext(), old, t, 0);
         call.resolve();
     }
 
