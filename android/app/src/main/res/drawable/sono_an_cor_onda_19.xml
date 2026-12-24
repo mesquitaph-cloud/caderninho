@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por scripts/gerar-animacao-sono-android.py (item 129). Não editar à mão. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="328dp" android:height="40dp" android:viewportWidth="328" android:viewportHeight="102">
+<group>
+<clip-path android:pathData="M16 0H312Q328 0 328 16V86Q328 102 312 102H16Q0 102 0 86V16Q0 0 16 0Z"/>
+<path android:pathData="M0 0H328V102H0Z" android:fillAlpha="0.165">
+<aapt:attr name="android:fillColor">
+<gradient android:type="radial" android:centerX="164" android:centerY="82" android:gradientRadius="412.588">
+<item android:offset="0" android:color="@color/sono_onda_clara"/>
+<item android:offset="0.5" android:color="@color/sono_botao_texto"/>
+<item android:offset="0.94" android:color="@color/sono_onda_fim"/>
+</gradient>
+</aapt:attr>
+</path>
+</group>
+</vector>

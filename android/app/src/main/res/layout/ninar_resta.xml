@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- "Voltar a ninar" (item 212): 40 quadros de 250 ms, a barra se esvazia em 10 segundos sem o app rodando. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/sono_again" android:layout_width="match_parent" android:layout_height="40dp">
-    <ViewFlipper android:layout_width="match_parent" android:layout_height="match_parent" android:autoStart="true" android:flipInterval="250">
+    <ViewFlipper android:id="@+id/sono_resta_quadros" android:layout_width="match_parent" android:layout_height="match_parent" android:autoStart="true" android:flipInterval="250">
         <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:minHeight="36dp" android:maxHeight="40dp" android:progressDrawable="@drawable/ninar_resta" android:max="40" android:progress="40"/>
         <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:minHeight="36dp" android:maxHeight="40dp" android:progressDrawable="@drawable/ninar_resta" android:max="40" android:progress="39"/>
         <ProgressBar style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:minHeight="36dp" android:maxHeight="40dp" android:progressDrawable="@drawable/ninar_resta" android:max="40" android:progress="38"/>
