@@ -1,6 +1,6 @@
-// Arrastar o dedo para o lado troca o dia no Diário e o período no Dia a dia das Tendências (item 198,
-// pedido do Patrick em 19/12). Para a direita, o anterior (-1); para a esquerda, o seguinte (1). Só escuta
-// (passive): a rolagem da tela e o toque nos registros continuam do navegador, que já não "clica" quando o
+// Arrastar o dedo para o lado troca o dia no Diário (item 198) e o tipo de tendência no Dia a dia das
+// Tendências (item 199, pedido do Patrick em 19/12).
+// Para a direita, o anterior (-1); para a esquerda, o seguinte (1). Só escuta (passive): a rolagem da tela e o toque nos registros continuam do navegador, que já não "clica" quando o
 // dedo anda.
 export const EDGE = 30;    // faixa de cada lado que fica com o gesto de voltar do iPhone e do Android
 const LOCK = 10;           // com quantos px andados o gesto decide se é para o lado ou rolagem
