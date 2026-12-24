@@ -2,10 +2,18 @@
 // Textos aprovados pelo Patrick em 22/12/2026, com a v06 da prévia (vault: "Tela de assinatura - proposta" e
 // "Textos aprovados do Soneca"): não mudar sem nova aprovação.
 // "Vale até {data}." (cancelada com tempo pago) aprovado em 23/12.
-// Sem preços (precos = null: não há compra neste aparelho), não aparece plano, preço nem botão de assinar.
+// No app, planos e preços aparecem sempre: sem resposta da loja valem os de reserva (PRECOS_RESERVA), e os da loja
+// os substituem quando chegam. Sem preços (precos = null: o site), não aparece plano, preço nem botão de assinar.
 import { ICON, MESES_L, esc } from './util.js';
 
-// Preços e selo vêm da loja. O selo: quanto o anual sai mais barato que 12 meses, arredondado para baixo.
+// Os preços de reserva do app, só aqui. O resto (por mês, selo) sai dos mesmos números.
+const ANUAL = 99.9, MENSAL = 14.9;
+const reais = n => 'R$ ' + n.toFixed(2).replace('.', ',');
+export const PRECOS_RESERVA = { anual: reais(ANUAL), anualMes: reais(Math.round(ANUAL / 12 * 100) / 100), mensal: reais(MENSAL), anualN: ANUAL, mensalN: MENSAL };
+// Quando assinar ou restaurar não consegue falar com a loja (aprovado em 23/12).
+export const LOJA_FALHOU = 'Não foi possível abrir a loja agora. Tente de novo.';
+
+// O selo: quanto o anual sai mais barato que 12 meses, arredondado para baixo.
 const selo = p => { const n = Math.floor((1 - p.anualN / (p.mensalN * 12)) * 100); return n > 0 ? `<span class="assl">Economize ${n}%</span>` : ''; };
 
 // "4 de fevereiro"; de outro ano, "10 de janeiro de 2028".

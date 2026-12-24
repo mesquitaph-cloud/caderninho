@@ -1211,8 +1211,9 @@ mesmos, porque o texto cita os itens pelo número.
   até 02/01 são pioneiras, grátis sem prazo.
 - **No código:** telas (`assinatura.js`): Perfil > Assinatura, última tela do onboarding depois de "Criar
   família" (convite não passa) e o cartão das famílias pioneiras. A compra passa só por `compra.js`, pelo plugin
-  da RevenueCat (o número da família é o usuário de lá). Sem as chaves públicas no `config.js`, na web ou sem os
-  produtos da loja, `disponivel()` é falso e não aparece plano, preço nem botão de assinar.
+  da RevenueCat (o número da família é o usuário de lá). No app, planos, preços e
+  "Assinar" aparecem sempre: sem resposta da loja valem os de reserva (`PRECOS_RESERVA`, em `assinatura.js`), e tocar
+  em assinar avisa que a loja não abriu. No site, não aparece plano, preço nem botão de assinar.
 - **Aviso ao banco:** função `supabase/functions/revenuecat` → `aplicar_aviso_revenuecat` (`050`). É o único
   caminho que grava a assinatura. O que configurar: `docs/assinatura-configurar.md`.
 - **No banco:** `supabase/047` (base), `048` (situação real assim que houver data de corte) e `050` (avisos e

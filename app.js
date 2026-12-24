@@ -27,7 +27,7 @@ import { oneLoad } from './carga.js';
 import { onSwipe } from './deslize.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
-import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML } from './assinatura.js';
+import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML, PRECOS_RESERVA, LOJA_FALHOU } from './assinatura.js';
 import { compra } from './compra.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
 import { criarEventos, passoDe, uuid } from './eventos.js';
@@ -852,7 +852,8 @@ let acesso = null, assin = null, precos = null, acessoDe = null, ofertaFam = nul
 // asLoja: a última resposta da loja sobre a família; asVez: só a busca mais nova guarda o que a loja responder.
 let asLoja = null, asVez = 0;
 const AS_ESPERA = 4000;   // quanto quem chamou espera a loja; o que chegar depois entra sozinho na tela
-async function loadAcesso(fid) {
+// esperaLoja false: volta assim que o banco responde; a loja continua por trás.
+async function loadAcesso(fid, esperaLoja = true) {
   if (acessoDe !== fid) { acessoDe = fid; acesso = assin = asLoja = null; }
   try {
     const { data, error } = await sb.rpc('acesso_da_familia', { p_family: fid });
@@ -875,9 +876,9 @@ async function loadAcesso(fid) {
     const daLoja = Promise.all([sit && sit !== 'pioneira' ? compra.precos(fid).catch(() => null) : null,
       sit === 'gratis' || sit === 'basico' ? compra.ativa(fid) : null]).then(([p, loja]) => {
       if (vez !== asVez || acessoDe !== fid) return;
-      precos = p; asLoja = loja; guarda();
+      precos = p || precos; asLoja = loja; guarda();
     }).catch(() => {});
-    await Promise.race([daLoja, new Promise(r => setTimeout(r, AS_ESPERA))]);
+    if (esperaLoja) await Promise.race([daLoja, new Promise(r => setTimeout(r, AS_ESPERA))]);
   } catch {}
 }
 // Redesenha o que já está na tela quando o banco ou a loja respondem.
@@ -888,26 +889,35 @@ function asDesenha(fid) {
       const b = $('sheetIn').querySelector('.sbody')?.scrollTop || 0; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b;
     }
   }
-  // A oferta do onboarding aberta sem preços ganha os planos quando eles chegam.
-  const onb = $('scrOnb');
-  if (precos && ofertaFam === fid && !onb.hidden && onb.dataset.step === 'oferta' && !onb.querySelector('[data-oferta="anual"]')) onb.innerHTML = ofertaHtml({ precos });
+  // Na oferta do onboarding, os preços da loja entram no lugar dos de reserva.
+  if (ofertaFam === fid && !$('scrOnb').hidden && $('scrOnb').dataset.step === 'oferta') desenhaOferta();
+}
+// No app os planos aparecem sempre; no site, nunca.
+const asPrecos = () => precos || (NATIVE ? PRECOS_RESERVA : null);
+let asOfPlano = 'anual', asOfHtml = '';
+function desenhaOferta() {
+  const h = ofertaHtml({ plano: asOfPlano, precos: asPrecos() }), onb = $('scrOnb');
+  if (h !== asOfHtml || !onb.querySelector('.asof')) onb.innerHTML = asOfHtml = h;
 }
 const asSit = () => situacao(acesso);
 function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
 function drawAssina() {
   openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, ativa: assin?.situacao === 'ativa', cancelada: assin?.situacao === 'cancelada',
-    quemAssinou: !!assin && assin.quem_assinou === st.user.id, gerir: compra.disponivel(), precos, plano: asPlano }));
+    quemAssinou: !!assin && assin.quem_assinou === st.user.id, gerir: compra.disponivel(), precos: asPrecos(), plano: asPlano }));
 }
-// Assinar e restaurar. Antes, confere no banco se a família já assina, para ninguém pagar em dobro.
+// Assinar e restaurar. Antes, confere no banco se a família já assina, para ninguém pagar em dobro; na loja, quem
+// confere é compra.assinar(), logo antes de abrir a janela.
 async function asComprar(fid, plano) {
   if (asBusy) return false;
   asBusy = true;
   try {
-    await loadAcesso(fid);
+    await loadAcesso(fid, false);
     if (asSit() === 'assinante') return true;
     const ok = plano ? await compra.assinar(plano, fid, st.user.id) : await compra.restaurar(fid, st.user.id);
-    if (ok) await loadAcesso(fid);
-    return ok;
+    if (ok === 'loja') toast(LOJA_FALHOU);
+    if (ok !== true) return false;
+    await loadAcesso(fid);
+    return true;
   } catch { return false; } finally { asBusy = false; }
 }
 async function assinaAction(a, v) {
@@ -920,7 +930,7 @@ async function assinaAction(a, v) {
 async function asOferta(fid) {
   ofertaFam = fid; await loadAcesso(fid);
   if (asSit() !== 'gratis') return openFamily(fid);
-  $('scrOnb').innerHTML = ofertaHtml({ precos }); $('scrOnb').dataset.step = 'oferta';
+  asOfPlano = 'anual'; desenhaOferta(); $('scrOnb').dataset.step = 'oferta';
   show('scrOnb'); window.scrollTo(0, 0);
 }
 $('scrOnb').addEventListener('click', async e => {
@@ -928,7 +938,7 @@ $('scrOnb').addEventListener('click', async e => {
   const v = b.dataset.oferta;
   if (v === 'gratis') return openFamily(ofertaFam);
   // O plano tocado ganha a borda e a compra da loja abre; se a pessoa desistir, fica nesta tela.
-  if (v !== 'restaurar') { $('scrOnb').innerHTML = ofertaHtml({ plano: v, precos }); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
+  if (v !== 'restaurar') { asOfPlano = v; desenhaOferta(); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
   if (await asComprar(ofertaFam, v === 'restaurar' ? null : v)) openFamily(ofertaFam);
 });
 // O cartão das famílias de antes do corte: no Diário, sem outra janela aberta, até a pessoa fechar.
