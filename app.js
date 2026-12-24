@@ -6275,16 +6275,24 @@ function slideIn(els, n) {
 $('prevDay').onclick = () => step(-1);
 $('nextDay').onclick = () => step(1);
 $('dayTitle').onclick = calSheet;
-// Nas telas de dia, arrastar para o lado vale como as setas, com os mesmos limites (item 198): no Diário,
-// a visão Dia; nas Tendências, o Dia a dia, que anda 14 dias. Só toques na própria tela: botões de
-// registro, abas e janelas ficam de fora.
+// Tendência vizinha na ordem das guias (n: -1 anterior, 1 seguinte), com a mesma entrada lateral (item 199). Na
+// primeira e na última não acontece nada. A guia escolhida vai para o meio da fileira, para não ficar escondida.
+function trendSwipe(n) {
+  const keys = [...$('paneTrends').querySelectorAll('[data-ttab]')].map(b => b.dataset.ttab), to = keys[keys.indexOf(st.trend.tab) + n];
+  if (!to) return;
+  st.trend.tab = to; st.trend.info = null; window.scrollTo(0, 0); redrawTrends();
+  const row = $('paneTrends').querySelector('.trt'), sel = row.querySelector('[aria-selected="true"]').getBoundingClientRect(), box = row.getBoundingClientRect();
+  row.scrollLeft += sel.left + sel.width / 2 - box.left - box.width / 2;
+  slideIn($('paneTrends').querySelectorAll('.trs ~ *'), n);
+}
+// Nas telas de dia, arrastar para o lado (item 198): no Diário, na visão Dia, vale como as setas, com os
+// mesmos limites; nas Tendências, no Dia a dia, troca o tipo (sono, mamadas...). Só toques na própria tela: botões de registro, abas e janelas ficam de fora.
 const swipePane = () => st.tab === 'home' && st.view === 'day' ? '#paneHome' : st.tab === 'trends' && st.trend.mode === 'd' ? '#paneTrends' : '';
 onSwipe(t => !!swipePane() && !$('scrMain').hidden && !S && $('pop').hidden
     && (t === document.body || t === document.documentElement || !!t.closest?.(swipePane())) && !t.closest('input,textarea,select'),
   n => {
-    const arrow = st.tab === 'home' ? $(n < 0 ? 'prevDay' : 'nextDay') : $('paneTrends').querySelector(`[data-tnav="${n}"]`);
-    if (!arrow || arrow.disabled) return;
-    if (st.tab === 'home') step(n); else trendNav(n);
+    if (st.tab !== 'home') return trendSwipe(n);
+    if (!$(n < 0 ? 'prevDay' : 'nextDay').disabled) step(n);
   });
 // Hoje: volta para hoje, para os 7 dias que terminam hoje ou para o mês atual.
 $('toToday').onclick = () => {
