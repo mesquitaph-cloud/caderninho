@@ -25,6 +25,8 @@ export function criarCompra({ cap = () => globalThis.window?.Capacitor, chaves =
 
   // Liga o plugin na família certa. Em fila: duas chamadas juntas não configuram duas vezes nem trocam de
   // família no meio uma da outra. null = este aparelho não compra (site, ou sem chave).
+  // O plugin sai dentro de { P }, nunca sozinho: o objeto do Capacitor responde a qualquer nome, até "then", então
+  // o JavaScript o confunde com uma promessa e o await nunca termina (item 169).
   function entrar(familia) {
     const vez = fila.then(async () => {
       if (!familia || !chave()) return null;
@@ -32,7 +34,7 @@ export function criarCompra({ cap = () => globalThis.window?.Capacitor, chaves =
       // O plugin continua ligado quando a página recarrega (sair da conta): pergunta antes de configurar.
       if (!(await plugin.isConfigured()).isConfigured) await plugin.configure({ apiKey: chave(), appUserID: familia });
       else if ((await plugin.getAppUserID()).appUserID !== familia) await plugin.logIn({ appUserID: familia });
-      return plugin;
+      return { P: plugin };
     });
     fila = vez.catch(() => {});
     return vez;
@@ -52,7 +54,7 @@ export function criarCompra({ cap = () => globalThis.window?.Capacitor, chaves =
 
   async function restaurar(familia, pessoa) {
     try {
-      const P = await entrar(familia);
+      const P = (await entrar(familia))?.P;
       if (!P || !acesso((await P.restorePurchases()).customerInfo)) return false;
       await marcar(P, pessoa);
       minhas.add(familia);
@@ -66,7 +68,7 @@ export function criarCompra({ cap = () => globalThis.window?.Capacitor, chaves =
     // Os preços da loja, já formatados, ou null: { anual, anualMes, mensal, anualN, mensalN }.
     async precos(familia) {
       try {
-        const P = await entrar(familia), o = P && await pacotes(P);
+        const P = (await entrar(familia))?.P, o = P && await pacotes(P);
         pronta = !!o;
         if (!o) return null;
         const a = o.anual.product, m = o.mensal.product;
@@ -78,7 +80,7 @@ export function criarCompra({ cap = () => globalThis.window?.Capacitor, chaves =
     // (a janela da loja já avisa a pessoa).
     async assinar(plano, familia, pessoa) {
       try {
-        const P = await entrar(familia), o = P && await pacotes(P);
+        const P = (await entrar(familia))?.P, o = P && await pacotes(P);
         if (!o?.[plano]) return false;
         // Outra pessoa da família pode ter assinado agora há pouco: ninguém paga em dobro.
         await P.invalidateCustomerInfoCache();
@@ -99,7 +101,7 @@ export function criarCompra({ cap = () => globalThis.window?.Capacitor, chaves =
     // não grava nada: o banco só muda pelo aviso da RevenueCat (supabase/functions/revenuecat).
     async ativa(familia) {
       try {
-        const P = await entrar(familia), a = P && acesso(await info(P));
+        const P = (await entrar(familia))?.P, a = P && acesso(await info(P));
         return a ? { ate: a.expirationDate, renova: !!a.willRenew, minha: minhas.has(familia) } : null;
       } catch { return null; }
     },

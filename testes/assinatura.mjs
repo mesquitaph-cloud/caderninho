@@ -178,6 +178,30 @@ for (const [ap, ios] of APARELHOS) {
     const t = await texto(page, '#sheet');
     ok(t.includes('Renova em') && t.includes('Gerenciar') && !/R\$|Assinar\b/.test(t), 'aviso atrasado: assinante, sem preço: ' + t);
   });
+  // A loja que não responde não segura a linha Assinatura: ela e a folha aparecem, sem preços.
+  await caso(ap + ': loja sem resposta', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=gratis&compra=trava'); await casa(page);
+    await perfil(page);
+    ok(/Tudo aberto até/.test(await texto(page, '#profAssina')), 'loja travada: linha Assinatura aparece');
+    await page.click('#profAssina');
+    const t = await texto(page, '#sheet');
+    ok(t.includes('O Soneca completo') && !SEM_PRECO.test(t), 'loja travada: folha sem preços: ' + t);
+  });
+  await caso(ap + ': loja sem resposta, criar família', async page => {
+    await criar(page, ios + '&assinatura=gratis&compra=trava');
+    await page.locator('[data-oferta="gratis"]').waitFor({ timeout: 7000 });
+    ok(await page.locator('[data-oferta="anual"]').count() === 0, 'loja travada: oferta sem preços');
+    await page.click('[data-oferta="gratis"]'); await esperaTela(page, 'scrMain');
+  });
+  // Preços que chegam tarde entram sozinhos na oferta que já está na tela.
+  await caso(ap + ': preços tarde no onboarding', async page => {
+    await criar(page, ios + '&assinatura=gratis&compra=demora');
+    await page.locator('[data-oferta="gratis"]').waitFor({ timeout: 7000 });
+    ok(await page.locator('[data-oferta="anual"]').count() === 0, 'antes da loja responder: sem preços');
+    await page.locator('[data-oferta="anual"]').waitFor({ timeout: 7000 });
+    ok((await texto(page, '#scrOnb')).includes('R$ 99,90'), 'os preços entram quando chegam');
+  });
+
   // 3. Nada fica fechado (a trava é de outra etapa).
   await caso(ap + ': plano básico, nada fechado', async page => {
     await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=1'); await casa(page);

@@ -849,25 +849,48 @@ async function onbCreate() {
 // Sem data de corte no banco, asSit() é null e nada disto aparece. A compra passa só por compra.js. Nada é
 // fechado aqui: a trava é de outra etapa.
 let acesso = null, assin = null, precos = null, acessoDe = null, ofertaFam = null, asPlano = 'anual', asBusy = false;
+// asLoja: a última resposta da loja sobre a família; asVez: só a busca mais nova guarda o que a loja responder.
+let asLoja = null, asVez = 0;
+const AS_ESPERA = 4000;   // quanto quem chamou espera a loja; o que chegar depois entra sozinho na tela
 async function loadAcesso(fid) {
-  if (acessoDe !== fid) { acessoDe = fid; acesso = assin = null; }
+  if (acessoDe !== fid) { acessoDe = fid; acesso = assin = asLoja = null; }
   try {
     const { data, error } = await sb.rpc('acesso_da_familia', { p_family: fid });
     if (error || acessoDe !== fid) return;   // sem rede, fica a última resposta desta família
-    let a = (Array.isArray(data) ? data[0] : data) || null;
+    const a = (Array.isArray(data) ? data[0] : data) || null;
     const sit = situacao(a);
+    const l = sit === 'assinante' ? await sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle() : null;
+    if (acessoDe !== fid) return;
+    const vez = ++asVez;
+    // O banco respondeu: a linha Assinatura já aparece, sem depender da loja.
+    const guarda = () => {
+      // A loja já confirmou a assinatura e o aviso ao banco ainda não chegou: a tela mostra assinada.
+      const loja = sit === 'gratis' || sit === 'basico' ? asLoja : null;
+      acesso = loja ? { ...a, motivo: 'assinante', acesso_completo: true, termina_em: loja.ate } : a;
+      assin = loja ? { valida_ate: loja.ate, situacao: loja.renova ? 'ativa' : 'cancelada', quem_assinou: loja.minha ? st.user.id : null } : l?.data || null;
+      asDesenha(fid);
+    };
+    guarda();
     // Assinante também pergunta os preços: é o que diz se este aparelho abre a loja em "Gerenciar".
-    const [l, p, loja] = await Promise.all([sit === 'assinante' ? sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle() : null,
-      sit && sit !== 'pioneira' ? compra.precos(fid).catch(() => null) : null,
-      sit === 'gratis' || sit === 'basico' ? compra.ativa(fid) : null]);
-    let linha = l?.data || null;
-    // A loja já confirmou a assinatura e o aviso ao banco ainda não chegou: a tela mostra assinada.
-    if (loja) {
-      a = { ...a, motivo: 'assinante', acesso_completo: true, termina_em: loja.ate };
-      linha = { valida_ate: loja.ate, situacao: loja.renova ? 'ativa' : 'cancelada', quem_assinou: loja.minha ? st.user.id : null };
-    }
-    if (acessoDe === fid) { acesso = a; assin = linha; precos = p; }
+    const daLoja = Promise.all([sit && sit !== 'pioneira' ? compra.precos(fid).catch(() => null) : null,
+      sit === 'gratis' || sit === 'basico' ? compra.ativa(fid) : null]).then(([p, loja]) => {
+      if (vez !== asVez || acessoDe !== fid) return;
+      precos = p; asLoja = loja; guarda();
+    }).catch(() => {});
+    await Promise.race([daLoja, new Promise(r => setTimeout(r, AS_ESPERA))]);
   } catch {}
+}
+// Redesenha o que já está na tela quando o banco ou a loja respondem.
+function asDesenha(fid) {
+  if (st.family?.id === fid) {
+    render();
+    if (S?.mode === 'assina' && asSit()) {
+      const b = $('sheetIn').querySelector('.sbody')?.scrollTop || 0; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b;
+    }
+  }
+  // A oferta do onboarding aberta sem preços ganha os planos quando eles chegam.
+  const onb = $('scrOnb');
+  if (precos && ofertaFam === fid && !onb.hidden && onb.dataset.step === 'oferta' && !onb.querySelector('[data-oferta="anual"]')) onb.innerHTML = ofertaHtml({ precos });
 }
 const asSit = () => situacao(acesso);
 function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
