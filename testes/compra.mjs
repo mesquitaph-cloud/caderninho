@@ -15,26 +15,26 @@ const ATIVO = { entitlements: { active: { full_access: { expirationDate: '2028-0
 const NADA = { entitlements: { active: {} }, managementURL: null };
 
 // O plugin: M guarda o que foi chamado e o que responder.
-function monta({ plat = 'ios', chaves = { ios: 'appl_teste', android: 'goog_teste' }, pacotes = APPLE, ...M } = {}) {
+function monta({ plat = 'ios', chaves = { ios: 'appl_teste', android: 'goog_teste' }, pacotes = APPLE, prazo, ...M } = {}) {
   M.chamou = []; M.id = null; M.info ??= NADA; M.abertos = [];
   const anota = (...a) => M.chamou.push(a.join(':'));
   const P = {
-    isConfigured: async () => ({ isConfigured: !!M.id }),
+    isConfigured: async () => { if (M.prende) await M.prende; return { isConfigured: !!M.id }; },
     configure: async o => { anota('configure', o.apiKey, o.appUserID); M.id = o.appUserID; },
     getAppUserID: async () => ({ appUserID: M.id }),
     logIn: async o => { anota('logIn', o.appUserID); M.id = o.appUserID; },
-    getOfferings: async () => { if (M.semRede) throw erro('10'); return { all: { default: { availablePackages: pacotes } }, current: null }; },
+    getOfferings: async () => { await M.espera; if (M.semRede) throw erro('10'); return { all: { default: { availablePackages: pacotes } }, current: null }; },
     invalidateCustomerInfoCache: async () => {},
     getCustomerInfo: async () => ({ customerInfo: M.info }),
     setAttributes: async a => anota('quem', a.quem),
-    purchasePackage: async ({ aPackage }) => { anota('comprar', aPackage.product.identifier); if (M.falha) throw erro(M.falha); M.info = ATIVO; return { customerInfo: ATIVO }; },
+    purchasePackage: async ({ aPackage }) => { anota('comprar', aPackage.product.identifier); await new Promise(r => setTimeout(r, M.demoraNaCompra || 0)); if (M.falha) throw erro(M.falha); M.info = ATIVO; return { customerInfo: ATIVO }; },
     restorePurchases: async () => { anota('restaurar'); M.info = M.temCompra ? ATIVO : M.info; return { customerInfo: M.info }; },
   };
   // Como o plugin de verdade do Capacitor: um Proxy que responde a qualquer nome. O "then" dele nunca chama
   // ninguém, então quem resolver uma promessa com o plugin fica esperando para sempre (item 169).
   const proxy = new Proxy(P, { get: (t, nome) => nome in t ? t[nome] : () => {} });
   const Capacitor = plat ? { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => { anota('plugin', n); return proxy; } } : undefined;
-  return { M, c: criarCompra({ cap: () => Capacitor, chaves, abrir: u => M.abertos.push(u) }) };
+  return { M, c: criarCompra({ cap: () => Capacitor, chaves, prazo, abrir: u => M.abertos.push(u) }) };
 }
 
 // O plugin não pode sair sozinho de função async. Com prazo, para o erro aparecer em vez de o teste parar.
@@ -60,7 +60,8 @@ for (const [nome, op] of [['na web', { plat: null }], ['sem chave', { chaves: { 
   const { c } = monta({ pacotes: [] });
   ok(await c.precos('f1') === null && !c.disponivel(), 'sem produtos na loja: indisponível');
   const s = monta({ semRede: true });
-  ok(await s.c.precos('f1') === null && !s.c.disponivel() && await s.c.assinar('anual', 'f1', 'u') === false, 'sem rede: indisponível, e assinar devolve false');
+  ok(await s.c.precos('f1') === null && !s.c.disponivel() && await s.c.assinar('anual', 'f1', 'u') === 'loja', 'sem rede: indisponível, e assinar avisa');
+  ok(await monta({ pacotes: [] }).c.assinar('anual', 'f1', 'u') === 'loja', 'sem oferta: assinar avisa');
 }
 for (const [plat, pacotes, anual] of [['ios', APPLE, 'br.app.soneca.anual'], ['android', GOOGLE, 'soneca_anual:anual']]) {
   const { M, c } = monta({ plat, pacotes });
@@ -74,9 +75,35 @@ for (const [plat, pacotes, anual] of [['ios', APPLE, 'br.app.soneca.anual'], ['a
   await c.gerenciar();
   ok(M.abertos[0] === 'https://loja/gerir', plat + ': gerenciar abre o endereço da loja');
 }
-for (const [code, nome] of [['1', 'cancelou'], ['20', 'pendente'], ['10', 'sem rede na compra'], ['2', 'erro da loja']]) {
+for (const [code, nome, volta] of [['1', 'cancelou', false], ['20', 'pendente', false], ['10', 'sem rede na compra', 'loja'], ['2', 'erro da loja', 'loja']]) {
   const { M, c } = monta({ falha: code });
-  ok(await c.assinar('mensal', 'f1', 'u') === false && !M.chamou.includes('restaurar'), nome + ': false, sem quebrar');
+  ok(await c.assinar('mensal', 'f1', 'u') === volta && !M.chamou.includes('restaurar'), nome + ': ' + volta);
+}
+// Loja que não responde antes da compra: avisa no prazo, e a resposta atrasada não abre compra nenhuma.
+{
+  let solta;
+  const { M, c } = monta({ prazo: 50, espera: new Promise(r => { solta = r; }) });
+  ok(await c.assinar('anual', 'f1', 'u') === 'loja', 'loja sem resposta: avisa');
+  solta(); await new Promise(r => setTimeout(r, 30));
+  ok(!M.chamou.some(x => x.startsWith('comprar')), 'e não compra depois do aviso');
+}
+// Uma chamada do plugin que nunca responde não prende a fila: o segundo toque compra. A resposta atrasada da
+// primeira não configura de novo nem troca a família.
+{
+  let solta;
+  const { M, c } = monta({ prazo: 50, prende: new Promise(r => { solta = r; }) });
+  ok(await c.assinar('anual', 'f1', 'u') === 'loja' && await c.restaurar('f1', 'u') === 'loja', 'plugin preso: assinar e restaurar avisam');
+  M.prende = null;
+  await new Promise(r => setTimeout(r, 60));
+  ok(await c.assinar('anual', 'f2', 'u') === true, 'plugin preso: o segundo toque compra');
+  solta(); await new Promise(r => setTimeout(r, 30));
+  ok(M.id === 'f2' && M.chamou.filter(x => /^(configure|logIn)/.test(x)).length === 1, 'resposta atrasada: não configura de novo nem troca de família');
+  ok(M.chamou.filter(x => x.startsWith('comprar')).length === 1, 'e não compra duas vezes');
+}
+// A compra em si não tem prazo.
+{
+  const { c } = monta({ prazo: 50, demoraNaCompra: 150 });
+  ok(await c.assinar('anual', 'f1', 'u') === true, 'compra demorada: sem limite');
 }
 {
   const { M, c } = monta({ falha: '6', temCompra: true });
