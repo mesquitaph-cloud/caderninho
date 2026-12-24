@@ -30,8 +30,21 @@ function monta({ plat = 'ios', chaves = { ios: 'appl_teste', android: 'goog_test
     purchasePackage: async ({ aPackage }) => { anota('comprar', aPackage.product.identifier); if (M.falha) throw erro(M.falha); M.info = ATIVO; return { customerInfo: ATIVO }; },
     restorePurchases: async () => { anota('restaurar'); M.info = M.temCompra ? ATIVO : M.info; return { customerInfo: M.info }; },
   };
-  const Capacitor = plat ? { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => { anota('plugin', n); return P; } } : undefined;
+  // Como o plugin de verdade do Capacitor: um Proxy que responde a qualquer nome. O "then" dele nunca chama
+  // ninguém, então quem resolver uma promessa com o plugin fica esperando para sempre (item 169).
+  const proxy = new Proxy(P, { get: (t, nome) => nome in t ? t[nome] : () => {} });
+  const Capacitor = plat ? { isNativePlatform: () => true, getPlatform: () => plat, registerPlugin: n => { anota('plugin', n); return proxy; } } : undefined;
   return { M, c: criarCompra({ cap: () => Capacitor, chaves, abrir: u => M.abertos.push(u) }) };
+}
+
+// O plugin não pode sair sozinho de função async. Com prazo, para o erro aparecer em vez de o teste parar.
+{
+  const prazo = p => Promise.race([p, new Promise(r => setTimeout(r, 1000, 'travou'))]);
+  for (const [nome, chama] of [['precos', c => c.precos('f1')], ['ativa', c => c.ativa('f1')],
+    ['assinar', c => c.assinar('anual', 'f1', 'u')], ['restaurar', c => c.restaurar('f1', 'u')]]) {
+    if (await prazo(chama(monta().c)) !== 'travou') { ok(true); continue; }
+    console.log('FALHOU: plugin que responde a "then":', nome, 'não termina'); process.exit(1);
+  }
 }
 
 // O config.js de verdade: só chaves públicas, cada loja com a sua. Na web, mesmo com chave, nada liga.
