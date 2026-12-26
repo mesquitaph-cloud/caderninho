@@ -138,12 +138,24 @@ function daysSvg(days, evs, sleeps, now) {
   return s + '</svg>';
 }
 
+// Orientações agrupadas por consulta: o dia em que a resposta foi anotada.
+function byConsult(qs) {
+  const days = new Map();
+  for (const q of qs) { const d = q.asked_on || q.created_at.slice(0, 10); if (!days.has(d)) days.set(d, []); days.get(d).push(q); }
+  return [...days];
+}
+
+// Marcos seguem o período escolhido (item 217); o peso e as medidas continuam desde o nascimento.
+const inPeriod = (ms, a, now) => { const day = t => { const d = new Date(t); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  const from = day(a), to = day(now); return ms.filter(m => m.happened_on >= from && m.happened_on <= to); };
+
 /* ---------- a folha ---------- */
-// parts: { routine, symptoms, meds, growth, questions }. medPlan(id): como o remédio está programado
+// parts: { routine, symptoms, meds, growth }. questions e orients: só o que a família marcou. medPlan(id): como o remédio está programado
 // hoje (nulo se não está mais).
-export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengths = [], milestones, questions, parts, medPlan }) {
+export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengths = [], milestones, questions, orients = [], parts, medPlan }) {
   const today = startOfDay(now), birth = baby.birth_date;
   const td = (v, cls = '') => `<td${cls ? ` class="${cls}"` : ''}>${v}</td>`;
+  const marks = inPeriod(milestones, a, now);
   let h = '<article class="rp-paper">';
   h += `<header class="rp-head"><div><div class="rp-brand">${CAPI_PLAIN}Soneca</div><h1>${esc(baby.name)}</h1><p>${birth ? `Nasceu em ${ymdFull(birth)} · ${esc(ageText(birth))} em ${ddmm(now)}/${new Date(now).getFullYear()}` : 'Sem data de nascimento anotada'}</p></div>`
     + `<div class="rp-per"><b>${esc(periodTitle(a, today))}</b>${plural(R.days.length, 'dia', 'dias')}, até hoje às ${hm(now)}</div></header>`;
@@ -162,12 +174,10 @@ export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengt
     } else if (weights.length) w += `<p>${esc(kg(weights[0].grams))} em ${ymdFull(weights[0].measured_on)}${weights[0].note ? ' · ' + esc(weights[0].note) : ''}</p>`;
     else w += '<p class="rp-none">Nenhum peso anotado.</p>';
     w += '</section>';
-    let m = '<section class="rp-sec"><h2>Marcos</h2>';
-    m += milestones.length
-      ? `<table><thead><tr><th>Marco</th><th>Dia</th><th class="n">Idade</th></tr></thead><tbody>${milestones.map(x => `<tr>${td(esc(x.title))}${td(ymdDdmm(x.happened_on))}${td(esc(ageAt(birth, x.happened_on)), 'n')}</tr>`).join('')}</tbody></table>`
-      : '<p class="rp-none">Nenhum marco anotado.</p>';
+    // Sem marco no período, a parte de marcos não aparece.
+    const m = marks.length ? `<section class="rp-sec"><h2>Marcos</h2><table><thead><tr><th>Marco</th><th>Dia</th><th class="n">Idade</th></tr></thead><tbody>${marks.map(x => `<tr>${td(esc(x.title))}${td(ymdDdmm(x.happened_on))}${td(esc(ageAt(birth, x.happened_on)), 'n')}</tr>`).join('')}</tbody></table></section>` : '';
     // Com as curvas, os dois gráficos ocupam a largura toda e os marcos vêm embaixo.
-    h += w.includes('rp-curves') ? `${w}${m}</section>` : `<div class="rp-cols">${w}${m}</section></div>`;
+    h += !m || w.includes('rp-curves') ? w + m : `<div class="rp-cols">${w}${m}</div>`;
   }
 
   if (parts.routine) {
@@ -218,9 +228,14 @@ export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengt
     h += '</section>';
   }
 
-  if (parts.questions && questions.length) {
+  if (questions.length) {
     h += '<section class="rp-sec"><h2>Dúvidas da família</h2><ul class="rp-q">'
       + questions.map(q => `<li><span>${esc(q.body)} <small>· anotada em ${ddmm(Date.parse(q.created_at))}</small></span></li>`).join('') + '</ul></section>';
+  }
+
+  if (orients.length) {
+    h += '<section class="rp-sec"><h2>Orientações do pediatra</h2><ul class="rp-q rp-or">'
+      + byConsult(orients).map(([d, l]) => l.map(q => `<li><span>${esc(q.body)} <small>· consulta de ${ymdDdmm(d)}</small><span class="rp-ans">${q.answer ? esc(q.answer) : 'Sem resposta anotada'}</span></span></li>`).join('')).join('') + '</ul></section>';
   }
 
   h += `<footer class="rp-foot"><span>Feito pelo Soneca com o que a família anotou. Só junta o que foi registrado: dia sem anotação não é dia sem mamada. Não avalia nem compara com outros bebês.</span>`
@@ -229,7 +244,7 @@ export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengt
 }
 
 // O mesmo relatório em texto, para copiar e mandar por mensagem.
-export function reportPlain({ baby, a, now, stats: R, evs, weights, lengths = [], milestones, questions, parts, medPlan }) {
+export function reportPlain({ baby, a, now, stats: R, evs, weights, lengths = [], milestones, questions, orients = [], parts, medPlan }) {
   const today = startOfDay(now), birth = baby.birth_date, out = [];
   out.push(`Relatório de ${baby.name} para o pediatra, pelo Soneca`);
   if (birth) out.push(`Nasceu em ${ymdFull(birth)} · ${ageText(birth)}`);
@@ -238,7 +253,8 @@ export function reportPlain({ baby, a, now, stats: R, evs, weights, lengths = []
     out.push('', 'Peso:');
     out.push(...(weights.length ? weights.map(w => `• ${ymdDdmm(w.measured_on)}: ${kg(w.grams)}${w.note ? ' (' + w.note + ')' : ''}`) : ['• nenhum anotado']));
     if (lengths.length) out.push('', 'Comprimento:', ...lengths.map(w => `• ${ymdDdmm(w.measured_on)}: ${cmText(w.cm)}${w.note ? ' (' + w.note + ')' : ''}`));
-    if (milestones.length) out.push('', 'Marcos:', ...milestones.map(m => `• ${m.title}: ${ymdDdmm(m.happened_on)}${birth ? ' (' + ageAt(birth, m.happened_on) + ')' : ''}`));
+    const marks = inPeriod(milestones, a, now);
+    if (marks.length) out.push('', 'Marcos:', ...marks.map(m => `• ${m.title}: ${ymdDdmm(m.happened_on)}${birth ? ' (' + ageAt(birth, m.happened_on) + ')' : ''}`));
   }
   if (parts.routine && R.avg) {
     const A = R.avg;
@@ -259,7 +275,9 @@ export function reportPlain({ baby, a, now, stats: R, evs, weights, lengths = []
     out.push('', 'Remédios:');
     out.push(...R.meds.map(g => `• ${g.name}${g.amount ? ' ' + g.amount : ''}${medPlan(g.id) ? ', ' + medPlan(g.id) : ''}: ${plural(g.given.length, 'dose dada', 'doses dadas')}${g.skipped.length ? ', ' + plural(g.skipped.length, 'pulada', 'puladas') : ''}`));
   }
-  if (parts.questions && questions.length) out.push('', 'Dúvidas da família:', ...questions.map(q => '• ' + q.body));
+  if (questions.length) out.push('', 'Dúvidas da família:', ...questions.map(q => '• ' + q.body));
+  if (orients.length) out.push('', 'Orientações do pediatra:', ...byConsult(orients).flatMap(([d, l]) => [`Consulta de ${ymdDdmm(d)}`,
+    ...l.map(q => `• ${q.body}\n  → ${q.answer || 'Sem resposta anotada'}`)]));
   out.push('', 'Só junta o que a família anotou no Soneca.');
   return out.join('\n');
 }

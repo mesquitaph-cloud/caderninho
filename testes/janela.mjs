@@ -71,9 +71,9 @@ ok(counterHtml(3, ana).includes('Faltam 2 dias de sonecas anotadas para a janela
 ok(counterHtml(4, caio).includes('Falta 1 dia de sonecas anotadas para a janela vir dos registros do Caio.'), 'contador no singular, masculino');
 ok(counterHtml(0, alex).includes('Faltam 5 dias de sonecas anotadas para a janela vir dos registros do/a Alex.'), 'contador sem sexo anotado: forma com barra');
 ok(novTitle(ana) === 'Novidade: a janela de sono da Ana', 'novidade: título');
-ok(novText(ana, true) === 'Agora o Soneca mostra a janela de sono a partir dos registros da própria Ana. Para desligar, vá em Família > Sono.', 'novidade com os 5 dias');
-ok(novText(caio, true) === 'Agora o Soneca mostra a janela de sono a partir dos registros do próprio Caio. Para desligar, vá em Família > Sono.', 'novidade, masculino');
-ok(novText(ana, false) === 'Agora o Soneca vai passar a mostrar a janela de sono a partir dos registros da Ana quando houver 5 dias de sono anotados. Para desligar, vá em Família > Sono.', 'novidade antes dos 5 dias');
+ok(novText(ana, true) === 'Agora o Soneca mostra a janela de sono a partir dos registros da própria Ana. Para desligar, vá em Família > Rotina de sono.', 'novidade com os 5 dias');
+ok(novText(caio, true) === 'Agora o Soneca mostra a janela de sono a partir dos registros do próprio Caio. Para desligar, vá em Família > Rotina de sono.', 'novidade, masculino');
+ok(novText(ana, false) === 'Agora o Soneca vai passar a mostrar a janela de sono a partir dos registros da Ana quando houver 5 dias de sono anotados. Para desligar, vá em Família > Rotina de sono.', 'novidade antes dos 5 dias');
 const limpo = h => h.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
 ok(limpo(newWinHtml('primeira', ana, [30 * MIN, 80 * MIN])) === '|Parabéns, com os registros de sono da Ana, agora o Soneca conseguiu calcular a janela de sono dela.|i|30 min a 1h20|acordada|Entendi|', 'popup da primeira janela do bebê');
 ok(limpo(newWinHtml('nova', caio, ref, [55 * MIN, 100 * MIN])) === '|Nova janela de sono do Caio|i|Agora:|1h a 1h45|acordado|Antes: 55 min a 1h40.|Entendi|', 'popup da janela recalculada, masculino');

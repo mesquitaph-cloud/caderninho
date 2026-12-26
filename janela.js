@@ -349,7 +349,7 @@ export function novText(b, own) {
   const f = forms(b.sex);
   return (own ? 'Agora o Soneca mostra a janela de sono a partir dos registros ' + f.da + ' ' + f.propria + ' ' + b.name + '.'
               : 'Agora o Soneca vai passar a mostrar a janela de sono a partir dos registros ' + f.da + ' ' + b.name + ' quando houver 5 dias de sono anotados.')
-    + ' Para desligar, vá em Família > Sono.';
+    + ' Para desligar, vá em Família > Rotina de sono.';
 }
 export const NOV_ASK = 'Avisar no celular quando a janela de sono estiver chegando?';
 

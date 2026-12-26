@@ -184,8 +184,8 @@ if (CEN === 'app-convite') {
 
 // "app-remedio": finge o app do Android, com avisos de mentira guardados em window.avisos (pendentes)
 // e window.tocarAviso(n) para fingir o toque. Mais um remédio de 8 em 8 horas.
-if (CEN === 'app-remedio' || CEN === 'app-tarefas' || CEN === 'app-janela' || CEN === 'app-antes' || CEN === 'app-conta-nova' || CEN === 'onb-app') {
-  const real = window.Capacitor, perm = { display: CEN === 'app-antes' ? 'granted' : 'prompt' }, taps = [];
+if (CEN === 'app-remedio' || CEN === 'app-tarefas' || CEN === 'app-janela' || CEN === 'app-antes' || CEN === 'app-conta-nova' || CEN === 'onb-app' || CEN.startsWith('app-fam223')) {
+  const real = window.Capacitor, perm = { display: CEN === 'app-antes' || CEN.startsWith('app-fam223') ? 'granted' : 'prompt' }, taps = [];
   window.avisos = [];
   window.tocarAviso = n => taps.forEach(f => f({ notification: n }));
   const LN = {
@@ -427,6 +427,34 @@ if (CEN === 'tarefas' || CEN === 'app-tarefas') {
   const d = T.entries.filter(e => e.kind === 'diaper').at(-1);
   if (d) T.entries.push({ id: 'oint-1', family_id: fam, baby_id: baby, kind: 'ointment', at: d.at, ointments: ['Bepantol', 'Hipoglós'], diaper_id: d.id,
                           author_id: d.author_id, created_at: d.at });
+}
+
+// "app-fam223" (item 223): a Família com uma linha por tela. Noite das 19h às 6h, Vitamina D às 20:00, Banho às
+// 19:00 e Banho de sol às 9h já feito. Às 17:30 nada está atrasado; às 20:30, o remédio e o banho estão.
+// "app-fam223-vazio": sem remédio e sem tarefa.
+if (CEN.startsWith('app-fam223')) {
+  window.testeBvDesde = NOW + 1e9;   // sem cartões de boas-vindas
+  const fam = T.babies[0].family_id, baby = T.babies[0].id, made = new Date(NOW - 5 * DAY).toISOString();
+  T.babies[0].night = [{ from: ymd(NOW - 30 * DAY), start: 19, end: 6 }];
+  T.babies.forEach(b => Object.assign(b, { feeding: 'both', bottle_milk: 'breast_milk' }));   // sem os popups de novidade
+  localStorage.setItem('cad-nov60-' + U.me, '1');
+  T.babies.forEach(b => { for (const k of ['cad-mamadeira98-', 'cad-medalert-', 'cad-tarefaalert-']) localStorage.setItem(k + b.id, '1'); });
+  T.medicines.length = 0; T.routines = T.routines || []; T.routines.length = 0;
+  // "app-fam223-consulta" (item 225): o mesmo, com duas dúvidas sem resposta e três orientações de duas consultas.
+  const day = n => ymd(NOW - n * DAY), q = (id, body, n, answer = null) => ({ id, family_id: fam, baby_id: baby, body, asked_on: answer ? day(n) : null, answer, created_at: new Date(NOW - (n + 1) * DAY).toISOString() });
+  T.questions = CEN === 'app-fam223-vazio' ? [] : [
+    q('q-1', 'Quando começar a introdução alimentar?', 3), q('q-2', 'Pode usar protetor solar?', 1),
+    q('q-3', 'É normal ficar 3 dias sem cocô?', 12, 'Se estiver mamando bem e a barriga mole, pode esperar.'),
+    q('q-4', 'Precisa acordar para mamar?', 12, 'Não precisa mais, o peso está subindo.'),
+    q('q-5', 'Como limpar o nariz entupido?', 42, 'Soro fisiológico antes das mamadas.')];
+  // Um peso anotado na consulta de 12 dias atrás, para o período "Desde a última consulta" (itens 217 e 225).
+  if (CEN === 'app-fam223-consulta') T.weights.push({ id: 'w-con', family_id: fam, baby_id: baby, measured_on: day(12), grams: 5900, cm: 59.5, note: 'Consulta com o pediatra' });
+  if (CEN !== 'app-fam223-vazio') {
+    T.medicines.push({ id: 'm-1', family_id: fam, baby_id: baby, name: 'Vitamina D', amount: '2 gotas', schedule: 'fixed', times: ['20:00:00'], every_hours: null, start_date: ymd(NOW - 5 * DAY), days: null, stopped_at: null, created_by: U.me, created_at: made });
+    const task = (id, kind, x) => ({ id, family_id: fam, baby_id: baby, kind, name: null, schedule: 'fixed', times: null, per_day: null, items: null, stopped_at: null, created_by: U.me, created_at: made, ...x });
+    T.routines.push(task('r-b', 'bath', { times: ['19:00:00'], night: true }), task('r-m', 'massage', { schedule: 'need', night: true }), task('r-s', 'sunbath', { times: ['09:00:00'] }));
+    T.entries.push({ id: 'sol-1', family_id: fam, baby_id: baby, kind: 'sunbath', at: new Date(new Date(NOW).setHours(9, 5, 0, 0)).toISOString(), author_id: U.me });
+  }
 }
 
 // Onboarding novo e janela de sono (itens 40, 46, 47, 57, 60 e 61; 13/11).
