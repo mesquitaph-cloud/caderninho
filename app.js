@@ -1261,7 +1261,7 @@ for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => {
 // Botões da família. Canal ao vivo à parte: antes do 008 a tabela não existe, e ela no mesmo canal
 // dos registros poderia derrubar a sincronização de tudo.
 // Mudou algo vindo de outro celular: redesenha a tela e, se estiver aberta, a lista de remédios.
-function refresh() { if (!S) render(); else if (S.mode === 'meds') { render(); drawMeds(); } else if (S.mode === 'tasks' || S.mode === 'task') { render(); redrawTasks(); } }
+function refresh() { if (!S) render(); else if (S.mode === 'meds') { render(); drawMeds(); } else if (S.mode === 'tasks' || S.mode === 'task') { render(); redrawTasks(); } else if (S.mode === 'sono') { render(); drawSono(); } }
 
 function subscribe(fid) {
   if (st.channel) sb.removeChannel(st.channel);
@@ -1722,14 +1722,14 @@ const ruleMemo = new WeakMap();
 const ruleOf = b => { if (!b) return OLD_RULE; let r = ruleMemo.get(b); if (!r) ruleMemo.set(b, r = nightRule(b)); return r; };
 // "Lembrar de começar a rotina da noite?" (item 102): o cartão da rotina da noite, para a família toda (030).
 async function setNightCard(on) {
-  st.nightCard = on; render();
+  st.nightCard = on; render(); redrawSono();
   const { error } = await sb.from('family_settings').upsert({ family_id: st.family.id, night_card: on });
-  if (error) { st.nightCard = !on; render(); toast(errMsg(error)); }
+  if (error) { st.nightCard = !on; render(); redrawSono(); toast(errMsg(error)); }
 }
 async function setTrack(on) {
-  st.track = on; render(); winSyncLater(); remLater();
+  st.track = on; render(); redrawSono(); winSyncLater(); remLater();
   const { error } = await sb.from('family_settings').upsert({ family_id: st.family.id, sleep_track: on });
-  if (error) { st.track = !on; render(); winSyncLater(); remLater(); toast(errMsg(error)); }
+  if (error) { st.track = !on; render(); redrawSono(); winSyncLater(); remLater(); toast(errMsg(error)); }
 }
 // A tela de edição: Começa (16h a 23h), Termina (4h a 9h), a régua de 24 h e os exemplos no botão i.
 function nightSheet(b) {
@@ -1770,7 +1770,7 @@ async function saveNight(btn) {
   busy(btn, false);
   if (error || !data?.length) return err('nErr', errMsg(error));
   b.night = night; ruleMemo.delete(b);
-  closeSheet(); toast('Salvo');
+  const up = S?.up; leaveSheet(); if (up) render(); toast('Salvo');
 }
 function nightAction(a, b) {
   if (a === 'nInfo') { S.info = !S.info; return drawNight(); }
@@ -3782,8 +3782,9 @@ function medSub() {
 
 /* ---------- Remédio e tarefa: a mesma estrutura (item 113): lista → tela do item → formulário ---------- */
 const fromList = from => from === 'meds' || from === 'tasks';
-function rHead(title, sub, { back, edit, trash } = {}) {
+function rHead(title, sub, { back, edit, trash, info } = {}) {
   return `<div class="grab"></div><div class="shead rhead">${back ? `<button class="rbk" data-act="${back}" aria-label="Voltar">${BACK}</button>` : ''}<h3>${esc(title)}${sub ? `<span class="ps">${esc(sub)}</span>` : ''}</h3><div class="rt">`
+    + (info ? `<button class="tri" data-act="${info.act}" aria-label="${info.label}">i</button>` : '')
     + (edit ? `<button class="tr" data-act="${edit}" aria-label="Editar">${ICON.edit}</button>` : '')
     + (trash ? `<button class="tr" data-act="${trash}" aria-label="Tirar da rotina">${TRASH}</button>` : '')
     + '<button class="x" data-act="close" aria-label="Fechar">×</button></div></div>';
@@ -3819,7 +3820,7 @@ function drawMeds() {
   const meds = activeMeds(), today = todayDoses();
   const body = meds.length ? `<div class="tlist">${meds.map(m => rRow('mOpen', m.id, 'med', m.name, [m.amount, medSched(m)].filter(Boolean).join(' · '), rNext(today.filter(d => d.m.id === m.id), 'med'))).join('')}</div>`
     : '<p class="dim tvazio">Nenhum remédio programado.</p>';
-  rPanel(rHead('Remédios', 'de ' + st.baby.name), body, '<button class="save" data-act="newMed">Programar remédio</button><button class="rlink" data-act="looseMed">Anotar dose avulsa</button>');
+  rPanel(rHead('Remédios', 'de ' + st.baby.name), body + fRemind(), '<button class="save" data-act="newMed">Programar remédio</button><button class="rlink" data-act="looseMed">Anotar dose avulsa</button>');
 }
 // A tela de um remédio: Hoje, últimos dias e o lápis para editar.
 function medItem(id, from) { S = { mode: 'med', id, from }; drawMed(); }
@@ -4297,13 +4298,37 @@ const taskAlertKey = id => 'cad-tarefaalert-' + id;
 const taskAlertOn = () => !!st.baby && lsGet(taskAlertKey(st.baby.id)) === '1';
 function drawTasks() {
   const body = st.routines.length ? `<div class="tlist">${st.routines.map(taskRow).join('')}</div>` : `<div class="lake">${CAPI.replace(' class="capi"', '')}</div>`;
-  // Item 145: o botão está sempre aqui. Com a rotina de hoje feita, vira o aviso "iniciada", sem ação.
-  const fim = !!st.baby && st.routinesFor === st.baby.id && n82Steps().every(([k, n]) => n82Done(k, n));
-  const start = fim ? `<div class="nrstart done" role="status">${CHECK}<span>${N82_TIT}</span></div>`
-    : '<button class="nrstart" data-act="nrStart"><span class="sgi">Iniciar rotina da noite</span></button>';
-  const night = `<div class="tlist nrgo">${rRow('nrOpen', '', 'sleep', 'Rotina da noite', '')}${start}</div>`;
-  rPanel(rHead('Tarefas', 'de ' + st.baby.name), night + body,'<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
+  const night = `<div class="nrgo">${nrStartBtn()}</div>`;
+  rPanel(rHead('Tarefas', 'de ' + st.baby.name), night + body + fRemind(), '<button class="save" data-act="tNew">Programar tarefa</button><button class="rlink" data-act="tLoose">Anotar tarefa avulsa</button>');
 }
+// Item 145: o botão está sempre em Tarefas e em Rotina de sono. Com a rotina de hoje feita, vira o aviso "iniciada", sem ação.
+function nrStartBtn() {
+  const fim = !!st.baby && st.routinesFor === st.baby.id && n82Steps().every(([k, n]) => n82Done(k, n));
+  return fim ? `<div class="nrstart done" role="status">${CHECK}<span>${N82_TIT}</span></div>`
+    : '<button class="nrstart" data-act="nrStart"><span class="sgi">Iniciar rotina da noite</span></button>';
+}
+// Rotina de sono (item 223): a tela que a linha da Família abre. Junta o que era o bloco da Família e a
+// montagem da rotina da noite, que ficava em Tarefas.
+function sonoSheet() { if (!st.baby) return closeSheet(); S = { mode: 'sono' }; drawSono(); }
+function drawSono() {
+  const b = st.baby, names = [N82_CALM, ...st.routines.filter(r => r.night).map(taskName)];
+  const body = `<button class="fc frow" data-act="editNight"><span>Noite do bebê</span><span class="fval">${esc(nightText(nightNow(b)))}</span>${fGo('Mudar')}</button>`
+    + `<div class="nsg"><button class="fc" data-act="nrOpen"><span class="ftop"><span>Rotina da noite</span>${fGo('Editar')}</span>${names.map(n => `<small>${esc(n)}</small>`).join('')}</button>${nrStartBtn()}</div>`
+    + `<div class="nsg">${fSwitch('sleepTrack', st.track !== false, 'Mostrar a próxima janela de sono?')}${fSwitch('nightCard', st.nightCard !== false, 'Lembrar de começar a rotina da noite?')}</div>`
+    + fRemind();
+  rPanel(rHead('Rotina de sono', 'de ' + b.name, { info: { act: 'sonoInfo', label: 'Sobre a rotina de sono' } }), `<div class="sono">${body}</div>`);
+}
+const redrawSono = () => { if (S?.mode === 'sono') drawSono(); };
+function sonoAction(a, v, btn) {
+  if (a === 'sonoInfo') return sonoInfoSheet();
+  if (a === 'editNight') { nightSheet(st.baby); S.up = 'sono'; return; }
+  if (a === 'nrOpen') return nightRoutine('sono');
+  if (a === 'nrStart') return nightStart(btn);
+  if (a === 'sleepTrack') return setTrack(st.track === false);
+  if (a === 'nightCard') return setNightCard(st.nightCard === false);
+}
+// O × e o "voltar" de uma folha aberta por cima de Rotina de sono voltam para ela.
+const leaveSheet = () => S?.up === 'sono' ? sonoSheet() : closeSheet();
 // Programar: primeiro escolhe qual tarefa. As que já estão na rotina não aparecem (a outra tarefa pode ter várias).
 function pickSheet(nr) {
   S = { mode: 'taskpick', nr: nr || null };
@@ -4311,7 +4336,7 @@ function pickSheet(nr) {
   rPanel(rHead('Programar tarefa', 'de ' + st.baby.name, { back: nr ? 'nrBack' : '' }), `<div class="tlist">${free.map(([k, n]) => `<button class="trow" data-act="tPick" data-val="${k}"><span class="ti">${ICON[k]}</span><span><b>${esc(n)}</b></span><span></span><span class="cv" aria-hidden="true">›</span></button>`).join('')}</div>`);
 }
 // A rotina da noite num lugar só: marca quais tarefas entram, sem abrir uma por uma. A ação de ambiente é
-// fixa. Tarefa criada daqui entra nas Tarefas e já volta marcada. from: 'card' (Diário) ou 'tasks'.
+// fixa. Tarefa criada daqui entra nas Tarefas e já volta marcada. from: 'card' (Diário) ou 'sono' (Rotina de sono).
 function nightRoutine(from, sel) {
   S = { mode: 'nightr', from, err: '', sel: new Set(sel || st.routines.filter(r => r.night).map(r => r.id)) };
   drawNightRoutine();
@@ -4321,7 +4346,7 @@ function drawNightRoutine() {
   const body = '<div class="olist">' + line(true, N82_CALM, 'disabled')
     + st.routines.map(r => line(S.sel.has(r.id), taskName(r), `data-act="nrPick" data-val="${esc(r.id)}"`)).join('')
     + '</div><button class="ghost nradd" data-act="nrAdd">+ Adicionar tarefa</button>';
-  rPanel(rHead('Rotina da noite', 'de ' + st.baby.name, { back: S.from === 'tasks' ? 'toTasks' : '' }), body, rSave('care', 'Salvar', 'nrSave'));
+  rPanel(rHead('Rotina da noite', 'de ' + st.baby.name, { back: S.from === 'sono' ? 'toSono' : '' }), body, rSave('care', 'Salvar', 'nrSave'));
 }
 // Item 145: leva a Hoje e o cartão aparece (ver n82Visible). Confirma como os outros botões; nada é gravado aqui,
 // quem grava são as marcas do cartão.
@@ -4331,7 +4356,7 @@ async function nightStart(btn) {
   lsSet(N82_FORCA, localDate(Date.now())); n82Stuck = false;
   await conf?.done;
   closeSheet();
-  window.scrollTo(0, 0);
+  if (st.tab !== 'home') goTab('home'); else window.scrollTo(0, 0);
 }
 async function saveNightRoutine(btn) {
   const s0 = S, conf = startConfirm(btn);
@@ -4343,7 +4368,7 @@ async function saveNightRoutine(btn) {
     st.routines = st.routines.map(r => ids.includes(r.id) ? { ...r, night: on } : r);
   }
   await conf?.done;
-  if (S === s0) { if (s0.from === 'tasks') tasksSheet(); else closeSheet(); }
+  if (S === s0) { if (s0.from === 'sono') sonoSheet(); else closeSheet(); }
   render(); toast('Salvo');
 }
 // Tarefa programada abre a tela dela; tarefa nova, o formulário. from: de onde veio. ret: a Fralda esperando.
@@ -4452,7 +4477,7 @@ function taskInput(el) {
 }
 async function taskAction(a, v, btn) {
   if (a === 'toTasks') return tasksSheet();
-  if (a === 'nrOpen') return nightRoutine('tasks');
+  if (a === 'toSono') return sonoSheet();
   if (a === 'nrStart') return nightStart(btn);
   if (a === 'nrBack') return nightRoutine(S.nr.from, S.nr.sel);
   if (S.mode === 'nightr') {
@@ -5006,21 +5031,27 @@ async function saveName(btn) {
 const FP = { invite: null, kin: false };   // o link de convite gerado
 const NONE = 'Não informado';
 /* Família (item 102; prévia v03 aprovada pelo Patrick em 27/11: https://claude.ai/artifact/UVrqXdXucV38oAd1Dpc7nh).
-   Um assunto, um lugar: Sobre o bebê, Rotina de sono, Remédios e cuidados, Consulta com o pediatra e Nosso time. */
+   Um assunto, um lugar: Sobre o bebê, as linhas Rotina de sono, Remédios e Tarefas (item 223), Consulta com o pediatra e Nosso time. */
 const feedLines = b => [[{ breast: 'Peito', bottle: 'Mamadeira', both: 'Peito e mamadeira' }[b.feeding],
   { breast_milk: 'Leite materno', formula: 'Fórmula', both: 'Leite + Fórmula' }[b.bottle_milk]].filter(Boolean).join(' · '),
   b.eats_food == null ? '' : b.eats_food ? 'Já come' : 'Ainda não come'].filter(Boolean);
 const oBebe = b => artigo(b, 'a ', 'o ', '') + b.name;
 const fGo = t => `<span class="fgo">${t ? t + ' ' : ''}›</span>`;
 const fBlock = (id, title, body, extra = '') => `<section class="fb" id="${id}"><div class="fbh"><h4>${esc(title)}</h4>${extra}</div>${body}</section>`;
-const fRemind = () => medNotif ? '<div class="fc frow"><span>Me ajude a lembrar disso</span><button class="fpill" data-act="goNotif">Notificações ›</button></div>' : '';
+const fRemind = () => medNotif ? '<div class="fc frow fremind"><span>Me ajude a lembrar disso</span><button class="fpill" data-act="goNotif">Notificações ›</button></div>' : '';
 const fSwitch = (act, on, t) => `<button class="fc frow" role="switch" aria-checked="${on}" data-act="${act}"><span>${t}</span><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`;
+// Família (item 223): as três telas, cada uma numa linha, com o resumo à direita e o contador de atrasados.
+const fLine = (act, name, sum, n = 0) => `<button class="fc frow fline" data-act="${act}"${n ? ` aria-label="${esc([name, sum].filter(Boolean).join(', ') + pendingText(n))}"` : ''}><span>${name}</span><span class="fval">${esc(sum || '')}</span>${badge(n)}${fGo('')}</button>`;
+// O próximo horário de hoje que ainda não chegou nem foi marcado (o atrasado já está no contador).
+const nextMed = () => { const d = todayDoses().filter(d => !d.e && d.state !== 'skip' && d.due >= Date.now()).sort((a, b) => a.due - b.due)[0]; return d && { name: d.m.name, hh: d.hhmm }; };
+function nextTask() {
+  const x = st.routines.filter(r => r.schedule === 'fixed').flatMap(r => taskSlots(r).map(s => ({ ...s, r })))
+    .filter(s => !s.e && !isOff(s.id) && s.due >= Date.now()).sort((a, b) => a.due - b.due)[0];
+  return x && { name: taskName(x.r), hh: x.hh || x.hhmm };
+}
 // Uma linha por item, com o toque que abre; e a linha que acrescenta.
 const fRow = (act, val, text, go = '', n = 0) => `<button class="fc frow" data-act="${act}"${val != null ? ` data-val="${esc(val)}"` : ''}${n ? ` aria-label="${esc(text)}${pendingText(n)}"` : ''}><span>${esc(text)}</span>${badge(n)}${fGo(go)}</button>`;
-const fSub = (title, color, body) => `<div class="fsub"><h5 style="--sw:var(${color})"><i></i>${title}</h5>${body}</div>`;
 const fAdd = (act, t) => `<button class="ghost" data-act="${act}">${t}</button>`;
-const medLine = m => m.name + ' · ' + (m.schedule === 'prn' ? 'quando precisar' : m.schedule === 'every' ? `de ${m.every_hours} em ${m.every_hours} horas` : 'todo dia às ' + medTimes(m).join(' e '));
-const careLine = r => taskName(r) + ' · ' + (r.schedule === 'fixed' ? 'todo dia às ' + taskTimes(r).join(' e ') : r.schedule === 'count' ? (r.per_day === 1 ? '1 vez por dia' : r.per_day + ' vezes por dia') : r.schedule === 'need' ? 'quando precisar' : 'a cada troca');
 const qDay = q => q.asked_on || localDate(Date.parse(q.created_at));
 const answered = () => st.questions.filter(q => q.answer || q.asked_on).sort((a, b) => qDay(a) < qDay(b) ? 1 : qDay(a) > qDay(b) ? -1 : byCreated(a, b));
 const unanswered = () => openQuestions().filter(q => !q.answer);
@@ -5028,15 +5059,12 @@ function famBaby(b) {
   const meds = st.meds.filter(m => medEnd(m) > startOfDay(Date.now())), c = nightNow(b);
   let h = `<header class="hcard"><div class="baby">${babyIdent(b)}</div></header>`;
   h += fBlock('famSobre', 'Sobre ' + oBebe(b), `<button class="fc" data-act="editBaby" data-val="${esc(b.id)}"><span class="ftop"><span>${esc([b.birth_date ? 'Nasceu ' + fullDate(b.birth_date) : null, { F: 'Menina', M: 'Menino' }[b.sex]].filter(Boolean).join(' · ') || NONE)}</span>${fGo('Editar')}</span>${feedLines(b).map(t => `<small>${esc(t)}</small>`).join('')}</button>`);
-  h += fBlock('famSleep', 'Rotina de sono ' + deName(b),
-    `<button class="fc frow" data-act="editNight" data-val="${esc(b.id)}"><span>Noite do bebê</span><span class="fval">${esc(nightText(c))}</span>${fGo('Mudar')}</button>`
-    + fSwitch('sleepTrack', st.track !== false, 'Mostrar a próxima janela de sono?')
-    + fSwitch('nightCard', st.nightCard !== false, 'Lembrar de começar a rotina da noite?')
-    + fRemind(), '<button class="tri" data-act="sonoInfo" aria-label="Sobre a rotina de sono">i</button>');
-  h += fBlock('famRotina', 'Remédios e cuidados ' + deName(b),
-    fSub('Remédios', '--c-med', meds.map(m => fRow('oneMed', m.id, medLine(m), '', lateMeds(m.id))).join('') + fAdd('newMed', '+ Programar remédio'))
-    + fSub('Cuidados', '--c-care', st.routines.map(r => fRow('openCare', r.id, careLine(r), '', lateTasks(r.id))).join('') + fAdd('newCare', '+ Programar cuidado'))
-    + (medNotif ? `<div class="fsub">${fRemind()}</div>` : ''));
+  const nm = nextMed(), nt = nextTask();
+  h += `<section class="fb" id="famRotina">`
+    + fLine('openSono', 'Rotina de sono', nightText(c))
+    + fLine('openMeds', 'Remédios', nm && `Próximo: ${nm.name}, ${nm.hh}`, lateMeds())
+    + fLine('openTasks', 'Tarefas', nt && `Próxima: ${nt.name}, ${nt.hh}`, lateTasks())
+    + '</section>';
   h += fBlock('famConsulta', 'Consulta com o pediatra',
     unanswered().map(q => fRow('openDuv', null, q.body)).join('') + fAdd('addDuv', '+ Anotar dúvida')
     + fRow('openOrient', null, 'Orientações do pediatra')
@@ -5518,8 +5546,8 @@ async function paneAction(a, v, btn) {
   const f = st.family;
   if (a === 'assina') return asSheet();
   // Rotina
+  if (a === 'openSono') return sonoSheet();
   if (a === 'openMeds') return medsSheet();
-  if (a === 'oneMed') return medItem(v, 'pane');
   if (a === 'openTasks') return tasksSheet();
   if (a === 'openMarcos') return milestonesSheet();   // sem entrada na Família desde o item 102; os marcos ganham lugar no item 89
   if (a === 'openDuv') return duvSheet();
@@ -5528,9 +5556,6 @@ async function paneAction(a, v, btn) {
   if (a === 'openReport') return reportSheet();
   if (a === 'sonoInfo') return sonoInfoSheet();
   if (a === 'goNotif') return goTab('profile', 'profNotif');
-  if (a === 'newCare') return pickSheet();
-  if (a === 'openCare') { const r = st.routines.find(x => x.id === v); return r && taskScreen(r, 'pane'); }
-  if (a === 'nightCard') return setNightCard(st.nightCard === false);
   if (a === 'allMeds') return medsSheet();
   if (a === 'newMed') return medForm(null, 'pane');
   if (a === 'editMed') return medForm(st.meds.find(m => m.id === v), 'pane');
@@ -5540,8 +5565,6 @@ async function paneAction(a, v, btn) {
   // Família
   if (a === 'openBaby') { if (v !== st.baby?.id) await selectBaby(v); return window.scrollTo({ top: 0, behavior: smooth() }); }
   if (a === 'famName') return famNameSheet();
-  if (a === 'sleepTrack') return setTrack(st.track === false);
-  if (a === 'editNight') return nightSheet(st.babies.find(b => b.id === v));
   if (a === 'invite') {
     busy(btn, true);
     const { data, error } = await sb.from('invites').insert({ family_id: f.id }).select('token').single();
@@ -6006,7 +6029,9 @@ $('sheetIn').addEventListener('input', e => {
 $('sheetIn').addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b || !S) return;
   const a = b.dataset.act, v = b.dataset.val;
-  if (a === 'close') return closeSheet();
+  if (a === 'close') return leaveSheet();
+  if (a === 'goNotif') { closeSheet(); return goTab('profile', 'profNotif'); }
+  if (S.mode === 'sono') return sonoAction(a, v, b);
   if (a === 'saveBaby') return saveBaby(b);
   if (a === 'askDelBaby') return askDelBaby();
   if (a === 'saveName') return saveName(b);
@@ -6341,8 +6366,8 @@ $('weekView').addEventListener('keydown', e => {
   const r = e.target.closest('.dayrow');
   if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDay(+r.dataset.day); }
 });
-$('scrim').onclick = closeSheet;
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (viewer) closeViewer(); else if (!$('ask').hidden) closeAsk(); else if (!$('rpView').hidden) closeReportView(); else if (S) closeSheet(); });
+$('scrim').onclick = leaveSheet;
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (viewer) closeViewer(); else if (!$('ask').hidden) closeAsk(); else if (!$('rpView').hidden) closeReportView(); else if (S) leaveSheet(); });
 // Botão "voltar" do Android: fecha o relatório ou a janela aberta, depois volta para a aba Hoje; só então
 // deixa o app (sem fechar, como os outros apps do Android).
 if (ANDROID) window.Capacitor.registerPlugin('App').addListener('backButton', () => {
@@ -6350,7 +6375,8 @@ if (ANDROID) window.Capacitor.registerPlugin('App').addListener('backButton', ()
   else if (cropOpen()) closeCrop();
   else if (!$('ask').hidden) closeAsk();
   else if (!$('rpView').hidden) closeReportView();
-  else if (S) closeSheet();
+  else if (S?.mode === 'nightr' && S.from === 'sono') sonoSheet();
+  else if (S) leaveSheet();
   else if (closePop()) return;
   else if (!$('scrMain').hidden && st.tab !== 'home') goTab('home');
   else window.Capacitor.registerPlugin('App').minimizeApp();
