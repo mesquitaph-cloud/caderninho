@@ -28,7 +28,7 @@ function monta({ plat = 'ios', chaves = { ios: 'appl_teste', android: 'goog_test
     getCustomerInfo: async () => ({ customerInfo: M.info }),
     setAttributes: async a => anota('quem', a.quem),
     purchasePackage: async ({ aPackage }) => { anota('comprar', aPackage.product.identifier); await new Promise(r => setTimeout(r, M.demoraNaCompra || 0)); if (M.falha) throw erro(M.falha); M.info = ATIVO; return { customerInfo: ATIVO }; },
-    restorePurchases: async () => { anota('restaurar'); M.info = M.temCompra ? ATIVO : M.info; return { customerInfo: M.info }; },
+    restorePurchases: async () => { anota('restaurar'); if (M.erroRestaurar) throw erro(M.erroRestaurar); M.info = M.temCompra ? ATIVO : M.info; return { customerInfo: M.info }; },
   };
   // Como o plugin de verdade do Capacitor: um Proxy que responde a qualquer nome. O "then" dele nunca chama
   // ninguém, então quem resolver uma promessa com o plugin fica esperando para sempre (item 169).
@@ -116,9 +116,18 @@ for (const [code, nome, volta] of [['1', 'cancelou', false], ['20', 'pendente', 
 }
 {
   const { M, c } = monta();
-  ok(await c.restaurar('f1', 'u') === false && !M.chamou.some(x => x.startsWith('quem')), 'restaurar sem compra: false');
+  ok(await c.restaurar('f1', 'u') === 'nada' && !M.chamou.some(x => x.startsWith('quem')), 'restaurar sem compra: nada a recuperar');
   M.temCompra = true;
   ok(await c.restaurar('f1', 'u') === true && M.chamou.includes('quem:u'), 'restaurar em outro aparelho');
+}
+// Os outros dois jeitos de não recuperar não são "nada": quem desiste e a loja que falha.
+{
+  const desiste = monta({ erroRestaurar: '1' });
+  ok(await desiste.c.restaurar('f1', 'u') === false, 'restaurar: desistiu, sem aviso');
+  const falha = monta({ erroRestaurar: '10' });
+  ok(await falha.c.restaurar('f1', 'u') === 'loja', 'restaurar: erro da loja avisa que não abriu');
+  ok(await monta({ plat: null }).c.restaurar('f1', 'u') === false, 'restaurar: sem plugin, sem aviso');
+  ok(await monta({ falha: '6' }).c.assinar('anual', 'f1', 'u') === 'loja', 'a loja diz que já tem e não há o que recuperar: avisa como antes');
 }
 {
   const { M, c } = monta();

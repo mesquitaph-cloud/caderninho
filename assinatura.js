@@ -12,6 +12,8 @@ const reais = n => 'R$ ' + n.toFixed(2).replace('.', ',');
 export const PRECOS_RESERVA = { anual: reais(ANUAL), anualMes: reais(Math.round(ANUAL / 12 * 100) / 100), mensal: reais(MENSAL), anualN: ANUAL, mensalN: MENSAL };
 // Quando assinar ou restaurar não consegue falar com a loja (aprovado em 23/12).
 export const LOJA_FALHOU = 'Não foi possível abrir a loja agora. Tente de novo.';
+// Restaurar quando a conta da loja não tem assinatura (aprovado em 24/12).
+export const NADA_RESTAURAR = 'Nenhuma assinatura para restaurar.';
 
 // O selo: quanto o anual sai mais barato que 12 meses, arredondado para baixo.
 const selo = p => { const n = Math.floor((1 - p.anualN / (p.mensalN * 12)) * 100); return n > 0 ? `<span class="assl">Economize ${n}%</span>` : ''; };

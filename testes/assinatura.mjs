@@ -264,6 +264,26 @@ for (const [ap, ios] of APARELHOS) {
       ok(await compras(page) === (compra === '0' ? '' : 'assinar:anual'), 'compras: ' + await compras(page));
     });
   }
+  // Restaurar sem assinatura: aviso aprovado, e a folha fica onde estava.
+  await caso(ap + ': restaurar sem assinatura', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=nada'); await casa(page);
+    await perfil(page); await page.click('#profAssina');
+    const rolagem = () => page.evaluate(() => document.querySelector('#sheetIn .sbody').scrollTop);
+    await page.locator('[data-act="asRestaurar"]').scrollIntoViewIfNeeded();
+    const antes = await rolagem();
+    ok(antes > 0, 'a folha rola em tela baixa: ' + antes);
+    await page.click('[data-act="asRestaurar"]');
+    await page.locator('#toast').waitFor();
+    ok(await texto(page, '#toast') === 'Nenhuma assinatura para restaurar.', 'aviso de restaurar: ' + await texto(page, '#toast'));
+    await page.waitForTimeout(300);
+    ok(await rolagem() === antes, 'a folha não volta ao começo: ' + antes + ' -> ' + await rolagem());
+  }, { width: 360, height: 560 });
+  await caso(ap + ': restaurar sem assinatura no onboarding', async page => {
+    await criar(page, ios + '&assinatura=gratis&compra=nada');
+    await page.click('[data-oferta="restaurar"]');
+    await page.locator('#toast').waitFor();
+    ok(await texto(page, '#toast') === 'Nenhuma assinatura para restaurar.' && await page.locator('#scrOnb').isVisible(), 'onboarding: aviso e fica na tela');
+  });
   await caso(ap + ': restaurar no onboarding', async page => {
     await criar(page, ios + '&assinatura=gratis&compra=1');
     await page.click('[data-oferta="restaurar"]');
