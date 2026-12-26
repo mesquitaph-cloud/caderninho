@@ -2217,6 +2217,14 @@ body{overflow-x:hidden}
 [data-quarto] .sheet.qto.sfix .shead{padding-bottom:0}
 /* A capivara da lista vazia no traço do mascote, para aparecer no nicho escuro. */
 [data-quarto] .sheet.qto .lake svg{stroke:var(--mascot)}
+/* As telas de dentro (um remédio, uma tarefa, formulários e a noite): o que era caixa vira nicho. */
+[data-quarto] .sheet.qto .arm :is(.cell,.field,.dose,.hist2,.oline,.given,.li,.opt,.trow):not(.on){background:var(--surface)}
+[data-quarto] .sheet.qto .arm :is(.cell,.dose,.hist2,.oline,.given,.li,.trow){border-radius:20px}
+[data-quarto] .sheet.qto .arm>.ntimes{display:grid;grid-template-columns:1fr 1fr}
+[data-quarto] .sheet.qto .arm .rnone{background:var(--surface);border-radius:20px;margin:0;padding:12px 10px}
+
+[data-quarto] .sheet.qto .arm>.nicho .opt:not(.on){background:var(--surface2)}
+
 
 
 /* Item 225: a tela da consulta com o pediatra. Grupos a 24, linhas do mesmo grupo a 8, recuo 16. */
@@ -2235,3 +2243,7 @@ body{overflow-x:hidden}
 .ctxt b{font-weight:500}.ctxt .fans{color:var(--muted);font-size:14px}
 /* No relatório, a orientação não tem o quadrado de marcar: já foi respondida. */
 .rp-or li{display:block}.rp-or li::before{display:none}.rp-ans{display:block}
+/* Na consulta, os botões do período continuam como na prévia aprovada (a regra de cima é das telas de dentro). */
+[data-quarto] .sheet.qto .consulta .arm>.nicho .opt:not(.on){background:var(--surface)}
+/* Tela de uma dúvida (item 225): o que foi digitado continua legível no nicho. */
+[data-quarto] .sheet.qto .arm .nicho .lbl{margin:0;padding:0}

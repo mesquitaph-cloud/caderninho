@@ -1761,9 +1761,9 @@ function drawNight() {
     + `<p><i class="nnight"></i>Acordou e voltou a dormir entre ${h24(start)} e ${h24(end)}: conta como despertar.</p>`
     + `<p><i class="nline"></i>Só dormiu às ${h24(start + 1)}30: o tempo acordado antes não conta como despertar.</p>`
     + `<p><i class="nnap"></i>Dormiu às ${h24(end + 1)}: conta como soneca.</p></div>`;
-  h += `<div class="ntimes"><div><label class="lbl" for="nStart">Começa</label><select class="field" id="nStart">${opts(STARTS, start)}</select></div>`
+  h += `<div class="arm"><div class="nicho ntimes"><div><label class="lbl" for="nStart">Começa</label><select class="field" id="nStart">${opts(STARTS, start)}</select></div>`
     + `<div><label class="lbl" for="nEnd">Termina</label><select class="field" id="nEnd">${opts(ENDS, end)}</select></div></div>`
-    + `<div class="nbox">${nightRuler({ start, end })}</div>`
+    + `<div class="nicho nbox">${nightRuler({ start, end })}</div></div>`
     + '<p class="dim">Vale para todos da família, a partir de hoje. Os dias anteriores ficam como estavam.</p>'
     + '<div class="err" id="nErr" hidden></div><button class="save" data-act="saveNight">Salvar</button>'
     + `<button class="link" data-act="nightReset">Voltar para ${NEW_NIGHT_START}h às ${NIGHT_END}h</button>`;
@@ -2807,8 +2807,8 @@ function openPanel(html) {
   $('sheet').classList.toggle('full', S?.mode === 'consulta');
   $('sheet').classList.toggle('sfix', !!S?.sfix);
   $('sheet').classList.toggle('assina', S?.mode === 'assina');
-  // Item 223: as três telas abertas pela Família têm a parede e os armários do quarto (item 214).
-  $('sheet').classList.toggle('qto', ['sono', 'meds', 'tasks', 'consulta'].includes(S?.mode));
+  // Item 223: as telas abertas pela Família, e as de dentro delas, têm a parede e os armários do quarto (item 214).
+  $('sheet').classList.toggle('qto', ['sono', 'meds', 'tasks', 'night', 'consulta', 'question', ...QUARTO_DENTRO].includes(S?.mode));
   if (was) return;
   sheetK = from ? from.home : null; stripAtOpen = stripK;
   if (from && !reduceMotion()) growSheet(from);
@@ -3804,7 +3804,22 @@ function rPanel(head, body, foot = '', rest = '') {
   S.sfix = true;
   const top = $('sheetIn').querySelector('.sbody')?.scrollTop || 0;
   openPanel(head + `<div class="sbody">${body}</div>` + (foot ? `<div class="sfoot">${S.err ? `<div class="err">${esc(S.err)}</div>` : ''}${foot}</div>` : '') + rest);
+  if (QUARTO_DENTRO.includes(S.mode)) nichos($('sheetIn').querySelector('.sbody'));
   $('sheetIn').querySelector('.sbody').scrollTop = top;
+}
+// Item 223: cada grupo das telas de dentro vai num armário. O título do grupo ("Hoje") fica na parede e o
+// texto solto também.
+const QUARTO_DENTRO = ['med', 'medform', 'dose', 'loose', 'task', 'taskform', 'taskpick', 'nightr'];
+function nichos(body) {
+  for (const el of [...body.children]) {
+    if (el.matches('p, .arm')) continue;
+    const arm = document.createElement('div');
+    arm.className = 'arm';
+    if (el.matches('.rg2')) { arm.append(...[...el.children].filter((x, i) => i || !x.matches('.lbl'))); el.append(arm); }
+    else { el.before(arm); arm.append(el); }
+    // "Quem deu": o título vai dentro de um nicho, com a grade dos nomes como está.
+    if (el.querySelector(':scope>.lbl') && !el.matches('.rg2')) { const box = document.createElement('div'); box.className = 'nicho'; el.before(box); box.append(el); }
+  }
 }
 const rSave = (k, txt, act) => `<button class="save sgo k-${k}" data-act="${act}"><span class="sgi">${ICON[k]}<span>${txt}</span></span></button>`;
 const rRow = (act, id, k, name, sub, right) => `<button class="trow k${k}" data-act="${act}" data-val="${esc(id)}"><span class="ti">${ICON[k]}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${right || '<span></span>'}<span class="cv" aria-hidden="true">›</span></button>`;
@@ -4683,13 +4698,11 @@ function questionForm(q, back) {
 }
 function drawQuestion() {
   const q = S.edit;
-  let h = head('Dúvida') + `<p class="dsub">Anotada em ${esc(shortDate(localDate(Date.parse(q.created_at))))}</p>`;
-  h += `<div><label class="lbl" for="qBody">A dúvida</label><textarea class="field" id="qBody" maxlength="${Q_MAX}">${esc(S.body)}</textarea>
-    <div class="fbmeta"><span></span><span id="qCount">${S.body.length} de ${Q_MAX}</span></div></div>`;
-  h += `<div><label class="lbl" for="qAnswer">O que o pediatra disse <small>(se quiser)</small></label><textarea class="field short" id="qAnswer" maxlength="${A_MAX}" placeholder="Com as palavras da família">${esc(S.answer)}</textarea></div>`;
-  if (S.err) h += `<div class="err">${esc(S.err)}</div>`;
-  h += '<button class="save sgo" data-act="saveQ"><span class="sgi">Salvar</span></button><button class="del" data-act="delQ">Apagar dúvida</button>';
-  const top = $('sheet').scrollTop; openPanel(h); $('sheet').scrollTop = top;
+  const body = `<div class="arm"><div class="nicho"><label class="lbl" for="qBody">A dúvida</label><textarea class="field" id="qBody" maxlength="${Q_MAX}">${esc(S.body)}</textarea>
+    <div class="fbmeta"><span></span><span id="qCount">${S.body.length} de ${Q_MAX}</span></div></div>
+    <div class="nicho"><label class="lbl" for="qAnswer">O que o pediatra disse <small>(se quiser)</small></label><textarea class="field short" id="qAnswer" maxlength="${A_MAX}" placeholder="Com as palavras da família">${esc(S.answer)}</textarea></div></div>`;
+  rPanel(rHead('Dúvida', 'Anotada em ' + shortDate(localDate(Date.parse(q.created_at)))), body,
+    '<button class="save sgo" data-act="saveQ"><span class="sgi">Salvar</span></button><button class="del" data-act="delQ">Apagar dúvida</button>');
 }
 function questionInput(el) {
   if (el.id === 'qBody') { S.body = el.value; $('qCount').textContent = S.body.length + ' de ' + Q_MAX; }
