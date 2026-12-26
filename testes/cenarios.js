@@ -719,7 +719,9 @@ if (CEN === 'despertar-111') {
 // "retro-150" (prévia do item 150): a Helena faz 3 meses hoje, com momentos e "fotos" desenhadas (dados inventados).
 if (CEN === 'retro-150') {
   window.testeRetro = true;   // o app deixa a animação parada e à mão em window.__retro
-  const n3 = new Date(NOW); n3.setMonth(n3.getMonth() - 3);
+  // &meses=1|3|6|12 muda a idade; &longo=1 traz textos compridos e um momento com 2 fotos; &vazio=1, nada anotado.
+  const P = new URLSearchParams(location.search), meses = +P.get('meses') || 3;
+  const n3 = new Date(NOW); n3.setMonth(n3.getMonth() - meses);
   const nasc = sod(n3.getTime()), dias = Math.round((sod(NOW) - nasc) / DAY), d = k => nasc + k * DAY;
   T.babies[0].birth_date = ymd(nasc);
   for (const u of Object.values(U)) localStorage.setItem('cad-nov60-' + u, '1'); // sem o aviso da janela de sono por cima
@@ -751,7 +753,25 @@ if (CEN === 'retro-150') {
   const ini = d(58) + 23 * 36e5, fim = ini + 380 * MIN;
   rmWhere(e => (e.kind === 'sleep' || e.kind === 'wake') && at(e) >= ini - 4 * 36e5 && at(e) <= fim + 36e5);
   add(ini, 'sleep'); add(fim, 'wake');
+  // Momentos e pesos depois dos 3 primeiros meses (com &meses=6 ou 12); com 1 mês, sai o que ainda não aconteceu.
+  for (let m = 3; m < meses; m++) {
+    marco('x' + m, m * 30 + 12, ['Rolou sozinha', 'Primeira fruta', 'Sentou sem apoio'][m % 3], m % 2 ? 'Ninguém esperava.' : null, m % 2 ? null : 'passeio');
+    T.weights.push({ id: 'wx' + m, family_id: F, baby_id: B, measured_on: ymd(d(m * 30 + 2)), grams: 6000 + m * 300, cm: 60 + m * 1.5, note: null });
+  }
+  if (meses < 3) { T.milestones = T.milestones.filter(m => m.happened_on <= ymd(NOW)); T.weights = T.weights.filter(w => w.measured_on <= ymd(NOW)); }
+  if (P.get('longo')) {
+    T.babies[0].name = 'Maria Antonieta';
+    marco('r5', 20, 'A primeira vez que dormiu a tarde inteira no colo da bisavó Aparecida', 'Ninguém quis acordar, então a família jantou sussurrando e a bisavó ficou duas horas sem se mexer.', 'sorriso');
+    window.__blobs['r150/r5b.svg'] = new Blob([FOTOS.banho], { type: 'image/svg+xml' });
+    T.milestone_photos.push({ id: 'pr5b', family_id: F, milestone_id: 'r5', path: 'r150/r5b.svg', position: 1 });
+  }
   entries.sort((a, b) => at(a) - at(b));
+  if (P.get('vazio')) { entries.length = 0; T.milestones = []; T.milestone_photos = []; T.weights = []; T.family_members = T.family_members.filter(m => m.user_id === U.me); }
+  // Como o banco de verdade, a primeira página diz quantos registros há (o app busca de 1000 em 1000).
+  const thenPag = Q.prototype.then;
+  Q.prototype.then = function (ok, ko) {
+    return thenPag.call(this, this.t === 'entries' && this.op === 'select' ? r => ok({ ...r, count: entries.length }) : ok, ko);
+  };
 }
 
 // O convite da retrospectiva (item 150) só aparece no cenário retro-150; nos outros conta como já visto.

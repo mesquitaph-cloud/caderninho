@@ -171,6 +171,7 @@ function bars({ its, series, max, step, fmt, sel, week, h = 96, name, few, pick 
   const H = h, cw = VW - L - R, ch = H - T - B, n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66));
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${esc(name)}">`;
   for (let g = 0; g <= max; g += step) { const y = T + ch - ch * g / max; s += `<line class="gl" x1="${L}" x2="${VW - R}" y1="${f1(y)}" y2="${f1(y)}"/><text x="${L - 5}" y="${f1(y + 3)}" text-anchor="end">${fmt(g)}</text>`; }
+  s += `<rect class="shelf-line" x="${L}" y="${T + ch}" width="${cw}" height="3" rx="1.5"/>`;   // a prateleira (item 214)
   its.forEach((it, i) => {
     const x = L + slot * i + (slot - bw) / 2; let acc = 0;
     s += `<g${pick && i === sel ? ' class="on"' : it.today ? ` class="today"${pick ? ' data-lite' : ''}` : few(it) ? ' class="few"' : ''}>`;
@@ -503,26 +504,27 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
   let h = `<header class="trh"><h2>${CAPI}Tendências</h2>${who ? `<span>${esc(who)}</span>` : ''}</header>${chips}`;
   // As guias e, na guia Sono, "Dia a dia | Semana a semana" ficam presas no alto juntas (.trs).
   h += `<div class="trs"><div class="trt" role="tablist" aria-label="Assunto">${tabs.map(([k, name, c]) => `<button role="tab" data-ttab="${k}" aria-selected="${t.tab === k}"><i style="background:var(${c})"></i>${name}</button>`).join('')}</div>`;
+  const arm = x => `<div class="arm">${x}</div>`;   // item 214
   if (t.tab === 'ord')
-    return h + '</div>' + `<section class="card trb">${CAPI_HAT}<h3>Em construção</h3><p>Os gráficos de ${SUBJ[t.tab]} chegam numa próxima versão. Por enquanto, Tendências mostra o sono.</p></section>`;
+    return h + '</div>' + arm(`<section class="card trb">${CAPI_HAT}<h3>Em construção</h3><p>Os gráficos de ${SUBJ[t.tab]} chegam numa próxima versão. Por enquanto, Tendências mostra o sono.</p></section>`);
   const week = t.mode === 'w';
   h += `<div class="seg2" role="group" aria-label="Visão"><button data-tmode="d" class="${week ? '' : 'on'}" aria-pressed="${!week}">Dia a dia</button><button data-tmode="w" class="${week ? 'on' : ''}" aria-pressed="${week}">Semana a semana</button></div>`;
   // Ainda sem dias anotados que bastem para ver alguma mudança.
   const today = startOfDay(now), done = new Set(evs.filter(e => e.t < today).map(e => startOfDay(e.t)));
   if (done.size < EMPTY_DAYS || addDays(today, -1) < first)
-    return h + `</div><section class="card tre">${CAPI_ZZ}<h3>Os gráficos aparecem aqui</h3><p>Depois de alguns dias com sono, mamadas e fraldas anotados, dá para ver como a rotina vai mudando, dia a dia e semana a semana.</p></section>`;
+    return h + '</div>' + arm(`<section class="card tre">${CAPI_ZZ}<h3>Os gráficos aparecem aqui</h3><p>Depois de alguns dias com sono, mamadas e fraldas anotados, dá para ver como a rotina vai mudando, dia a dia e semana a semana.</p></section>`);
   const win = trendWindow(t.mode, t.off, now, first);
   // Tarefas: sem a coluna de hoje, o período da tela termina ontem.
   const end = week ? addDays(today, -1 - 7 * WEEKS * t.off) : Math.min(win.z, addDays(today, -1));
   if (t.tab === 'tar') { win.z = end; win.a = week ? tarStart(end) : addDays(end, 1 - DAY_SPAN); }
   h += `<div class="trr"><button class="arr" data-tnav="-1" aria-label="${week ? 'Semanas anteriores' : 'Dias anteriores'}"${win.canBack ? '' : ' disabled'}>‹</button>`
     + `<span>${rangeTitle(win.a, win.z)}</span><button class="arr" data-tnav="1" aria-label="${week ? 'Semanas seguintes' : 'Dias seguintes'}"${win.canFwd ? '' : ' disabled'}>›</button></div></div></div>`;
-  if (loading) return h + `<div class="empty">${loading}</div>`;
-  if (t.tab === 'tar') return h + taskCardsHtml({ t, evs, routines, end });
-  if (t.tab === 'mam') return h + mamCards({ t, win, evs, now, rule, milk });
-  if (t.tab === 'fr') return h + diaperCards({ t, win, evs, now });
+  if (loading) return h + arm(`<div class="empty">${loading}</div>`);
+  if (t.tab === 'tar') return h + arm(taskCardsHtml({ t, evs, routines, end }));
+  if (t.tab === 'mam') return h + arm(mamCards({ t, win, evs, now, rule, milk }));
+  if (t.tab === 'fr') return h + arm(diaperCards({ t, win, evs, now }));
   const its = items(win, evs, now, rule);
-  if (!its.length) return h + '<div class="empty">Nada anotado nestes dias.</div>';
+  if (!its.length) return h + arm('<div class="empty">Nada anotado nestes dias.</div>');
   if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);   // abre em ontem, não em hoje
   const cur = its[t.sel], sel = t.sel;
   const lab = week ? rangeTitle(cur.d, cur.e) : dLong(cur.d), per = week ? ' · média por dia' : '';
@@ -532,6 +534,7 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
   const maxL = niceMax(Math.max(...its.map(x => x.longest / HOUR)), 2);
   const hrs = k => its.map(x => ({ ...x, [k]: x[k] / HOUR }));
 
+  const top = h.length;
   h += sleepCard({ t, its, week, card });
   h += wakesCard({ t, its, week, card });
   h += card('faixa', 'A noite', 'tb-night', read(nlab.replace('média por noite', 'em média'),
@@ -540,5 +543,5 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
   h += card('long', 'Maior sono seguido', 'tb-night', read(lab + per, cur.longest ? dur(cur.longest) : '—', 'o sono mais longo sem acordar', fewNight(cur, week))
     + bars({ its: hrs('longest'), series: [['longest', 'tb-night']], max: maxL, step: 2, fmt: v => v + 'h', sel, week, name: 'Maior sono seguido', few: nF }));
   h += napsCard({ t, its, week, card });
-  return h;
+  return h.slice(0, top) + arm(h.slice(top));
 }
