@@ -2213,3 +2213,10 @@ body{overflow-x:hidden}
 [data-quarto] .arm .nrstart.done{background:var(--feed)}
 [data-quarto] .arm>.nicho.tvazio{margin:0}
 
+/* A folha rola só na vertical: o corpo vai até as bordas para a moldura do armário (margem -8) não ser cortada. */
+[data-quarto] .sheet.qto .sbody{margin-inline:-16px;padding:16px 16px 24px}
+/* 16 entre o título e o primeiro armário. */
+[data-quarto] .sheet.qto.sfix .in{gap:0}
+[data-quarto] .sheet.qto.sfix .shead{padding-bottom:0}
+/* A capivara da lista vazia no traço do mascote, para aparecer no nicho escuro. */
+[data-quarto] .sheet.qto .lake svg{stroke:var(--mascot)}
