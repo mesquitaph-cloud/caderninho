@@ -37,8 +37,8 @@
   --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-nap-on:#AE9CF5;--c-sleep-on:#7C66E0;--c-wakes:#A79BE0;--c-wakes-on:#7C66E0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
   --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);--crop-dim:rgba(17,27,33,.78);
-  --rt-wall:#14172B;--rt-niche:#1A1D33;--rt-wood:#4B3429;--rt-frame:#38271F;--rt-ink:#E6E1DA;--rt-mute:#A3A5BC;--rt-twine:#DCC6B0;--rt-tape:#704D39;
-  --rt-pin:#C98B62;--rt-pin-shine:#FFE3A8;--rt-pin-ink:#38271F;--rt-chip:#1D2038;--rt-star:#D6C48D;--rt-capi:#DCC6B0;--rt-btn:#C98B62;--rt-btn-ink:#14172B;--rt-shadow:rgba(0,0,0,.35);
+  --rt-wall:#14172B;--rt-niche:#1A1D33;--rt-wood:#3F425B;--rt-frame:#2D3047;--rt-ink:#E6E1DA;--rt-mute:#A3A5BC;--rt-twine:#DCC6B0;--rt-tape:#62668A;
+  --rt-pin:#C98B62;--rt-pin-shine:#FFE3A8;--rt-pin-ink:#2D3047;--rt-chip:#1D2038;--rt-star:#D6C48D;--rt-capi:#DCC6B0;--rt-btn:#C98B62;--rt-btn-ink:#14172B;--rt-shadow:rgba(0,0,0,.35);
 }}
 :root[data-theme="dark"]{
   color-scheme:dark;--bg:#111B21;--surface:#1F2C34;--surface2:#2A3942;--ink:#E9EDEF;--muted:#9AA8B1;--line:#2F3E47;
@@ -49,8 +49,8 @@
   --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-nap-on:#AE9CF5;--c-sleep-on:#7C66E0;--c-wakes:#A79BE0;--c-wakes-on:#7C66E0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
   --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);--crop-dim:rgba(17,27,33,.78);
-  --rt-wall:#14172B;--rt-niche:#1A1D33;--rt-wood:#4B3429;--rt-frame:#38271F;--rt-ink:#E6E1DA;--rt-mute:#A3A5BC;--rt-twine:#DCC6B0;--rt-tape:#704D39;
-  --rt-pin:#C98B62;--rt-pin-shine:#FFE3A8;--rt-pin-ink:#38271F;--rt-chip:#1D2038;--rt-star:#D6C48D;--rt-capi:#DCC6B0;--rt-btn:#C98B62;--rt-btn-ink:#14172B;--rt-shadow:rgba(0,0,0,.35);
+  --rt-wall:#14172B;--rt-niche:#1A1D33;--rt-wood:#3F425B;--rt-frame:#2D3047;--rt-ink:#E6E1DA;--rt-mute:#A3A5BC;--rt-twine:#DCC6B0;--rt-tape:#62668A;
+  --rt-pin:#C98B62;--rt-pin-shine:#FFE3A8;--rt-pin-ink:#2D3047;--rt-chip:#1D2038;--rt-star:#D6C48D;--rt-capi:#DCC6B0;--rt-btn:#C98B62;--rt-btn-ink:#14172B;--rt-shadow:rgba(0,0,0,.35);
 }
 /* Ninar (item 121): azul claro de dia, lilás à noite */
 :root{--ninar:#A3DDE6;--ninar-ink:#10525E;--c-ninar:#0F5C66;}
