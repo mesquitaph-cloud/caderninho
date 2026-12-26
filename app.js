@@ -27,7 +27,7 @@ import { oneLoad } from './carga.js';
 import { onSwipe } from './deslize.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
-import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML, PRECOS_RESERVA, LOJA_FALHOU } from './assinatura.js';
+import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML, PRECOS_RESERVA, LOJA_FALHOU, NADA_RESTAURAR } from './assinatura.js';
 import { compra } from './compra.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
 import { criarEventos, passoDe, uuid } from './eventos.js';
@@ -885,9 +885,7 @@ async function loadAcesso(fid, esperaLoja = true) {
 function asDesenha(fid) {
   if (st.family?.id === fid) {
     render();
-    if (S?.mode === 'assina' && asSit()) {
-      const b = $('sheetIn').querySelector('.sbody')?.scrollTop || 0; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b;
-    }
+    if (S?.mode === 'assina' && asSit()) asRedesenha();
   }
   // Na oferta do onboarding, os preços da loja entram no lugar dos de reserva.
   if (ofertaFam === fid && !$('scrOnb').hidden && $('scrOnb').dataset.step === 'oferta') desenhaOferta();
@@ -901,6 +899,10 @@ function desenhaOferta() {
 }
 const asSit = () => situacao(acesso);
 function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
+// Redesenha a folha sem voltar ao começo.
+function asRedesenha() {
+  const b = $('sheetIn').querySelector('.sbody')?.scrollTop || 0; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b;
+}
 function drawAssina() {
   openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, ativa: assin?.situacao === 'ativa', cancelada: assin?.situacao === 'cancelada',
     quemAssinou: !!assin && assin.quem_assinou === st.user.id, gerir: compra.disponivel(), precos: asPrecos(), plano: asPlano }));
@@ -915,17 +917,18 @@ async function asComprar(fid, plano) {
     if (asSit() === 'assinante') return true;
     const ok = plano ? await compra.assinar(plano, fid, st.user.id) : await compra.restaurar(fid, st.user.id);
     if (ok === 'loja') toast(LOJA_FALHOU);
+    if (ok === 'nada') toast(NADA_RESTAURAR);
     if (ok !== true) return false;
     await loadAcesso(fid);
     return true;
   } catch { return false; } finally { asBusy = false; }
 }
 async function assinaAction(a, v) {
-  if (a === 'asPlano') { const b = $('sheetIn').querySelector('.sbody').scrollTop; asPlano = v; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b; return; }
+  if (a === 'asPlano') { asPlano = v; asRedesenha(); return; }
   if (a === 'asGerir') return compra.gerenciar();
   if (a !== 'asAssinar' && a !== 'asRestaurar') return;
   await asComprar(st.family.id, a === 'asAssinar' ? asPlano : null);
-  if (S?.mode === 'assina' && asSit()) { drawAssina(); render(); }
+  if (S?.mode === 'assina' && asSit()) { asRedesenha(); render(); }
 }
 async function asOferta(fid) {
   ofertaFam = fid; await loadAcesso(fid);

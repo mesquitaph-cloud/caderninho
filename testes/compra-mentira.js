@@ -1,8 +1,8 @@
 // A compra simulada dos testes, no lugar do compra.js (testes/servidor.mjs). &compra=1 liga; sem isso, fica como
 // o app de hoje, sem compra. &compra=cancela: a pessoa fecha a janela da loja. &compra=atrasa: a loja
 // confirma, mas o aviso ainda não chegou ao banco. &compra=trava: a loja nunca responde. &compra=demora: os
-// preços só chegam depois de 6 s. &compra=falha: a loja não abre no primeiro toque e abre no segundo. Os toques
-// ficam em window.compras.
+// preços só chegam depois de 6 s. &compra=falha: a loja não abre no primeiro toque e abre no segundo. &compra=nada:
+// restaurar não acha assinatura. Os toques ficam em window.compras.
 const q = new URLSearchParams(location.search).get('compra');
 if (q) sessionStorage.setItem('teste-compra', q);
 const C = sessionStorage.getItem('teste-compra');
@@ -11,6 +11,7 @@ let pago = null;
 const comprar = (tipo, plano, familia) => {
   window.compras.push([tipo, plano].filter(Boolean).join(':'));
   if (C === 'cancela') return false;
+  if (C === 'nada' && tipo === 'restaurar') return 'nada';
   if (C === 'trava' || (C === 'falha' && window.compras.length === 1)) return 'loja';
   if (C === 'atrasa') pago = familia; else window.testeAssinar?.(familia, plano || 'anual');
   return true;

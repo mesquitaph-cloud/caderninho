@@ -64,11 +64,13 @@ export function criarCompra({ cap = () => globalThis.window?.Capacitor, chaves =
   const info = async P => (await P.getCustomerInfo()).customerInfo;
   const marcar = async (P, pessoa) => { if (pessoa) await P.setAttributes({ quem: pessoa }).catch(() => {}); };
 
-  // true = recuperou; false = não há o que recuperar (ou a pessoa desistiu); 'loja' = não deu para falar com a loja.
+  // true = recuperou; 'nada' = a loja respondeu e não há o que recuperar; false = a pessoa desistiu ou este aparelho
+  // não compra; 'loja' = não deu para falar com a loja.
   async function restaurar(familia, pessoa) {
     try {
       const P = (await comPrazo(entrar(familia)))?.P;
-      if (!P || !acesso((await P.restorePurchases()).customerInfo)) return false;
+      if (!P) return false;
+      if (!acesso((await P.restorePurchases()).customerInfo)) return 'nada';
       await marcar(P, pessoa);
       minhas.add(familia);
       return true;
