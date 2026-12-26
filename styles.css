@@ -2210,6 +2210,14 @@ body{overflow-x:hidden}
 [data-quarto] .arm .nrstart.done{background:var(--feed)}
 [data-quarto] .arm>.nicho.tvazio{margin:0}
 
+/* A folha rola só na vertical: o corpo vai até as bordas para a moldura do armário (margem -8) não ser cortada. */
+[data-quarto] .sheet.qto .sbody{margin-inline:-16px;padding:16px 16px 24px}
+/* 16 entre o título e o primeiro armário. */
+[data-quarto] .sheet.qto.sfix .in{gap:0}
+[data-quarto] .sheet.qto.sfix .shead{padding-bottom:0}
+/* A capivara da lista vazia no traço do mascote, para aparecer no nicho escuro. */
+[data-quarto] .sheet.qto .lake svg{stroke:var(--mascot)}
+
 
 /* Item 225: a tela da consulta com o pediatra. Grupos a 24, linhas do mesmo grupo a 8, recuo 16. */
 .consulta{display:flex;flex-direction:column;gap:14px}
@@ -2227,5 +2235,3 @@ body{overflow-x:hidden}
 .ctxt b{font-weight:500}.ctxt .fans{color:var(--muted);font-size:14px}
 /* No relatório, a orientação não tem o quadrado de marcar: já foi respondida. */
 .rp-or li{display:block}.rp-or li::before{display:none}.rp-ans{display:block}
-/* Os armários passam 8 px para cada lado, como em Remédios: a área que rola precisa desse espaço para não cortá-los. */
-[data-quarto] .sheet.qto .sbody:has(>.consulta){margin-inline:-8px;padding-inline:8px}
