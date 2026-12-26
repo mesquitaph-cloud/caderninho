@@ -4776,7 +4776,7 @@ function drawConsulta() {
   const n = R.stats.symptoms.length, nm = R.stats.meds.length;
   const subs = { routine: 'média por dia e os dias lado a lado', symptoms: n ? n + ' no período' : 'nenhum no período',
                  meds: nm ? (nm === 1 ? '1 remédio' : nm + ' remédios') + ' com doses no período' : 'nenhuma dose no período',
-                 growth: 'desde o nascimento' };
+                 growth: 'peso desde o nascimento' };   // rascunho (item 217): os marcos seguem o período
   const report = `<div class="seg rpper">${[7, 14, 30].map(v => o(v, v + ' dias', per(v))).join('')}${c ? o('since', 'Desde ' + shortDate(c.measured_on), 'último peso de consulta') : ''}</div>`
     + '<h5 class="cday">O que vai junto</h5>' + RP_PARTS.map(([k, t]) =>
       `<button class="fc frow" role="switch" aria-checked="${RP.parts[k]}" data-act="rpPart" data-val="${k}"><span>${t}<small class="tsub">${esc(subs[k])}</small></span><span class="sw${RP.parts[k] ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`).join('')
