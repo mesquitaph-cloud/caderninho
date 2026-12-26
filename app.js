@@ -1579,6 +1579,8 @@ const napWarn = (open, now, sleeps) => {
   const b = st.baby;
   return !!b && open !== null && st.track !== false && asleepNearNight(open, winOf(b, sleeps, now).ref, ruleOf(b), now);
 };
+// A capivara da prateleira está acordada: o olho aberto no lugar do fechado (item 214).
+const CAPI_AWAKE = CAPI.replace(/<path vector-effect="non-scaling-stroke" d="M85\.5 26\.5[^>]*>/, '<circle cx="90" cy="27" r="2.6"/>');
 function renderWin(last, open, now, sleeps) {
   const el = $('sleepWin'), b = st.baby, w = b && st.track !== false && lastWake(last, open, now);
   if (!w) { if (!el.hidden) { el.hidden = true; el.innerHTML = ''; } return; }
@@ -1587,9 +1589,12 @@ function renderWin(last, open, now, sleeps) {
   // Depois da última soneca, a última janela do dia entra no lugar da frase da soneca.
   const near = bw.pre ? (now >= night ? 'noite' : null) : nearNight(w.t, ref, night, bw.nap, bw.mid, now), full = ref && !near;
   // O botão i (item 74): sempre que há janela (ref), com a faixa, a frase da soneca ou o "direto até a noite".
-  const h = `<span class="hwr"><span class="hwt">${winText(awake, ref, b.sex, near)}</span>`
+  // Item 214: a primeira parte pequena, o que vem depois do "·" grande; a régua é a prateleira da capivara.
+  const [head, ...tail] = winText(awake, ref, b.sex, near).split(' · ');
+  const text = tail.length ? `<span class="hws">${head}</span><span class="hwb">${tail.join(' · ')}</span>` : head;
+  const h = `<span class="hwr"><span class="hwt">${text}</span>`
     + (ref ? `<button class="hwi" data-act="winInfo" aria-label="${INFO_TITLE}">i</button>` : '') + '</span>'
-    + (full ? rulerHtml(awake, ref) : '')
+    + `<span class="shelf">${CAPI_AWAKE}${full ? rulerHtml(awake, ref) : ''}</span>`
     + (full && !bw.own ? counterHtml(bw.valid, b) : '');
   if (el.innerHTML !== h) el.innerHTML = h;
   el.classList.toggle('bare', !full);
@@ -5012,7 +5017,7 @@ const feedLines = b => [[{ breast: 'Peito', bottle: 'Mamadeira', both: 'Peito e 
   b.eats_food == null ? '' : b.eats_food ? 'Já come' : 'Ainda não come'].filter(Boolean);
 const oBebe = b => artigo(b, 'a ', 'o ', '') + b.name;
 const fGo = t => `<span class="fgo">${t ? t + ' ' : ''}›</span>`;
-const fBlock = (id, title, body, extra = '') => `<section class="fb" id="${id}"><div class="fbh"><h4>${esc(title)}</h4>${extra}</div>${body}</section>`;
+const fBlock = (id, title, body, extra = '') => `<section class="fb" id="${id}"><div class="fbh"><h4>${esc(title)}</h4>${extra}</div><div class="arm">${body}</div></section>`;
 const fRemind = () => medNotif ? '<div class="fc frow"><span>Me ajude a lembrar disso</span><button class="fpill" data-act="goNotif">Notificações ›</button></div>' : '';
 const fSwitch = (act, on, t) => `<button class="fc frow" role="switch" aria-checked="${on}" data-act="${act}"><span>${t}</span><span class="sw${on ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`;
 // Uma linha por item, com o toque que abre; e a linha que acrescenta.
@@ -5135,10 +5140,10 @@ function famTeam(b) {
     return { c, sd, male: KIN_MALE.has(c), name: me ? st.profile.display_name : st.names[m.user_id] || 'Alguém',
       act: me ? `data-act="kinOpen" aria-expanded="${!!FP.kin}"` : creator ? `data-act="rm" data-val="${esc(m.user_id)}"` : '' };
   });
-  let h = famTree(people, st.babies, b?.id);
-  if (FP.kin) h += kinEditor() + '<button class="save" data-act="kinOpen">Pronto</button>';
+  let h = `<div class="nicho">${famTree(people, st.babies, b?.id)}</div>`;
+  if (FP.kin) h += `<div class="nicho">${kinEditor()}<button class="save" data-act="kinOpen">Pronto</button></div>`;
   h += FP.invite
-    ? `<div class="invite">${esc(FP.invite)}</div><div class="row2"><button class="ghost" data-act="copyInv">Copiar link</button>${navigator.share ? '<button class="ghost" data-act="shareInv">Compartilhar</button>' : ''}</div><div class="lbl">O link serve para uma pessoa e vale 7 dias.</div>`
+    ? `<div class="nicho"><div class="invite">${esc(FP.invite)}</div><div class="row2"><button class="ghost" data-act="copyInv">Copiar link</button>${navigator.share ? '<button class="ghost" data-act="shareInv">Compartilhar</button>' : ''}</div><div class="lbl">O link serve para uma pessoa e vale 7 dias.</div></div>`
     : '<button class="ghost" data-act="invite">Convidar alguém</button>';
   h += `<div class="fc frow fbabies"><span>Bebês: ${st.babies.map(x => `<button data-act="openBaby" data-val="${esc(x.id)}"${st.babies.length > 1 && x.id === st.baby?.id ? ' class="on"' : ''}>${esc(x.name)}</button>`).join(', ')}</span><button class="fadd" data-act="addBaby">+ Adicionar bebê</button></div>`;
   return fBlock('famMembers', 'Nosso time', h, creator ? `<button class="fname" data-act="famName">${esc(f.name)} ›</button>` : `<span class="fname off">${esc(f.name)}</span>`);
@@ -5360,10 +5365,10 @@ function drawProfilePane() {
   h += '<div class="sec"><h4>Ajuda</h4><button class="li tg" data-act="feedback"><span>Sugestões e problemas</span><span class="go">Escrever</span></button>'
     // Item 23: a linha fica sempre aqui, só no app. O link abre a loja (o celular tira do app).
     + (NATIVE ? `<a class="li" href="${STORE_URL}"><span>Avaliar o Soneca na ${STORE_NAME}</span><span class="go">Avaliar</span></a><p class="dim">${esc(RATE_TEXT)}</p>` : '')
-    + '<div class="lbl" style="margin-top:12px">Indicar o Soneca</div>'
+    + '<div class="nicho"><div class="lbl">Indicar o Soneca</div>'
     + `<div class="invite">${esc(new URL(LINK_BASE).host)}</div>`
     + `<div class="row2">${navigator.share ? '<button class="ghost" data-act="shareApp">Compartilhar</button>' : ''}<button class="ghost" data-act="copyApp">Copiar texto</button></div>`
-    + '<div class="lbl">Para outra família com bebê. Quem abrir cria a própria família e não vê os registros desta.</div></div>';
+    + '<div class="lbl">Para outra família com bebê. Quem abrir cria a própria família e não vê os registros desta.</div></div></div>';
   const mail = subject => `mailto:${PRIVACY_EMAIL}?subject=${encodeURIComponent(subject)}`;
   const ok = st.consents.filter(c => c.kind === 'terms').pop();
   h += '<div class="sec"><h4>Privacidade</h4>' +
@@ -5377,6 +5382,19 @@ function drawProfilePane() {
   h += '<div class="sec"><h4>Conta</h4><button class="ghost" data-act="logout">Desconectar deste celular</button>';
   h += '<button class="danger-btn" data-act="delAccount">Apagar minha conta</button><p class="dim">Pede um segundo toque</p></div>';
   $('paneProfile').innerHTML = h;
+  armarios($('paneProfile'));
+}
+// Item 214: o que vem embaixo de cada título do Perfil vai num armário. "Apagar minha conta" fica fora, na parede.
+function armarios(pane) {
+  for (const el of [...pane.querySelectorAll(':scope > .sec, :scope > .li')]) {
+    const arm = document.createElement('div');
+    arm.className = 'arm';
+    if (el.matches('.li')) { el.before(arm); arm.append(el); continue; }
+    const kids = [...el.children].filter(x => x.tagName !== 'H4');
+    const cut = kids.findIndex(x => x.matches('.danger-btn'));
+    el.querySelector('h4').after(arm);
+    arm.append(...(cut < 0 ? kids : kids.slice(0, cut)));
+  }
 }
 // "Do celular" apaga a escolha: o app volta a seguir o modo noturno do aparelho.
 function setTheme(v) {

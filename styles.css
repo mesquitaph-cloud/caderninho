@@ -52,6 +52,22 @@
   --rt-wall:#14172B;--rt-niche:#1A1D33;--rt-wood:#3F425B;--rt-frame:#2D3047;--rt-ink:#E6E1DA;--rt-mute:#A3A5BC;--rt-twine:#DCC6B0;--rt-tape:#62668A;
   --rt-pin:#C98B62;--rt-pin-shine:#FFE3A8;--rt-pin-ink:#2D3047;--rt-chip:#1D2038;--rt-star:#D6C48D;--rt-capi:#DCC6B0;--rt-btn:#C98B62;--rt-btn-ink:#14172B;--rt-shadow:rgba(0,0,0,.35);
 }
+/* Quarto de criança (item 214): de dia a luz está acesa; à noite ela apaga e as estrelas acendem. Só o app
+   (data-quarto no index.html); o site, os guias e os termos seguem com as cores de cima. */
+:root[data-quarto]{
+  --bg:#FFFAF3;--surface:#FFFFFF;--surface2:#F8EFE3;--ink:#4A3522;--muted:#7C6048;--line:#F0E6DA;
+  --wood:#E7CDAC;--shelf:#CDA67A;--wood-dark:#D2B28B;--bar:#F4E3CD;--bar-ink:#6F5239;--bar-ico:#4A3522;--chip:#F8EFE3;--star:#F3E6D0;--band-sleep:#8DB9E4;
+  --feed:#BDE5CF;--sleep:#BFDCF6;--diaper:#FFE3A8;--pump:#DDF3E6;--other-btn:#FFFAF3;--other-btn-ink:#5A4636;}
+@media (prefers-color-scheme:dark){:root[data-quarto]:not([data-theme="light"]){
+  color-scheme:dark;--bg:#14172B;--surface:#1A1D33;--surface2:#2D3047;--ink:#E6E1DA;--muted:#A3A5BC;--line:#2A2D47;
+  --wood:#3F425B;--shelf:#62668A;--wood-dark:#2D3047;--bar:#20233A;--bar-ink:#B1B3C8;--bar-ico:#D6C48D;--chip:#1D2038;--star:#D6C48D;--band-sleep:#A9A2D6;
+  --feed:#28503D;--sleep:#443F6B;--diaper:#5E4B20;--pump:#24454C;--pump-ink:#A9DCE2;--other:#2B2F4A;--other-ink:#D5D8EA;--other-btn:#2B2F4A;--other-btn-ink:#D5D8EA;
+  --c-sleep:#8E86C0;--c-nap:#B3ACD6;--c-diaper:#D0AC6C;--link:#E8B48F;--curve:#4D5070;--curve-mid:#8285A5;--band:#23264A;--scrim:rgba(6,7,18,.6);--crop-dim:rgba(20,23,43,.78);}}
+:root[data-quarto][data-theme="dark"]{
+  color-scheme:dark;--bg:#14172B;--surface:#1A1D33;--surface2:#2D3047;--ink:#E6E1DA;--muted:#A3A5BC;--line:#2A2D47;
+  --wood:#3F425B;--shelf:#62668A;--wood-dark:#2D3047;--bar:#20233A;--bar-ink:#B1B3C8;--bar-ico:#D6C48D;--chip:#1D2038;--star:#D6C48D;--band-sleep:#A9A2D6;
+  --feed:#28503D;--sleep:#443F6B;--diaper:#5E4B20;--pump:#24454C;--pump-ink:#A9DCE2;--other:#2B2F4A;--other-ink:#D5D8EA;--other-btn:#2B2F4A;--other-btn-ink:#D5D8EA;
+  --c-sleep:#8E86C0;--c-nap:#B3ACD6;--c-diaper:#D0AC6C;--link:#E8B48F;--curve:#4D5070;--curve-mid:#8285A5;--band:#23264A;--scrim:rgba(6,7,18,.6);--crop-dim:rgba(20,23,43,.78);}
 /* Ninar (item 121): azul claro de dia, lilás à noite */
 :root{--ninar:#A3DDE6;--ninar-ink:#10525E;--c-ninar:#0F5C66;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ninar:#6B4272;--ninar-ink:#F0CFF3;--c-ninar:#FFCBF0;}}
@@ -2059,3 +2075,127 @@ body{overflow-x:hidden}
 @media (max-height:820px){.sheet.assina .sbody{gap:16px;padding-top:16px}.asft{padding-top:8px;gap:8px}.asrn{margin-top:0!important}.assina .aslin{min-height:72px;padding-block:8px}.assina .aslin:has(.assl){padding-top:16px}.assina .aslk{margin-top:8px}}
 /* Celular baixo: vãos de 16 e 8, para o preço aparecer sem rolar */
 @media (max-height:700px){#scrOnb .asof{gap:8px;margin-bottom:0}.aslin{min-height:72px;padding-block:8px}.aslin:has(.assl){padding-top:16px}.sheet.assina .sbody{gap:8px;padding-top:8px}.assina .asls{gap:0}.assina .asop{margin-top:8px}.assina .shead h3{padding-block:0}.assina .aslk{margin-top:16px}}
+
+/* ---------- Quarto de criança (item 214) ---------- */
+/* O armário: moldura de madeira de 6 px, cantos de 26, nichos de 20 e dois pés embaixo. */
+[data-quarto] .arm{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px;border-radius:26px;background:var(--wood);margin:0 -8px 10px}
+[data-quarto] .arm::before,[data-quarto] .arm::after{content:"";position:absolute;bottom:-10px;width:26px;height:10px;border-radius:0 0 6px 6px;background:var(--wood-dark)}
+[data-quarto] .arm::before{left:36px}[data-quarto] .arm::after{right:36px}
+[data-quarto] .arm:empty{display:none}
+[data-quarto] .arm .card,[data-quarto] .arm .tl,[data-quarto] .arm>.empty,[data-quarto] .arm .view>.empty,[data-quarto] .arm #timeline>.empty,[data-quarto] .nicho,[data-quarto] .arm>.soft{background:var(--surface);border:0;border-radius:20px}
+[data-quarto] .arm .card.bv{border:2px solid var(--accent)}
+[data-quarto] .arm .card.bv.n82{background:var(--sleep-soft);border:0}
+[data-quarto] .arm .trk.alerta{background:var(--poo-bg);border:1.5px solid var(--c-poo)}
+[data-quarto] .nicho{padding:12px 10px;display:flex;flex-direction:column;gap:8px}
+[data-quarto] .arm .view{gap:6px}
+[data-quarto] .arm #summary:empty,[data-quarto] .arm .bvslot:empty{display:none}
+[data-quarto] .arm .ghost{background:var(--wood-dark);border:0;border-radius:18px;min-height:48px}
+[data-quarto] .arm .danger-btn{background:var(--surface);border:0;border-radius:18px}
+
+/* Os cartões soltos na parede (remédios e tarefas do dia, boas-vindas): um armário de um nicho só */
+[data-quarto] .meds,[data-quarto] #bvTop>.card{border:6px solid var(--wood);border-radius:26px;margin-inline:-8px}
+
+/* A parede: o cartão do bebê deixa de ser uma faixa */
+[data-quarto] .hcard{background:var(--bg);border-radius:0}
+[data-quarto] body:has(#paneHome:not([hidden]))::before,[data-quarto] body:has(#paneFamily:not([hidden]))::before{background:var(--bg)}
+
+/* Janela de sono: a prateleira com a capivara é a barra */
+[data-quarto] .hw{background:none;color:var(--sleep-ink);padding:4px 8px 0;border-radius:0;gap:0;position:relative}
+[data-quarto] .hwr{min-height:56px}
+[data-quarto] .hws{display:block;font-size:14px;line-height:20px}
+[data-quarto] .hwb{display:block;margin-top:4px;max-width:calc(100% - 104px);color:var(--ink);font-size:24px;line-height:29px;font-weight:500}
+[data-quarto] .hwb b{font-weight:500;white-space:nowrap}
+@media (max-width:374px){[data-quarto] .hwb{font-size:21px;line-height:26px}}
+[data-quarto] .hwn{max-width:calc(100% - 104px)}
+[data-quarto] .shelf{position:relative;display:block;height:44px;margin-inline:-16px}
+[data-quarto] .shelf::before{content:"";position:absolute;left:0;right:0;top:4px;height:14px;border-radius:7px;background:var(--wood)}
+[data-quarto] .shelf::after{content:"";position:absolute;left:24px;right:24px;top:18px;height:12px;background:linear-gradient(var(--wood-dark),var(--wood-dark)) left/10px 100% no-repeat,linear-gradient(var(--wood-dark),var(--wood-dark)) right/10px 100% no-repeat;border-radius:0 0 5px 5px}
+[data-quarto] .shelf .capi{position:absolute;right:8px;bottom:calc(100% - 7px);width:96px;height:auto;fill:none;stroke:var(--mascot);stroke-width:2.3px;stroke-linecap:round;stroke-linejoin:round;overflow:visible;z-index:1}
+[data-quarto] .shelf .capi circle{fill:var(--mascot);stroke:none}
+[data-quarto] .shelf .ruler{position:absolute;left:0;right:0;top:0;height:44px}
+[data-quarto] .shelf .ruler .trk{display:none}
+[data-quarto] .shelf .ruler .rng{top:8px;height:6px;background:var(--band-sleep);opacity:1;z-index:1}
+[data-quarto] .shelf .ruler .now{top:4px;width:14px;height:14px;background:var(--ink);border:3px solid var(--wood);outline:1px solid var(--ink);z-index:2}
+[data-quarto] .shelf .ruler .tk{top:22px;font-size:12.5px}
+[data-quarto] .hwc{padding:0 0 8px}
+
+/* Há quanto tempo: três nichos no alto do armário; ao rolar, a fileira gruda com a madeira junto */
+[data-quarto] .last{margin:-6px -6px 0;padding:6px;gap:6px;background:var(--wood);border-radius:26px 26px 0 0}
+[data-quarto] #paneHome.lstuck .last{border:0;border-radius:0 0 22px 22px}
+[data-quarto] .lc{flex-direction:column;gap:2px;padding:9px 7px;background:var(--surface);border-radius:18px}
+[data-quarto] .lc+.lc{border-left:0;padding-left:7px}
+[data-quarto] .lc .ic{margin:0;width:20px;height:20px}
+[data-quarto] .lc small{font-size:11.5px}
+[data-quarto] .lc b{font-size:16px}
+[data-quarto] .lc>span:last-child{max-width:100%}
+
+/* Linha do tempo: o ícone na cor do registro, sem a bolinha */
+[data-quarto] .row .d{background:none}
+[data-quarto] .row .d svg{width:20px;height:20px}
+[data-quarto] .row .d.k-feed svg,[data-quarto] .row .d.k-pump svg{color:var(--c-feed)}[data-quarto] .row .d.k-sleep svg,[data-quarto] .row .d.k-wake svg{color:var(--c-sleep)}
+[data-quarto] .row .d.k-diaper svg{color:var(--c-diaper)}[data-quarto] .row .d.k-med svg,[data-quarto] .row .d.k-vomit svg,[data-quarto] .row .d.k-symptom svg{color:var(--c-med)}
+[data-quarto] .row .d.k-food svg{color:var(--c-food)}[data-quarto] .row .d.k-other svg{color:var(--other-ink)}
+[data-quarto] .row .d:is(.k-care,.k-massage,.k-bath,.k-nasal,.k-tummy,.k-sunbath,.k-burp,.k-ointment) svg{color:var(--c-care)}
+
+[data-quarto] #paneHome .views{background:var(--chip);border-radius:17px}
+[data-quarto] #paneHome .views button{border-radius:14px}
+[data-quarto] #paneHome .views button[aria-selected="true"]{background:var(--wood);box-shadow:none}
+
+/* Os botões de registro e a barra de baixo: uma peça só, com uma prateleira entre os dois */
+[data-quarto] .dock{background:var(--bar);border:0;border-radius:26px 26px 0 0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:14px 16px 12px}
+[data-quarto] .din::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:4px;border-radius:2px;background:var(--shelf)}
+[data-quarto] .rb{border-radius:18px}
+[data-quarto] .rb.k-feed svg{color:var(--feed-ink)}[data-quarto] .rb.k-pump svg{color:var(--pump-ink)}[data-quarto] .rb.k-sleep svg{color:var(--sleep-ink)}[data-quarto] .rb.k-diaper svg{color:var(--diaper-ink)}
+[data-quarto] .rb.k-other{background:var(--other-btn)}[data-quarto] .rb.k-other svg{color:var(--other-btn-ink)}
+[data-quarto] .tabbar{background:var(--bar);border-top:0;border-radius:26px 26px 0 0;padding-top:8px}
+[data-quarto] body:has(#dock:not([hidden])) .tabbar{border-radius:0}
+[data-quarto] .tabbar button{color:var(--bar-ink)}
+[data-quarto] .tabbar [aria-current="page"]{color:var(--ink)}
+[data-quarto] .tabbar [aria-current="page"] .ic{background:var(--wood);color:var(--bar-ico)}
+
+/* Tendências */
+[data-quarto] #paneTrends .capi{display:none}
+[data-quarto] .trt button{height:44px;border:0;background:var(--chip);color:var(--ink)}
+[data-quarto] .trt button[aria-selected="true"]{background:var(--wood);color:var(--ink)}
+[data-quarto] #paneTrends .seg2{background:var(--chip);border-radius:22px}
+[data-quarto] #paneTrends .seg2 button{min-height:38px;border-radius:19px}
+[data-quarto] #paneTrends .seg2 button.on{background:var(--wood);color:var(--ink)}
+[data-quarto] .arm .trk{padding:12px 10px 14px}
+[data-quarto] .trk .trd{background:none;padding:0;border-radius:0}
+[data-quarto] .trk .trd b{font-size:28px}
+[data-quarto] .trk .trd .tpick b{font-size:22px}
+[data-quarto] svg.trc .shelf-line{fill:var(--shelf)}
+[data-quarto] .arm>.tkl{background:var(--surface);border-radius:20px;padding:10px}
+
+/* Família e Perfil: o título na parede, o armário embaixo */
+[data-quarto] #paneFamily>.fb+.fb{border-top:0;padding-top:0}
+[data-quarto] .fbh h4,[data-quarto] #paneProfile .sec h4{margin:0;font-family:var(--display);font-size:17px;line-height:24px;font-weight:500;color:var(--ink);letter-spacing:0}
+[data-quarto] #paneProfile .sec h4{padding:0 8px}
+[data-quarto] #paneProfile{gap:24px}
+[data-quarto] .fb .arm,[data-quarto] #paneProfile .arm{margin-bottom:10px}
+[data-quarto] .arm .fc,[data-quarto] .arm .li{background:var(--surface);border-radius:20px}
+[data-quarto] .arm .li{min-height:56px;padding:8px 10px}
+[data-quarto] .arm .fc{padding:10px}
+[data-quarto] .arm .fsub{gap:6px}
+[data-quarto] .arm .fsub+.fsub{border-top:0;margin-top:0;padding-top:0}
+[data-quarto] .arm .fsub h5{padding:6px 10px 0}
+[data-quarto] .nicho .ftn>span{background:var(--surface)}
+[data-quarto] .nicho .fsh.hl{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)}
+[data-quarto] .nicho .fsh.vz{background:var(--surface)}
+[data-quarto] .nicho .fout>*{background:var(--wood-dark)}
+[data-quarto] .nicho .ghost{background:var(--wood-dark)}
+[data-quarto] .nicho .invite{background:var(--surface2)}
+[data-quarto] .arm>.dim,[data-quarto] .arm>.lbl,[data-quarto] .arm>.invite,[data-quarto] .arm>.kinbox,[data-quarto] .arm>.seg3,[data-quarto] .arm>.row2,[data-quarto] .arm>.consent{margin:0;background:var(--surface);border:0;border-radius:20px;padding:10px}
+[data-quarto] .arm>.seg3{padding:5px}
+[data-quarto] .arm>.seg3 button{min-height:44px;border-radius:16px}
+[data-quarto] .arm>.seg3 button[aria-pressed="true"]{background:var(--wood);box-shadow:none}
+[data-quarto] .kins .opt{background:var(--surface2)}
+[data-quarto] .kins .opt.on{background:var(--wood)}
+
+/* As estrelas (estrelas.js): atrás das faixas presas, sem atrapalhar o toque */
+.estrelas{position:absolute;left:0;top:0;width:100%;height:0;z-index:1;pointer-events:none}
+.estrelas svg{position:absolute;fill:var(--star);stroke:var(--star);stroke-width:2;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .estrelas.anima svg{animation:pisca var(--t) ease-in-out var(--d) infinite;opacity:0}}
+:root[data-theme="dark"] .estrelas.anima svg{animation:pisca var(--t) ease-in-out var(--d) infinite;opacity:0}
+@keyframes pisca{0%{opacity:0;transform:scale(.6)}24%,42%{opacity:1;transform:scale(1)}54%{opacity:.45}66%,84%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6)}}
+@media (prefers-reduced-motion:reduce){.estrelas svg{animation:none!important;opacity:1!important}}
