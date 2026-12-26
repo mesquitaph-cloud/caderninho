@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-quarto>
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://vrhgirpklyklhvzwdfiq.supabase.co; connect-src 'self' https://vrhgirpklyklhvzwdfiq.supabase.co wss://vrhgirpklyklhvzwdfiq.supabase.co; manifest-src 'self'; base-uri 'self'; object-src 'none'">
@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Soneca">
-<meta name="theme-color" content="#FFF8EE">
+<meta name="theme-color" content="#FFFAF3">
 <link rel="stylesheet" href="/styles.css">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}</style>
 </head>
@@ -171,6 +171,8 @@
       <button role="tab" id="tabMonth" aria-selected="false" aria-controls="monthView" data-view="month">Mês</button>
     </div>
   </div>
+  <!-- O armário do quarto (item 214): há quanto tempo e o que foi anotado, cada um num nicho -->
+  <div class="arm dia">
   <!-- Há quanto tempo: última mamada, sono e fralda. Ao rolar, gruda embaixo do cartão do bebê. -->
   <div class="last" id="lastRow" role="group" aria-label="Há quanto tempo" hidden></div>
   <div class="view" id="dayView" role="tabpanel" aria-labelledby="tabDay">
@@ -180,6 +182,7 @@
   </div>
   <div class="view" id="weekView" role="tabpanel" aria-labelledby="tabWeek" hidden></div>
   <div class="view" id="monthView" role="tabpanel" aria-labelledby="tabMonth" hidden></div>
+  </div>
 </div>
 <!-- Botões de registro, presos em cima das abas. A faixa do sono ou da mamada em andamento sai do botão
      dela (app.js, renderStrip); Outros abre uma linha com os outros registros logo acima. -->
@@ -218,5 +221,6 @@
 <!-- Ponte com o app do iPhone e do Android (Capacitor): no site só se apresenta como "web" e não faz nada -->
 <script src="/vendor/capacitor-core-8.5.3.js"></script>
 <script type="module" src="/app.js"></script>
+<script type="module" src="/estrelas.js"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 // Sem navegador: `node --no-warnings testes/retro-video.mjs`. O que precisa de codificador de verdade (VideoEncoder)
 // foi conferido à parte, no navegador, com o ffprobe.
 import { mp4Head } from '../mp4.js';
-import { frameState, retroTimes, place, tOf, retroData } from '../retro.js';
+import { frameState, retroTimes, place, twine, geometry, tOf, retroData, CARD_W } from '../retro.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
 
 // --- MP4: caixas bem formadas, endereços certos ---
@@ -31,21 +31,29 @@ const baby = { name: 'Helena', birth_date: '2026-09-14' };
 const mk = (id, day, note, img) => ({ id, title: 'M' + id, happened_on: day, note, img });
 const d = retroData({ baby, entries: [], months: 3, creator: 'u', names: {}, measures: [], members: [], birthPhoto: 'a.jpg',
   moments: [mk('a', '2026-09-21', 'nota'), mk('b', '2026-10-20', null), mk('c', '2026-11-20', 'x')], photoOf: m => m.id === 'a' ? 'f.jpg' : '' });
-const yToday = place(d.items, d.items[0].t, d.tEnd), { tArrive, total } = retroTimes(d.items, yToday);
-const W = 390, H = 693, geo = {};
-d.items.forEach((it, i) => { if (!it.mes && !it.pill) geo[i] = { x: it.lado === 'l' ? 16 : W - 16 - 150, y: it.y - 22, w: 150, h: 100 }; });
-const st = t => frameState(t, { items: d.items, yToday, tArrive, W, H, slot: i => geo[i] });
-ok(total > tArrive && tArrive >= tOf(yToday), 'a duração cobre a chegada de hoje e os totais');
-const i0 = d.items.findIndex(i => i.big);
-const a = st(tOf(d.items[i0].y) + .35 + .1);
-ok(a.big && a.big.i === i0 && a.big.k === 0 && a.big.width === Math.min(W - 48, 342), 'o primeiro cartão grande aparece com o tamanho cheio');
-const f = st(tOf(d.items[i0].y) + .35 + 1.7 + .9);
-ok(!f.big || f.big.k >= .999, 'no fim do voo o cartão grande está no lugar do pequeno');
-const s1 = st(3), s2 = st(3);
-ok(JSON.stringify(s1) === JSON.stringify(s2), 'mesmo instante, mesmo quadro');
-ok(st(0).tipY === 0 && st(total).atToday && st(total).end === 1 && st(tArrive).end === 0, 'começa em zero, chega em hoje e os totais só entram depois');
-const subida = [1, 2, 3, 4, 5, 6].map(t => st(t).tipY);
-ok(subida.every((v, k) => k === 0 || Math.abs(v - subida[k - 1] - 80) < 1e-9), 'a linha sobe sempre na mesma velocidade (80 px/s)');
+const geo = geometry(390, 693);
+const uEnd = place(d.items, d.items[0].t, d.tEnd, geo.LW, i => d.items[i].img ? 152 : 62), line = twine(d.items, uEnd, geo.LW), { tArrive, total } = retroTimes(d.items, uEnd);
+const st = t => frameState(t, { items: d.items, uEnd, xAt: line.xAt, tArrive, geo, capH: () => 116 });
+ok(total > tArrive && tArrive >= tOf(uEnd), 'a duração cobre a chegada de hoje e os totais');
+const i0 = d.items.findIndex(i => i.big), t0 = tOf(d.items[i0].u);
+const a = st(t0 + .35 + .1);
+ok(a.big && a.big.i === i0 && a.big.k === 0 && a.big.width === Math.min(geo.LW - 48, 342), 'o primeiro cartão grande aparece com o tamanho cheio');
+const f = st(t0 + .35 + 1.7 + .9 - .001), it0 = d.items[i0];
+ok(f.big.k > .999 && Math.abs(f.big.width - CARD_W) < .5 && Math.abs(f.big.top - (geo.anchor + f.tip - it0.u - it0.h / 2)) < .5, 'no fim do voo o cartão grande está no lugar do pequeno');
+ok(JSON.stringify(st(3)) === JSON.stringify(st(3)), 'mesmo instante, mesmo quadro');
+ok(st(0).tip === 0 && st(total).atToday && st(total).end === 1 && st(tArrive).end === 0, 'começa em zero, chega em hoje e os totais só entram depois');
+const subida = [1, 2, 3, 4, 5, 6].map(t => st(t).tip);
+ok(subida.every((v, k) => k === 0 || Math.abs(v - subida[k - 1] - 80) < 1e-9), 'o barbante sobe sempre na mesma velocidade (80 px/s)');
+
+// --- O armário: nada encostado e a capivara em cima do barbante ---
+const ev = d.items.filter(i => !i.mes);
+ok(ev.every((e, k) => !k || e.u - ev[k - 1].u >= (e.h + ev[k - 1].h) / 2 + 16), 'um cartão nunca encosta no outro');
+ok(d.items.filter(i => i.mes).every(m => ev.every(e => Math.abs(m.u - e.u) >= e.h / 2 + 12)), 'o marco do mês fica no vão, fora dos cartões');
+ok(line.pins.every((p, k) => !k || p.u > line.pins[k - 1].u && p.x !== line.pins[k - 1].x), 'o barbante muda de direção em cada alfinete');
+ok(Math.abs(st(total).tipX - 195) < 1 && line.segs.length === line.pins.length + ev.length, 'o barbante passa por todos e termina no meio, sob a capivara');
+const ano = retroData({ baby: { name: 'Helena', birth_date: '2025-09-14' }, entries: [], months: 12, creator: 'u', names: {}, measures: [], members: [], birthPhoto: '', moments: [], photoOf: () => '' });
+const uAno = place(ano.items, ano.items[0].t, ano.tEnd, 360, () => 62), lAno = twine(ano.items, uAno, 360);
+ok(uAno >= 365 * 12 && lAno.pins.every((p, k) => !k || p.u - lAno.pins[k - 1].u < 420) && ano.items.filter(i => i.mes).length === 12, 'um ano quase sem registro: alfinetes pelo caminho e os 12 marcos');
 
 // --- Taxa de bits: o arquivo fica abaixo do limite do WhatsApp (~16 MB) sem cortar nem acelerar ---
 const { bitrateFor, MAX_BYTES } = await import('../retro-video.js');

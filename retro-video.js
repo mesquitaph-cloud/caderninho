@@ -1,8 +1,8 @@
 // A retrospectiva em vídeo (item 150): os mesmos quadros da animação, desenhados num canvas 9:16 e codificados
 // em MP4 (H.264, sem som) no próprio aparelho. As fotos e os dados não saem do celular. O tempo, a posição de cada
-// item e o voo dos cartões vêm de frameState (retro.js): a tela e o vídeo fazem a mesma conta; aqui só se desenha.
+// item e o voo dos cartões vêm de retro.js: a tela e o vídeo fazem a mesma conta; aqui só se desenha.
 import { CAPI } from './util.js';
-import { retroShort, retroTimes, frameState, place, tOf, CARD_IMG } from './retro.js';
+import { retroShort, retroTimes, frameState, place, twine, geometry, fixes, pinOp, starAt, starState, STARS, STAR, ORIGIN, tOf, CARD_W, CARD_IMG } from './retro.js';
 import { mp4Head } from './mp4.js';
 
 const LW = 390;                         // largura lógica do desenho (a de um iPhone comum); o vídeo só amplia
@@ -28,8 +28,11 @@ export async function videoConfig(size = 0, seconds = 20) {
 let podeCache;
 export const canMakeVideo = () => podeCache ??= videoConfig().then(c => !!c, () => false);
 
-const VARS = ['bg', 'surface', 'surface2', 'line', 'ink', 'muted', 'accent', 'scrim', 'mascot', 'gorro', 'gorro-ink', 'gorro-pelo', 'gorro-pelo-ink'];
+const VARS = [...['wall', 'niche', 'wood', 'frame', 'ink', 'mute', 'twine', 'tape', 'pin', 'pin-shine', 'pin-ink', 'chip', 'star', 'capi', 'shadow'].map(n => 'rt-' + n), 'gorro', 'gorro-ink', 'gorro-pelo', 'gorro-pelo-ink'];
 const readColors = () => { const css = getComputedStyle(document.documentElement); return Object.fromEntries(VARS.map(n => [n, css.getPropertyValue('--' + n).trim()])); };
+
+// Mesmo critério do CSS: o tema escolhido no app ou, sem escolha, o do aparelho. Só à noite as estrelas piscam.
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 
 // Cada foto é buscada só perto da hora de aparecer e solta depois: sem limite de fotos, a memória não cresce.
 // fetch (e não <img crossorigin>) para o erro de CORS vir claro; a foto vai para um canvas pequeno.
@@ -53,19 +56,21 @@ const capiPaths = (() => {
 })();
 
 // O desenhista: draw(t) pinta o quadro do instante t, como a tela faria. Sem tocar na página.
-export function retroPainter(data, { width = 720, height = 1280, colors = readColors(), natal = document.documentElement.classList.contains('natal') } = {}) {
+export function retroPainter(data, { width = 720, height = 1280, colors = readColors(), natal = document.documentElement.classList.contains('natal'),
+  night = isDark() } = {}) {
   const { items, totals, months, name, tEnd } = data;
   const k = width / LW, W = LW, H = height / k;
-  const yToday = place(items, items[0].t, tEnd), { tArrive, total } = retroTimes(items, yToday);
+  const geo = geometry(W, H), { cab, win, anchor, ox } = geo;
   const cv = document.createElement('canvas'); cv.width = width; cv.height = height;
   const g = cv.getContext('2d');
+  const C = n => colors['rt-' + n];
   const F = (w, px) => `${w} ${px}px "DM Sans", system-ui, sans-serif`;
-  const LH = 1.45;
-  const TRACK_L = 16, TRACK_W = W - 32, CW = TRACK_W / 2 - 14;
   const photos = new Map();           // índice do item → canvases das fotos (até 2; null se falhou)
   const loading = new Map();
 
-  const round = (x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const round = (x, y, w, h, r) => { r = Math.max(0, Math.min(r, w / 2, h / 2)); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const box = (x, y, w, h, r, fill) => { round(x, y, w, h, r); g.fillStyle = fill; g.fill(); };
+  const circle = (x, y, r, fill, stroke, lw) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); } };
   // Quebra o texto em linhas que cabem em max (palavra maior que a linha é partida, como overflow-wrap:anywhere).
   const wrap = (s, max, font) => {
     g.font = font; const out = []; let line = '';
@@ -82,19 +87,29 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
   const lines = (arr, x, y, lh, font, fill, align = 'left') => { g.font = font; g.fillStyle = fill; g.textAlign = align; g.textBaseline = 'alphabetic'; arr.forEach((l, i) => g.fillText(l, x, y + i * lh + lh * .5 + 0.34 * parseFloat(font.match(/(\d+(\.\d+)?)px/)[1]))); return y + arr.length * lh; };
 
   // O cartão pequeno: a altura vem do texto (o mesmo que o CSS faz na tela).
-  const cardLines = it => ({ t: wrap(it.title, CW - 2 - 24, F(500, 15)), s: wrap(it.sub, CW - 2 - 24, F(400, 13)) });
-  const cardH = it => { const c = cardLines(it); return 2 + (it.img ? CARD_IMG : 0) + 8 + c.t.length * 15 * 1.25 + 2 + c.s.length * 13 * LH + 8; };
-  const geom = new Map();
-  items.forEach((it, i) => { if (!it.mes && !it.pill) geom.set(i, { x: it.lado === 'l' ? TRACK_L : W - TRACK_L - CW, y: it.y - 22, w: CW, h: cardH(it) }); });
-  const slot = i => geom.get(i);
+  const cache = new Map();
+  const small = i => {
+    if (!cache.has(i)) {
+      const it = items[i], w = CARD_W - (it.pill ? 16 : 20);
+      const t = wrap(it.pill || it.title, w, F(500, 14)), sub = wrap(it.pill ? it.small : it.sub, w, F(400, 12));
+      const h = (it.img ? CARD_IMG : 0) + (it.pill ? 14 + sub.length * 16 + t.length * 20 + 10 : (it.img ? 8 : 17) + t.length * 18 + 2 + sub.length * 16 + 8);
+      cache.set(i, { t, sub, h });
+    }
+    return cache.get(i);
+  };
+  const uEnd = place(items, items[0].t, tEnd, geo.LW, i => small(i).h), line = twine(items, uEnd, geo.LW), { tArrive, total } = retroTimes(items, uEnd);
+  const noteOf = it => it.note ? (it.quote === false ? it.note : '“' + it.note + '”') : '';
+  const bigLines = (i, bw) => { const it = items[i], n = noteOf(it); return { t: wrap(it.title, bw - 32, F(500, 19)), s: wrap(it.sub, bw - 32, F(400, 14)), n: n ? wrap(n, bw - 32, F(400, 16)) : [] }; };
+  const capH = (i, bw) => { const c = bigLines(i, bw); return 28 + c.t.length * 25 + c.s.length * 20 + (c.n.length ? 8 + c.n.length * 22 : 0); };
 
   const cover = (src, x, y, w, h) => {
     const s = Math.max(w / src.width, h / src.height), sw = w / s, sh = h / s;
     g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, x, y, w, h);
   };
   // Uma ou duas fotos lado a lado (2 px entre elas), cada uma cortada para preencher a sua metade.
-  const coverRow = (arr, x, y, w, h) => {
-    const n = arr.length; if (!n) return;
+  const coverRow = (i, x, y, w, h) => {
+    g.fillStyle = C('chip'); g.fillRect(x, y, w, h);
+    const arr = photos.get(i) || [], n = arr.length; if (!n) return;
     const cw = (w - 2 * (n - 1)) / n;
     arr.forEach((p, j) => { if (!p) return; g.save(); g.beginPath(); g.rect(x + j * (cw + 2), y, cw, h); g.clip(); cover(p, x + j * (cw + 2), y, cw, h); g.restore(); });
   };
@@ -103,125 +118,145 @@ export function retroPainter(data, { width = 720, height = 1280, colors = readCo
     for (const p of capiPaths) {
       if (natal ? p.cl === 'ear' : p.hat) continue;
       if (p.hat) { const gc = p.cl === 'gc'; g.fillStyle = colors[gc ? 'gorro' : 'gorro-pelo']; g.fill(p.d); g.strokeStyle = colors[gc ? 'gorro-ink' : 'gorro-pelo-ink']; }
-      else g.strokeStyle = colors.mascot;
+      else g.strokeStyle = C('capi');
       g.lineWidth = 1.9 / s; g.stroke(p.d);
     }
     g.restore();
   };
-  const card = (x, y, w, h, r, fill = colors.surface, stroke = colors.line) => { round(x, y, w, h, r); g.fillStyle = fill; g.fill(); round(x + .5, y + .5, w - 1, h - 1, r - .5); g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); };
-
-  function smallCard(it, i, y0, wait) {
-    const s = slot(i), x = s.x, y = s.y - y0;
-    if (!wait) {
-      card(x, y, s.w, s.h, 16);
-      let ty = y + 1;
-      if (it.img) {
-        g.save(); round(x + 1, y + 1, s.w - 2, CARD_IMG, 15); g.clip(); round(x + 1, y + 1, s.w - 2, CARD_IMG, 0); g.fillStyle = colors.surface2; g.fill();
-        coverRow(photos.get(i) || [], x + 1, y + 1, s.w - 2, CARD_IMG); g.restore(); ty += CARD_IMG;
-      }
-      const c = cardLines(it);
-      ty = lines(c.t, x + 13, ty + 8, 15 * 1.25, F(500, 15), colors.ink);
-      lines(c.s, x + 13, ty + 2, 13 * LH, F(400, 13), colors.muted);
-    }
-    // A bolinha e o risco que ligam o cartão à linha ficam mesmo enquanto o cartão grande voa.
-    const left = it.lado === 'l';
-    g.fillStyle = colors.line; g.fillRect(left ? x + s.w - 1 : x + 1 - 14, y + 22, 14, 2);
-    g.beginPath(); g.arc(left ? x + s.w + 14 : x - 14, y + 23, 5, 0, 7); g.fillStyle = colors.accent; g.fill();
+  const starPath = typeof Path2D === 'undefined' ? null : new Path2D(STAR);
+  function wall(t) {
+    g.fillStyle = C('wall'); g.fillRect(0, 0, W, H);
+    STARS.forEach((_, n) => {
+      const s = starAt(n, geo), tw = night ? starState(n, t) : { op: 1, scale: 1, dx: 0, dy: 0 };
+      if (tw.op <= 0) return;
+      g.save(); g.globalAlpha *= tw.op; g.translate(s.x + s.size / 2 + tw.dx, s.y + s.size / 2 + tw.dy); g.scale(tw.scale * s.size / 24, tw.scale * s.size / 24); g.translate(-12, -12);
+      g.fillStyle = g.strokeStyle = C('star'); g.lineWidth = 2; g.lineJoin = 'round'; g.fill(starPath); g.stroke(starPath); g.restore();
+    });
+  }
+  // Fita ou alfinete que prende um cartão, nas medidas do cartão.
+  const fixing = f => {
+    if (!f.pin) { g.save(); g.translate(f.x + 15, f.y + 6); g.rotate(f.ang * Math.PI / 180); box(-15, -6, 30, 12, 3, C('tape')); g.restore(); return; }
+    g.strokeStyle = C('twine'); g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(f.x + 12, f.y + 12); g.lineTo(f.x + 17, f.y + 24); g.stroke();
+    circle(f.x + 11, f.y + 10, 8, C('pin'), C('pin-ink'), 1.5); circle(f.x + 8.5, f.y + 7.5, 2.2, C('pin-shine'));
+  };
+  // A legenda do cartão pequeno, a partir de (0, y): data em cima na medida, título em cima no resto.
+  function caption(i, y) {
+    const it = items[i], c = small(i);
+    if (it.pill) { const ty = lines(c.sub, CARD_W / 2, y + 14, 16, F(400, 12), C('mute'), 'center'); lines(c.t, CARD_W / 2, ty, 20, F(500, 14), C('ink'), 'center'); return; }
+    const ty = lines(c.t, 10, y + (it.img ? 8 : 17), 18, F(500, 14), C('ink'));
+    lines(c.sub, 10, ty + 2, 16, F(400, 12), C('mute'));
+  }
+  function smallCard(i, x, y) {
+    const it = items[i], h = it.h;
+    g.save(); g.translate(x + CARD_W * ORIGIN[it.pos], y + 5); g.rotate(it.rot * Math.PI / 180); g.translate(-CARD_W * ORIGIN[it.pos], -5);
+    g.save(); round(0, 0, CARD_W, h, 16); g.clip(); g.fillStyle = C('niche'); g.fillRect(0, 0, CARD_W, h);
+    if (it.img) coverRow(i, 0, 0, CARD_W, CARD_IMG);
+    caption(i, it.img ? CARD_IMG : 0); g.restore();
+    fixes(it).forEach(fixing); g.restore();
   }
 
-  function bigCard(b, it) {
-    const { left: x, top: y, width: w, height: h } = b;
-    g.save(); g.globalAlpha = b.opacity; g.translate(x + w / 2, y + h / 2); g.scale(b.scale, b.scale); g.translate(-w / 2, -h / 2);
+  function bigCard(b) {
+    const { left: x, top: y, width: w, height: h } = b, it = items[b.i], o = w * ORIGIN[it.pos];
+    g.save(); g.globalAlpha = b.opacity; g.translate(x + o, y + 5); g.rotate(b.rot * Math.PI / 180); g.scale(b.scale, b.scale); g.translate(-o, -5);
     if (b.shadow > 0) {   // a sombra some junto com o voo
-      g.save(); g.globalAlpha *= b.shadow / 100; g.shadowColor = colors.scrim; g.shadowBlur = 40; g.shadowOffsetY = 14; g.fillStyle = '#000'; round(0, 0, w, h, b.radius); g.fill(); g.restore();
+      g.save(); g.globalAlpha *= b.shadow / 100; g.shadowColor = C('shadow'); g.shadowBlur = 34 * k; g.shadowOffsetY = 14 * k; box(0, 0, w, h, b.radius, C('niche')); g.restore();
     }
-    card(0, 0, w, h, b.radius);
-    g.save(); round(1, 1, w - 2, h - 2, b.radius - 1); g.clip();
-    if (it.img) {
-      g.fillStyle = colors.surface2; g.fillRect(1, 1, w - 2, b.artH);
-      coverRow(photos.get(b.i) || [], 1, 1, w - 2, b.artH);
-    }
-    const inner = w - 2 - 24, note = it.note ? (it.quote === false ? it.note : '“' + it.note + '”') : '';
+    box(0, 0, w, h, b.radius, C('niche'));
+    round(0, 0, w, h, b.radius); g.clip();
+    if (it.img) coverRow(b.i, 0, 0, w, b.artH);
     if (b.tbOp > 0) {
+      const c = bigLines(b.i, b.bw), mid = b.bw / 2;
       g.save(); g.globalAlpha *= b.tbOp;
-      let ty = 1 + b.artH + 8;
-      ty = lines(wrap(it.title, inner, F(500, 15)), w / 2, ty, 15 * 1.25, F(500, 15), colors.ink, 'center');
-      ty = lines(wrap(it.sub, inner, F(400, 13)), w / 2, ty + 2, 13 * LH, F(400, 13), colors.muted, 'center');
-      if (note) lines(wrap(note, inner, F(400, 15)), w / 2, ty + 6, 15 * 1.35, F(400, 15), colors.ink, 'center');
+      let ty = lines(c.t, mid, b.artH + 14, 25, F(500, 19), C('ink'), 'center');
+      ty = lines(c.s, mid, ty, 20, F(400, 14), C('mute'), 'center');
+      if (c.n.length) lines(c.n, mid, ty + 8, 22, F(400, 16), C('ink'), 'center');
       g.restore();
     }
-    if (b.tsOp > 0) {
-      g.save(); g.globalAlpha *= b.tsOp;
-      const ty = lines(wrap(it.title, inner, F(500, 15)), 13, 1 + b.tsTop + 8, 15 * 1.25, F(500, 15), colors.ink);
-      lines(wrap(it.sub, inner, F(400, 13)), 13, ty + 2, 13 * LH, F(400, 13), colors.muted);
-      g.restore();
-    }
-    g.restore(); g.restore();
+    if (b.tsOp > 0) { g.save(); g.globalAlpha *= b.tsOp; caption(b.i, b.tsTop); g.restore(); }
+    g.restore();
   }
 
-  function endScreen(e) {
-    g.save(); g.globalAlpha = e; g.fillStyle = colors.bg; g.fillRect(0, 0, W, H);
-    const tw = (W - 32 - 8) / 2, title = wrap(retroShort(name, months), W - 32, F(500, 26));
-    const tiles = totals.map(([v, l]) => ({ v, l: wrap(l, tw - 2 - 32, F(400, 13)) }));
-    const rows = []; for (let i = 0; i < tiles.length; i += 2) { const r = tiles.slice(i, i + 2); rows.push({ r, h: 2 + 24 + 26 * 1.2 + Math.max(...r.map(t => t.l.length)) * 13 * LH }); }
-    const headH = 80 * 70 / 120 + 8 + title.length * 26 * LH, gridH = rows.reduce((a, r) => a + r.h, 0) + 8 * Math.max(0, rows.length - 1), footH = 13 * LH;
-    const all = headH + 24 + gridH + 24 + footH;
-    let y = 48 + Math.max(0, (H - 48 - 16 - all) / 2);
-    capy(W / 2, y, 80); lines(title, W / 2, y + 80 * 70 / 120 + 8, 26 * LH, F(500, 26), colors.ink, 'center'); y += headH + 24;
-    for (const row of rows) {
-      row.r.forEach((t, c) => {
-        const x = 16 + c * (tw + 8); card(x, y, tw, row.h, 16);
-        lines([String(t.v)], x + tw / 2, y + 1 + 12, 26 * 1.2, F(500, 26), colors.ink, 'center');
-        lines(t.l, x + tw / 2, y + 1 + 12 + 26 * 1.2, 13 * LH, F(400, 13), colors.muted, 'center');
-      }); y += row.h + 8;
+  function endScreen(e, t) {
+    g.save(); g.globalAlpha = e; wall(t);
+    const gw = geo.LW - 32, tw = (gw - 16 - 8) / 2, title = wrap(retroShort(name, months), gw, F(500, 26));
+    const tiles = totals.map(([v, l]) => ({ v, l: wrap(l, tw - 16, F(400, 13)) }));
+    const rows = []; for (let i = 0; i < tiles.length; i += 2) { const r = tiles.slice(i, i + 2); rows.push({ r, h: Math.max(74, 16 + 28 + 2 + Math.max(...r.map(t => t.l.length)) * 18) }); }
+    const capH = 88 * 70 / 120, headH = capH + 8 + title.length * 32, gridH = rows.length ? 16 + rows.reduce((a, r) => a + r.h, 0) + 8 * (rows.length - 1) : 0, footH = 18;
+    let y = 48 + Math.max(0, (H - 64 - headH - gridH - footH - 40) / 2);
+    capy(W / 2, y, 88); lines(title, W / 2, y + capH + 8, 32, F(500, 26), C('ink'), 'center'); y += headH + 20;
+    if (rows.length) {
+      box(ox + 16, y, gw, gridH, 26, C('wood'));
+      let ty = y + 8;
+      for (const row of rows) {
+        row.r.forEach((t, c) => {
+          const x = ox + 24 + c * (tw + 8), top = ty + (row.h - 28 - 2 - t.l.length * 18) / 2;
+          box(x, ty, tw, row.h, 18, C('niche'));
+          lines([String(t.v)], x + tw / 2, top, 28, F(500, 24), C('ink'), 'center');
+          lines(t.l, x + tw / 2, top + 30, 18, F(400, 13), C('mute'), 'center');
+        }); ty += row.h + 8;
+      }
+      y += gridH + 20;
     }
-    lines(['soneca.app.br'], W / 2, y - 8 + 24, 13 * LH, F(400, 13), colors.muted, 'center');
+    lines(['soneca.app.br'], W / 2, y, 18, F(400, 13), C('mute'), 'center');
     g.restore();
   }
 
   // As fotos que vão aparecer logo (ou ainda estão na tela) ficam carregadas; as outras são soltas.
   async function prepare(t) {
     const want = [];
-    items.forEach((it, i) => { if (!it.img) return; const since = t - tOf(it.y); if (since > -2 && since < 30) want.push(i); });
+    items.forEach((it, i) => { if (!it.img) return; const since = t - tOf(it.u); if (since > -2 && since < 30) want.push(i); });
     for (const i of [...photos.keys()]) if (!want.includes(i)) photos.delete(i);
     await Promise.all(want.filter(i => !photos.has(i)).map(i => loading.get(i) || (loading.set(i, Promise.all([items[i].img, items[i].img2].filter(Boolean).map(loadPhoto)).then(p => { photos.set(i, p); loading.delete(i); })), loading.get(i))));
   }
 
   function draw(t) {
-    const f = frameState(t, { items, yToday, tArrive, W, H, slot });
+    const f = frameState(t, { items, uEnd, xAt: line.xAt, tArrive, geo, capH });
+    const dy = f.dy, seen = (y, h) => y + h > win.y - 40 && y < win.y + win.h + 40;
     g.setTransform(k, 0, 0, k, 0, 0); g.globalAlpha = 1;
-    g.fillStyle = colors.bg; g.fillRect(0, 0, W, H);
-    // A linha e tudo o que anda com ela.
-    g.fillStyle = colors.line; g.fillRect(W / 2 - 1, -f.cam, 2, f.tipY);
+    wall(t);
+    // O armário.
+    for (const x of [cab.x + 32, cab.x + cab.w - 60]) box(x, cab.y + cab.h - 4, 28, 16, 8, C('frame'));
+    box(cab.x, cab.y, cab.w, cab.h, 26, C('frame')); box(win.x, win.y, win.w, win.h, 18, C('wood'));
+    g.save(); round(win.x, win.y, win.w, win.h, 18); g.clip();
+    // O barbante só existe até a ponta.
+    g.save(); g.beginPath(); g.rect(0, anchor - 2, W, H); g.clip(); g.translate(ox, dy);
+    g.strokeStyle = C('twine'); g.lineWidth = 3; g.lineCap = 'round';
+    for (const [ax, ay, bx, by, cx, cy, ex, ey] of line.segs) {
+      if (!seen(Math.min(ay, ey) + dy, Math.abs(ay - ey))) continue;
+      g.beginPath(); g.moveTo(ax, ay); g.bezierCurveTo(bx, by, cx, cy, ex, ey); g.stroke();
+    }
+    g.restore();
     items.forEach((it, i) => {
-      const n = f.nodes[i], y = it.y - f.cam;
-      if (y < -200 || y > H + 200 || n.op <= 0) return;
-      g.save(); g.globalAlpha = n.op;
-      if (it.mes) {
-        g.font = F(500, 13); const w = g.measureText(it.mes).width + 20, h = 13 * LH + 4;
-        round(W / 2 - w / 2, y - h / 2, w, h, 999); g.fillStyle = colors.surface2; g.fill();
-        lines([it.mes], W / 2, y - h / 2 + 2, 13 * LH, F(500, 13), colors.muted, 'center');
-      } else if (it.pill) {
-        const fs = it.hl ? 17 : 14, pd = it.hl ? 8 : 6;   // o peso tem realce: letra maior e borda caramelo
-        g.font = F(500, fs); const w = Math.min(TRACK_W, Math.max(g.measureText(it.pill).width, (g.font = F(400, 12), g.measureText(it.small).width)) + (it.hl ? 42 : 34)), h = 2 + 2 * pd + 12 * LH + fs * LH;
-        card(W / 2 - w / 2, y - h / 2, w, h, 14, colors.surface, it.hl ? colors.accent : colors.line);
-        lines([it.small], W / 2, y - h / 2 + 1 + pd, 12 * LH, F(400, 12), colors.muted, 'center');
-        lines([it.pill], W / 2, y - h / 2 + 1 + pd + 12 * LH, fs * LH, F(500, fs), colors.ink, 'center');
-      } else smallCard(it, i, f.cam, n.wait);
-      g.restore();
+      if (!it.mes) return;
+      const y = uEnd - it.u - 13 + dy, op = f.nodes[i].op;
+      if (op <= 0 || !seen(y, 26)) return;
+      g.save(); g.globalAlpha = op; box(ox + 30, y + 9, geo.LW - 60, 8, 4, C('frame'));
+      g.font = F(500, 13); const w = Math.max(72, g.measureText(it.mes).width + 20);
+      box(W / 2 - w / 2, y + 1, w, 24, 12, C('chip')); lines([it.mes], W / 2, y + 1, 24, F(500, 13), C('mute'), 'center'); g.restore();
     });
-    // A capivara na ponta, com a bolinha por cima da linha.
-    g.beginPath(); g.arc(W / 2, f.tipY - f.cam, 5, 0, 7); g.fillStyle = colors.accent; g.fill();
-    capy(W / 2, f.tipY - f.cam + 7, 64);
-    if (f.atToday) lines(['Hoje'], W / 2, f.tipY - f.cam + 7 + 64 * 70 / 120 + 2, 13 * LH, F(500, 13), colors.muted, 'center');
-    if (f.big) bigCard(f.big, items[f.big.i]);
+    for (const p of line.pins) {
+      const y = uEnd - p.u + dy, op = pinOp(t, p.u);
+      if (op <= 0 || !seen(y - 16, 32)) continue;
+      g.save(); g.globalAlpha = op; circle(ox + p.x, y, 10, null, C('twine'), 3); circle(ox + p.x, y, 6.5, C('pin'), C('pin-ink'), 1.5); circle(ox + p.x - 2, y - 2, 1.8, C('pin-shine')); g.restore();
+    }
+    items.forEach((it, i) => {
+      if (it.mes) return;
+      const y = uEnd - it.u - it.h / 2 + dy, op = f.nodes[i].op;
+      if (op <= 0 || !seen(y, it.h)) return;
+      g.save(); g.globalAlpha = op; smallCard(i, ox + it.x - CARD_W / 2, y); g.restore();
+    });
+    // A capivara na ponta.
+    capy(f.tipX, anchor - 43, 80);
+    if (f.atToday) lines(['Hoje'], f.tipX, anchor - 62, 18, F(500, 13), C('ink'), 'center');
+    g.restore();
     // A barra do alto.
-    round(16, 22, W - 80, 3, 2); g.fillStyle = colors.line; g.fill();
-    g.save(); round(16, 22, W - 80, 3, 2); g.clip(); g.fillStyle = colors.ink; g.fillRect(16, 22, (W - 80) * f.bar, 3); g.restore();
-    if (f.end > 0) endScreen(f.end);
+    box(ox + 16, 22, geo.LW - 70, 4, 2, C('wood'));
+    g.save(); round(ox + 16, 22, geo.LW - 70, 4, 2); g.clip(); g.fillStyle = C('ink'); g.fillRect(ox + 16, 22, (geo.LW - 70) * f.bar, 4); g.restore();
+    if (f.big) bigCard(f.big);
+    if (f.end > 0) endScreen(f.end, t);
   }
   const fontsReady = () => Promise.all([400, 500].map(w => document.fonts.load(w + ' 16px "DM Sans"')));
-  return { canvas: cv, draw, prepare, fontsReady, total, tArrive, yToday };
+  return { canvas: cv, draw, prepare, fontsReady, total, tArrive, uEnd };
 }
 
 // Uma pausa curta que o navegador não atrasa quando a página está em segundo plano (o setTimeout atrasa).

@@ -29,8 +29,9 @@ https://claude.ai/artifact/5ivtMLy5pNcHfVMPefEmz8.
   para o modo escuro funcionar. Cor nova só como variável nova, com valor de dia e de noite. Texto dos
   botões de registro em `--ink`; ícone e marcas de gráfico na cor do registro (`--c-*`). Mamada e
   ordenha em menta, sono em azul-céu (lavanda à noite), fralda em manteiga, remédio e sintomas em
-  salmão, cuidados em caramelo claro. Noite em cinza-azulado, como o WhatsApp (`--bg` `#111B21`), não
-  azul-noite. "Feito" e "enviado" em menta. Links em `--link`, nunca em
+  salmão, cuidados em caramelo claro. No app, visual "quarto de criança" (item 214, 25/12): cartões em armários
+  de madeira (`.arm`); de dia parede creme, à noite "madeira ao luar" (`--bg` `#14172B`, `--wood` `#3F425B`), com estrelas
+  (`estrelas.js`), nunca sobre texto. Site, guias e termos seguem as cores antigas. "Feito" e "enviado" em menta. Links em `--link`, nunca em
   `--accent` (o caramelo não dá leitura como texto).
 - **Relatório para pediatra:** papel sempre claro, só com `--paper*` e `--rp-*`; sóbrio. A
   capivara só no logo do alto (pequena, com o nome, em traço `--paper-ink`); nunca no meio do relatório.
