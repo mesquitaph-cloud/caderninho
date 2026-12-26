@@ -5,6 +5,10 @@
     <color name="sono_time">#1F4E80</color>
     <color name="sono_botao_fundo">#9CC8F0</color>
     <color name="sono_botao_texto">#1F4E80</color>
+    <!-- Animações (item 129): a onda da "Cor do sono" e o rótulo, que precisa de cor para sumir aos poucos -->
+    <color name="sono_onda_clara">#3F7FBD</color>
+    <color name="sono_onda_fim">#001F4E80</color>
+    <color name="sono_rotulo">#5F6368</color>
     <!-- Ninar (item 121): azul claro de dia, lilás à noite -->
     <color name="ninar_time">#10525E</color>
     <color name="ninar_botao_fundo">#A3DDE6</color>

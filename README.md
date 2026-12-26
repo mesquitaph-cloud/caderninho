@@ -9,6 +9,18 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Animações do sono na notificação do Android (24/12, item 129, no código, falta compilar e testar)
+
+- As mesmas do iPhone (PR #302), no cartão aberto: "Cor do sono" (Ninando → Dormindo, com o "Acordou" abrindo
+  junto) e "Espreguiça" (Dormindo → Acordou). O botão tocado confirma na hora. Prévia aprovada:
+  https://claude.ai/artifact/NVYDWKLVDrMvshvBRMHhjq
+- A notificação não anima sozinha: `SonoAnim.java` troca quadros prontos a cada 80 ms (ViewFlipper) e, no fim,
+  volta o cartão parado. Os desenhos saem de `python scripts/gerar-animacao-sono-android.py`.
+- No alto da tela o Android não anima: fica só o ícone. O cartão fechado muda sem animação.
+- O cartão do Ninar continua sem capivara (item 125); ela aparece aos poucos quando a animação começa.
+- A conferir no aparelho: fluidez, tela de bloqueio (Samsung), tema escuro e o salto entre o último quadro e o
+  cartão parado.
+
 ## Eventos de uso próprios (14/12, item 173, no código, falta publicar)
 
 - Sem PostHog: o app grava no Supabase 10 eventos, do primeiro acesso ao primeiro registro (lista em `eventos.js`):

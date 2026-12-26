@@ -53,6 +53,12 @@ final class Sono {
     private static final long LONG_SLEEP = 14 * 60 * 60 * 1000L;
     // E uma ninada sem fim, depois de 3 horas (LONG_LULL no util.js).
     private static final long LONG_LULL = 3 * 60 * 60 * 1000L;
+    // Item 129: a animação na tela. Enquanto vale, o mesmo sono não é redesenhado por cima; um cartão
+    // diferente aumenta "animation", e a animação anterior não mexe em mais nada.
+    private static int animation;
+    private static long animUntil;
+    private static String animSleep;
+    private static volatile Thread settling;
 
     private Sono() {}
 
@@ -89,7 +95,7 @@ final class Sono {
         try {
             JSONObject next = new JSONObject(stateJson).put("url", cfg.optString("url")).put("apikey", cfg.optString("apikey"));
             save(c, next);
-            show(c, next);
+            change(c, old, next, 0);
             return true;
         } catch (JSONException e) { return false; }
     }
@@ -126,8 +132,16 @@ final class Sono {
     static void show(Context c, JSONObject t) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         // Sem estado, o "Voltar a ninar" continua os 10 segundos dele (sai sozinho).
-        if (t == null) { if (again(c) == null) nm.cancel(ID); return; }
+        if (t == null) { if (again(c) == null) { stopAnimation(); nm.cancel(ID); } return; }
         if (t.has("woke")) return;
+        if (System.currentTimeMillis() < animUntil && t.optString("sleep").equals(animSleep)) return;
+        stopAnimation();
+        card(c, t, null);
+    }
+
+    // O cartão do sono ou da ninada. "big" troca a parte aberta por uma animação (item 129).
+    private static void card(Context c, JSONObject t, RemoteViews big) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
         boolean lull = t.optBoolean("lull");
         long now = System.currentTimeMillis(), start = t.optLong("start"), left = start + (lull ? LONG_LULL : LONG_SLEEP) - now;
         if (left <= 0) { nm.cancel(ID); return; }
@@ -137,10 +151,76 @@ final class Sono {
         b.setSubText((lull ? "ninando desde " : "dormiu ") + hhmm(start))
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(views(c, lull ? R.layout.ninar_small : R.layout.sono_small, base, lull))
-            .setCustomBigContentView(views(c, lull ? R.layout.ninar_big : R.layout.sono_big, base, lull))
+            .setCustomBigContentView(big != null ? big : views(c, lull ? R.layout.ninar_big : R.layout.sono_big, base, lull))
             .setOngoing(true)
             .setTimeoutAfter(left);
         nm.notify(ID, b.build());
+    }
+
+    // Ninando virou Dormindo: "Cor do sono" (item 129). from = SonoAnim.TAP se o toque já foi confirmado aqui.
+    // Sem ninada antes, ou de outro bebê, o cartão só muda.
+    static synchronized void change(Context c, JSONObject old, JSONObject next, int from) {
+        boolean slept = old != null && old.optBoolean("lull") && !next.optBoolean("lull") && !next.has("woke")
+            && old.optString("baby").equals(next.optString("baby"))
+            && System.currentTimeMillis() - next.optLong("start") < LONG_SLEEP;
+        if (!slept) { show(c, next); return; }
+        animate(c, next.optString("sleep"), SonoAnim.COR - from);
+        card(c, next, SonoAnim.cor(c, from, old.optLong("start"), next.optLong("start"), tap(c, ACT_WAKE, 12)));
+    }
+
+    // O toque em "Dormiu" ou "Acordou": o botão confirma na hora, antes da resposta do banco, como no app.
+    static void confirm(Context c, JSONObject t) {
+        if ("stop".equals(t.optString("act"))) return;
+        NotificationCompat.Builder b = builder(c);
+        if (b == null) return;
+        stopAnimation();
+        boolean lull = t.optBoolean("lull");
+        long start = t.optLong("start"), woke = t.optLong("woke");
+        long base = SystemClock.elapsedRealtime() - (System.currentTimeMillis() - start);
+        b.setSubText((lull ? "ninando desde " : "dormiu ") + hhmm(start))
+            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(views(c, lull ? R.layout.ninar_small : R.layout.sono_small, base, lull))
+            .setCustomBigContentView(SonoAnim.confirm(c, lull, start, woke))
+            .setOngoing(true);
+        c.getSystemService(NotificationManager.class).notify(ID, b.build());
+    }
+
+    private static synchronized void stopAnimation() {
+        animation++;
+        animUntil = 0;
+    }
+
+    // Depois de "length" ms a animação dá lugar ao cartão parado.
+    private static synchronized void animate(Context c, String sleep, int length) {
+        final int mine = ++animation;
+        final long wait = length + 400;   // o ViewFlipper demora um pouco a começar
+        animSleep = sleep;
+        animUntil = System.currentTimeMillis() + wait;
+        settling = new Thread(() -> {
+            SystemClock.sleep(wait);
+            settle(c, mine);
+        });
+        settling.start();
+    }
+
+    private static synchronized void settle(Context c, int mine) {
+        if (mine != animation) return;
+        animUntil = 0;
+        // A pessoa pode ter dispensado a notificação enquanto isso: não volta.
+        boolean there = false;
+        for (android.service.notification.StatusBarNotification n : c.getSystemService(NotificationManager.class).getActiveNotifications())
+            if (n.getId() == ID) there = true;
+        if (!there) return;
+        JSONObject t = load(c), a = again(c);
+        if (t != null && !t.has("woke")) show(c, t);
+        else if (a != null) againCard(c, a, null);
+    }
+
+    // Segura o receptor ou o push vivos até a animação terminar.
+    static void awaitAnimation() {
+        Thread t = settling;
+        if (t == null) return;
+        try { t.join(3500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
 
     // O sono encerrado enquanto o botão vale (com 1 s de folga), ou null.
@@ -156,25 +236,40 @@ final class Sono {
     // false = sem o botão (antes do Android 8 a notificação não sai sozinha): vale o aviso de sempre.
     private static boolean showAgain(Context c, JSONObject t) {
         if (Build.VERSION.SDK_INT < 26 || t.isNull("key") || System.currentTimeMillis() - t.optLong("woke") > 15000) return false;
-        NotificationCompat.Builder b = builder(c);
-        if (b == null) return false;
+        if (builder(c) == null) return false;
+        JSONObject a;
         try {
-            JSONObject a = new JSONObject(t.toString()).put("until", System.currentTimeMillis() + AGAIN_FOR);
+            a = new JSONObject(t.toString()).put("until", System.currentTimeMillis() + AGAIN_FOR);
             prefs(c).edit().putString("again", a.toString()).apply();
         } catch (JSONException e) { return false; }
+        // "Espreguiça" (item 129), se o toque acabou de acontecer.
+        boolean fresh = System.currentTimeMillis() - t.optLong("woke") < 8000;
+        if (fresh) animate(c, null, SonoAnim.ESP - SonoAnim.TAP);
+        else stopAnimation();
+        againCard(c, a, fresh ? SonoAnim.esp(c, SonoAnim.TAP, t.optLong("start"), t.optLong("woke"), tap(c, ACT_AGAIN, 15)) : null);
+        return true;
+    }
+
+    // O cartão do "Voltar a ninar", com o tempo que ainda falta. "big" troca a parte aberta pela animação.
+    private static void againCard(Context c, JSONObject a, RemoteViews big) {
+        NotificationCompat.Builder b = builder(c);
+        if (b == null) return;
+        long left = Math.min(AGAIN_FOR, a.optLong("until") - System.currentTimeMillis());
+        if (left <= 0) return;
         RemoteViews[] v = { new RemoteViews(c.getPackageName(), R.layout.sono_again_small), new RemoteViews(c.getPackageName(), R.layout.sono_again_big) };
         for (RemoteViews r : v) {
-            r.setTextViewText(R.id.sono_woke, hhmm(t.optLong("woke")));
+            r.setTextViewText(R.id.sono_woke, hhmm(a.optLong("woke")));
             r.setOnClickPendingIntent(R.id.sono_again, tap(c, ACT_AGAIN, 15));
+            // A barra continua de onde estava (um quadro a cada 250 ms).
+            r.setDisplayedChild(R.id.sono_resta_quadros, (int) Math.min(39, (AGAIN_FOR - left) / 250));
         }
-        b.setSubText("dormiu " + hhmm(t.optLong("start")))
+        b.setSubText("dormiu " + hhmm(a.optLong("start")))
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(v[0])
-            .setCustomBigContentView(v[1])
+            .setCustomBigContentView(big != null ? big : v[1])
             .setOngoing(false)
-            .setTimeoutAfter(AGAIN_FOR);
+            .setTimeoutAfter(left);
         c.getSystemService(NotificationManager.class).notify(ID, b.build());
-        return true;
     }
 
     // O toque em "Voltar a ninar": guarda a hora. null = passou o tempo ou já foi tocado.
@@ -316,6 +411,10 @@ final class Sono {
             try { obj = new JSONObject(answer); answer = obj.optString("status"); } catch (JSONException e) { answer = null; }
         }
         boolean sent = "ok".equals(answer) || "already".equals(answer);
+        // Uma resposta rápida não corta a confirmação do botão (item 129).
+        long shown = System.currentTimeMillis() - t.optLong("woke");
+        boolean fresh = shown >= 0 && shown < 8000;
+        if (sent && shown >= 0 && shown < SonoAnim.TAP + SonoAnim.STEP) SystemClock.sleep(SonoAnim.TAP + SonoAnim.STEP - shown);
         // O app pode ter resolvido ou trocado o estado enquanto a rede respondia.
         JSONObject cur = load(c);
         if (cur == null || cur.optLong("woke") != t.optLong("woke")) return true;
@@ -326,7 +425,8 @@ final class Sono {
                     .put("family", cur.optString("family")).put("start", cur.optLong("woke")).put("key", obj.getString("key"))
                     .put("url", cur.optString("url")).put("apikey", cur.optString("apikey")).put("from", cur.optString("sleep"));
                 save(c, next);
-                show(c, next);
+                if (fresh) change(c, cur, next, SonoAnim.TAP);
+                else show(c, next);
             } catch (JSONException e) { return true; }
             return true;
         }
@@ -389,7 +489,7 @@ final class Sono {
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
     }
 
-    private static String hhmm(long t) {
+    static String hhmm(long t) {
         Calendar d = Calendar.getInstance();
         d.setTimeInMillis(t);
         return String.format(Locale.ROOT, "%02dh%02d", d.get(Calendar.HOUR_OF_DAY), d.get(Calendar.MINUTE));
