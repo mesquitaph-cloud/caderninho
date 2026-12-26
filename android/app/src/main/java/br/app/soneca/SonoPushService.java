@@ -19,7 +19,10 @@ public class SonoPushService extends FirebaseMessagingService {
             try { Sono.cancelWindowNotice(getApplicationContext(), new org.json.JSONObject(state).optString("baby")); }
             catch (org.json.JSONException e) { /* o cartão segue normal */ }
         }
-        if (Sono.pushed(getApplicationContext(), data.get("state"), data.get("end"))) SonoPlugin.pushed();
+        if (Sono.pushed(getApplicationContext(), data.get("state"), data.get("end"))) {
+            SonoPlugin.pushed();
+            Sono.awaitAnimation();
+        }
     }
 
     // O Firebase trocou o endereço deste aparelho: avisa o servidor mesmo com o app fechado.

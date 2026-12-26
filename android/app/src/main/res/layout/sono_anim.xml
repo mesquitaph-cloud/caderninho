@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As animações do sono (item 129): o SonoAnim.java enche o ViewFlipper com um sono_quadro por momento. -->
+<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/anim_quadros"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:autoStart="true" android:flipInterval="80"/>

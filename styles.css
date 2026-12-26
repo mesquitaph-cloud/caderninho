@@ -845,6 +845,7 @@ svg.rp-g-chart{display:block;width:100%;height:auto}
 .ln{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;padding-top:max(12px,var(--sai-t))}
 .ln p{margin:0}
 .ln h1,.ln h2{font-family:var(--display);font-weight:500;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.ln>header{display:block} /* o "header" geral é uma linha; na home o nome fica em cima do topo (item 219) */
 .ln-brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:500;font-size:22px}
 .ln-brand .capi{width:46px;height:27px}
 .ln-hero{display:grid;gap:28px;align-items:center;padding-block:28px 56px}

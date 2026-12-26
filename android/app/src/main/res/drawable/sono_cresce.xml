@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O "Acordou" que se abre do centro do botão, junto com a onda (item 129). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/progress">
+        <clip android:gravity="center_horizontal" android:clipOrientation="horizontal">
+            <shape android:shape="rectangle"><solid android:color="@color/sono_botao_fundo"/><corners android:radius="24dp"/></shape>
+        </clip>
+    </item>
+</layer-list>

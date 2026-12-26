@@ -90,6 +90,7 @@ async function perguntas(page, { ramo = 'acordada', sexo = 'Menina', conta = fal
 const foto = async (page, nome) => { if (process.env.FOTOS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(process.env.FOTOS, nome + '.png') }); } };
 const texto = (page, sel) => page.locator(sel).innerText();
 const compras = page => page.evaluate(() => window.compras.join(','));
+const AVISO = 'Não foi possível abrir a loja agora. Tente de novo.';
 const SEM_PRECO = /R\$|Assinar\b|Anual|Mensal|Restaurar|Gerenciar|Economize|cobrança/;
 const APARELHOS = [['Android', ''], ['iPhone', '&ios=1']];
 const casa = async page => { await esperaTela(page, 'scrMain'); await page.waitForTimeout(4600); await fecharOutra(page); };   // no app, o cartão espera 3,8 s
@@ -97,8 +98,8 @@ const casa = async page => { await esperaTela(page, 'scrMain'); await page.waitF
 const fecharOutra = async page => { if (await page.locator('#ask').isVisible() && !await temCartao(page)) await page.keyboard.press('Escape'); };
 const perfil = async page => { await page.click('#tabbar [data-tab="profile"]'); await page.waitForTimeout(300); };
 const temCartao = async page => await page.locator('#ask .c169').count() === 1;
-async function criar(page, q) {
-  await abrir(page, 'onb-app', q);
+async function criar(page, q, cen = 'onb-app') {
+  await abrir(page, cen, q);
   await esperaTela(page, 'scrWelcome'); await page.click('#wStart');
   await perguntas(page, { ramo: 'dormindo' });
   await esperaTela(page, 'scrLogin'); await page.click('#googleBtn');
@@ -141,7 +142,8 @@ for (const [ap, ios] of APARELHOS) {
         const t = await texto(page, '#sheet');
         await foto(page, `${ap}-perfil-${sit}-${compra}`);
         if (sit === 'gratis' || sit === 'basico') {
-          if (compra === '0') ok(!SEM_PRECO.test(t) && t.includes('O Soneca completo'), sit + ' sem compra: sem plano, preço nem botão: ' + t);
+          // compra 0: a loja não entregou preços; no app valem os de reserva.
+          if (compra === '0') ok(['R$ 99,90', 'R$ 14,90', 'R$ 8,33', 'Economize 44%', 'Assinar'].every(x => t.replace(/\u00a0/g, ' ').includes(x)), sit + ' sem loja: preços de reserva: ' + t);
           else {
             ok(t.includes('R$ 99,90') && t.includes('Economize 44%') && t.includes('R$ 14,90') && t.includes('Restaurar compra'), sit + ': planos da loja: ' + t);
             ok(t.includes('Você já tem tudo grátis até') === (sit === 'gratis'), 'aviso dos 30 dias só em quem está neles');
@@ -178,6 +180,60 @@ for (const [ap, ios] of APARELHOS) {
     const t = await texto(page, '#sheet');
     ok(t.includes('Renova em') && t.includes('Gerenciar') && !/R\$|Assinar\b/.test(t), 'aviso atrasado: assinante, sem preço: ' + t);
   });
+  // A loja que não responde não segura a linha Assinatura: ela e a folha aparecem, sem preços.
+  await caso(ap + ': loja sem resposta', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=gratis&compra=trava'); await casa(page);
+    await perfil(page);
+    ok(/Tudo aberto até/.test(await texto(page, '#profAssina')), 'loja travada: linha Assinatura aparece');
+    await page.click('#profAssina');
+    const t = await texto(page, '#sheet');
+    ok(t.includes('R$ 99,90') && t.includes('R$ 14,90') && t.includes('Assinar'), 'loja travada: preços de reserva: ' + t);
+    const t0 = Date.now();
+    await page.click('[data-act="asAssinar"]');
+    await page.locator('#toast').waitFor();
+    ok(await texto(page, '#toast') === AVISO, 'loja travada: aviso ao assinar');
+    ok(Date.now() - t0 < 2500, 'loja travada: o toque não espera a loja antes de tentar: ' + (Date.now() - t0) + ' ms');
+  });
+  await caso(ap + ': loja sem resposta, criar família', async page => {
+    await criar(page, ios + '&assinatura=gratis&compra=trava');
+    await page.locator('[data-oferta="gratis"]').waitFor({ timeout: 7000 });
+    ok((await texto(page, '#scrOnb')).includes('R$ 99,90'), 'loja travada: oferta com preços de reserva');
+    await page.click('[data-oferta="gratis"]'); await esperaTela(page, 'scrMain');
+  });
+  // A loja não abre: aviso, a folha fica, e o segundo toque funciona. Um toque, uma compra.
+  await caso(ap + ': falha ao assinar', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=falha'); await casa(page);
+    await perfil(page); await page.click('#profAssina'); await page.click('[data-act="asAssinar"]');
+    await page.locator('#toast').waitFor();
+    ok(await texto(page, '#toast') === AVISO, 'aviso aprovado: ' + await texto(page, '#toast'));
+    await foto(page, ap + '-aviso-loja');
+    ok(await compras(page) === 'assinar:anual', 'um toque, uma tentativa');
+    await page.click('[data-act="asAssinar"]');
+    await page.waitForFunction(() => document.querySelector('#sheet').innerText.includes('está ativa'));
+    ok(await compras(page) === 'assinar:anual,assinar:anual', 'tentou de novo e assinou');
+  });
+  await caso(ap + ': cancelou, sem aviso', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=cancela'); await casa(page);
+    await perfil(page); await page.click('#profAssina'); await page.click('[data-act="asAssinar"]');
+    await page.waitForTimeout(700);
+    ok(await compras(page) === 'assinar:anual' && await page.locator('#toast').isHidden(), 'cancelou: sem mensagem');
+  });
+  // Preços que chegam tarde substituem os de reserva, sem trocar o plano escolhido.
+  await caso(ap + ': preços tarde no onboarding', async page => {
+    await criar(page, ios + '&assinatura=gratis&compra=demora');
+    await page.locator('[data-oferta="anual"]').waitFor({ timeout: 7000 });
+    ok((await texto(page, '#scrOnb')).includes('R$ 99,90'), 'antes da loja responder: preços de reserva');
+  });
+
+  await caso(ap + ': preços da loja no lugar da reserva', async page => {
+    await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=demora&preco=outro'); await casa(page);
+    await perfil(page); await page.click('#profAssina');
+    ok((await texto(page, '#sheet')).includes('R$ 99,90'), 'primeiro a reserva');
+    await page.click('#sheet [data-val="mensal"]');
+    await page.waitForFunction(() => document.querySelector('#sheet').innerText.includes('R$ 89,90'), null, { timeout: 9000 });
+    ok(await page.locator('#sheet [data-val="mensal"]').getAttribute('aria-checked') === 'true', 'o plano escolhido continua');
+  });
+
   // 3. Nada fica fechado (a trava é de outra etapa).
   await caso(ap + ': plano básico, nada fechado', async page => {
     await abrir(page, 'app-janela', ios + '&assinatura=basico&compra=1'); await casa(page);
@@ -193,7 +249,7 @@ for (const [ap, ios] of APARELHOS) {
       const t = await texto(page, '#scrOnb');
       await foto(page, `${ap}-onboarding-${compra}`);
       if (compra === '0') {
-        ok(t.includes('Depois, fica no plano básico, que é grátis, ou assina para manter tudo.') && !SEM_PRECO.test(t), 'sem compra: frase longa, sem preço: ' + t);
+        ok(t.includes('R$ 99,90') && t.includes('Se assinar agora'), 'sem loja: preços de reserva: ' + t);
         await page.click('[data-oferta="gratis"]');
       } else {
         ok(t.includes('R$ 99,90') && t.includes('Se assinar agora') && !t.includes('ou assina para manter'), 'com compra: planos e frase curta');
@@ -215,6 +271,20 @@ for (const [ap, ios] of APARELHOS) {
     ok(await compras(page) === 'restaurar', 'restaurou');
   });
 }
+
+// No site nada muda: sem plano, preço nem botão, no Perfil e no onboarding.
+await caso('site: folha sem planos', async page => {
+  await abrir(page, 'janela', '&assinatura=basico&compra=0'); await casa(page);
+  await perfil(page); await page.click('#profAssina');
+  const t = await texto(page, '#sheet');
+  ok(t.includes('O Soneca completo') && !SEM_PRECO.test(t), 'site: sem planos: ' + t);
+});
+await caso('site: criar família sem planos', async page => {
+  await criar(page, '&assinatura=gratis&compra=0', 'onb-novo');
+  await page.locator('[data-oferta="gratis"]').waitFor();
+  const t = await texto(page, '#scrOnb');
+  ok(t.includes('ou assina para manter tudo.') && !SEM_PRECO.test(t), 'site: oferta sem preços: ' + t);
+});
 
 // 5. Quem entra por convite não passa pela oferta.
 await caso('convite', async page => {

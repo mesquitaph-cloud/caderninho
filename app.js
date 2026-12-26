@@ -27,7 +27,7 @@ import { oneLoad } from './carga.js';
 import { onSwipe } from './deslize.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
-import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML } from './assinatura.js';
+import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML, PRECOS_RESERVA, LOJA_FALHOU } from './assinatura.js';
 import { compra } from './compra.js';
 import { emailFix, CODE_KEY, waitLeft, markSent, mmss, justSent, badCode } from './login.js';
 import { criarEventos, passoDe, uuid } from './eventos.js';
@@ -849,42 +849,75 @@ async function onbCreate() {
 // Sem data de corte no banco, asSit() é null e nada disto aparece. A compra passa só por compra.js. Nada é
 // fechado aqui: a trava é de outra etapa.
 let acesso = null, assin = null, precos = null, acessoDe = null, ofertaFam = null, asPlano = 'anual', asBusy = false;
-async function loadAcesso(fid) {
-  if (acessoDe !== fid) { acessoDe = fid; acesso = assin = null; }
+// asLoja: a última resposta da loja sobre a família; asVez: só a busca mais nova guarda o que a loja responder.
+let asLoja = null, asVez = 0;
+const AS_ESPERA = 4000;   // quanto quem chamou espera a loja; o que chegar depois entra sozinho na tela
+// esperaLoja false: volta assim que o banco responde; a loja continua por trás.
+async function loadAcesso(fid, esperaLoja = true) {
+  if (acessoDe !== fid) { acessoDe = fid; acesso = assin = asLoja = null; }
   try {
     const { data, error } = await sb.rpc('acesso_da_familia', { p_family: fid });
     if (error || acessoDe !== fid) return;   // sem rede, fica a última resposta desta família
-    let a = (Array.isArray(data) ? data[0] : data) || null;
+    const a = (Array.isArray(data) ? data[0] : data) || null;
     const sit = situacao(a);
+    const l = sit === 'assinante' ? await sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle() : null;
+    if (acessoDe !== fid) return;
+    const vez = ++asVez;
+    // O banco respondeu: a linha Assinatura já aparece, sem depender da loja.
+    const guarda = () => {
+      // A loja já confirmou a assinatura e o aviso ao banco ainda não chegou: a tela mostra assinada.
+      const loja = sit === 'gratis' || sit === 'basico' ? asLoja : null;
+      acesso = loja ? { ...a, motivo: 'assinante', acesso_completo: true, termina_em: loja.ate } : a;
+      assin = loja ? { valida_ate: loja.ate, situacao: loja.renova ? 'ativa' : 'cancelada', quem_assinou: loja.minha ? st.user.id : null } : l?.data || null;
+      asDesenha(fid);
+    };
+    guarda();
     // Assinante também pergunta os preços: é o que diz se este aparelho abre a loja em "Gerenciar".
-    const [l, p, loja] = await Promise.all([sit === 'assinante' ? sb.from('assinaturas').select('*').eq('family_id', fid).maybeSingle() : null,
-      sit && sit !== 'pioneira' ? compra.precos(fid).catch(() => null) : null,
-      sit === 'gratis' || sit === 'basico' ? compra.ativa(fid) : null]);
-    let linha = l?.data || null;
-    // A loja já confirmou a assinatura e o aviso ao banco ainda não chegou: a tela mostra assinada.
-    if (loja) {
-      a = { ...a, motivo: 'assinante', acesso_completo: true, termina_em: loja.ate };
-      linha = { valida_ate: loja.ate, situacao: loja.renova ? 'ativa' : 'cancelada', quem_assinou: loja.minha ? st.user.id : null };
-    }
-    if (acessoDe === fid) { acesso = a; assin = linha; precos = p; }
+    const daLoja = Promise.all([sit && sit !== 'pioneira' ? compra.precos(fid).catch(() => null) : null,
+      sit === 'gratis' || sit === 'basico' ? compra.ativa(fid) : null]).then(([p, loja]) => {
+      if (vez !== asVez || acessoDe !== fid) return;
+      precos = p || precos; asLoja = loja; guarda();
+    }).catch(() => {});
+    if (esperaLoja) await Promise.race([daLoja, new Promise(r => setTimeout(r, AS_ESPERA))]);
   } catch {}
+}
+// Redesenha o que já está na tela quando o banco ou a loja respondem.
+function asDesenha(fid) {
+  if (st.family?.id === fid) {
+    render();
+    if (S?.mode === 'assina' && asSit()) {
+      const b = $('sheetIn').querySelector('.sbody')?.scrollTop || 0; drawAssina(); $('sheetIn').querySelector('.sbody').scrollTop = b;
+    }
+  }
+  // Na oferta do onboarding, os preços da loja entram no lugar dos de reserva.
+  if (ofertaFam === fid && !$('scrOnb').hidden && $('scrOnb').dataset.step === 'oferta') desenhaOferta();
+}
+// No app os planos aparecem sempre; no site, nunca.
+const asPrecos = () => precos || (NATIVE ? PRECOS_RESERVA : null);
+let asOfPlano = 'anual', asOfHtml = '';
+function desenhaOferta() {
+  const h = ofertaHtml({ plano: asOfPlano, precos: asPrecos() }), onb = $('scrOnb');
+  if (h !== asOfHtml || !onb.querySelector('.asof')) onb.innerHTML = asOfHtml = h;
 }
 const asSit = () => situacao(acesso);
 function asSheet() { asPlano = 'anual'; S = { mode: 'assina', sfix: true }; drawAssina(); }
 function drawAssina() {
   openPanel(folhaHtml({ sit: asSit(), ate: acesso?.termina_em, renova: assin?.valida_ate, ativa: assin?.situacao === 'ativa', cancelada: assin?.situacao === 'cancelada',
-    quemAssinou: !!assin && assin.quem_assinou === st.user.id, gerir: compra.disponivel(), precos, plano: asPlano }));
+    quemAssinou: !!assin && assin.quem_assinou === st.user.id, gerir: compra.disponivel(), precos: asPrecos(), plano: asPlano }));
 }
-// Assinar e restaurar. Antes, confere no banco se a família já assina, para ninguém pagar em dobro.
+// Assinar e restaurar. Antes, confere no banco se a família já assina, para ninguém pagar em dobro; na loja, quem
+// confere é compra.assinar(), logo antes de abrir a janela.
 async function asComprar(fid, plano) {
   if (asBusy) return false;
   asBusy = true;
   try {
-    await loadAcesso(fid);
+    await loadAcesso(fid, false);
     if (asSit() === 'assinante') return true;
     const ok = plano ? await compra.assinar(plano, fid, st.user.id) : await compra.restaurar(fid, st.user.id);
-    if (ok) await loadAcesso(fid);
-    return ok;
+    if (ok === 'loja') toast(LOJA_FALHOU);
+    if (ok !== true) return false;
+    await loadAcesso(fid);
+    return true;
   } catch { return false; } finally { asBusy = false; }
 }
 async function assinaAction(a, v) {
@@ -897,7 +930,7 @@ async function assinaAction(a, v) {
 async function asOferta(fid) {
   ofertaFam = fid; await loadAcesso(fid);
   if (asSit() !== 'gratis') return openFamily(fid);
-  $('scrOnb').innerHTML = ofertaHtml({ precos }); $('scrOnb').dataset.step = 'oferta';
+  asOfPlano = 'anual'; desenhaOferta(); $('scrOnb').dataset.step = 'oferta';
   show('scrOnb'); window.scrollTo(0, 0);
 }
 $('scrOnb').addEventListener('click', async e => {
@@ -905,7 +938,7 @@ $('scrOnb').addEventListener('click', async e => {
   const v = b.dataset.oferta;
   if (v === 'gratis') return openFamily(ofertaFam);
   // O plano tocado ganha a borda e a compra da loja abre; se a pessoa desistir, fica nesta tela.
-  if (v !== 'restaurar') { $('scrOnb').innerHTML = ofertaHtml({ plano: v, precos }); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
+  if (v !== 'restaurar') { asOfPlano = v; desenhaOferta(); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
   if (await asComprar(ofertaFam, v === 'restaurar' ? null : v)) openFamily(ofertaFam);
 });
 // O cartão das famílias de antes do corte: no Diário, sem outra janela aberta, até a pessoa fechar.
@@ -6242,16 +6275,24 @@ function slideIn(els, n) {
 $('prevDay').onclick = () => step(-1);
 $('nextDay').onclick = () => step(1);
 $('dayTitle').onclick = calSheet;
-// Nas telas de dia, arrastar para o lado vale como as setas, com os mesmos limites (item 198): no Diário,
-// a visão Dia; nas Tendências, o Dia a dia, que anda 14 dias. Só toques na própria tela: botões de
-// registro, abas e janelas ficam de fora.
+// Tendência vizinha na ordem das guias (n: -1 anterior, 1 seguinte), com a mesma entrada lateral (item 199). Na
+// primeira e na última não acontece nada. A guia escolhida vai para o meio da fileira, para não ficar escondida.
+function trendSwipe(n) {
+  const keys = [...$('paneTrends').querySelectorAll('[data-ttab]')].map(b => b.dataset.ttab), to = keys[keys.indexOf(st.trend.tab) + n];
+  if (!to) return;
+  st.trend.tab = to; st.trend.info = null; window.scrollTo(0, 0); redrawTrends();
+  const row = $('paneTrends').querySelector('.trt'), sel = row.querySelector('[aria-selected="true"]').getBoundingClientRect(), box = row.getBoundingClientRect();
+  row.scrollLeft += sel.left + sel.width / 2 - box.left - box.width / 2;
+  slideIn($('paneTrends').querySelectorAll('.trs ~ *'), n);
+}
+// Nas telas de dia, arrastar para o lado (item 198): no Diário, na visão Dia, vale como as setas, com os
+// mesmos limites; nas Tendências, no Dia a dia, troca o tipo (sono, mamadas...). Só toques na própria tela: botões de registro, abas e janelas ficam de fora.
 const swipePane = () => st.tab === 'home' && st.view === 'day' ? '#paneHome' : st.tab === 'trends' && st.trend.mode === 'd' ? '#paneTrends' : '';
 onSwipe(t => !!swipePane() && !$('scrMain').hidden && !S && $('pop').hidden
     && (t === document.body || t === document.documentElement || !!t.closest?.(swipePane())) && !t.closest('input,textarea,select'),
   n => {
-    const arrow = st.tab === 'home' ? $(n < 0 ? 'prevDay' : 'nextDay') : $('paneTrends').querySelector(`[data-tnav="${n}"]`);
-    if (!arrow || arrow.disabled) return;
-    if (st.tab === 'home') step(n); else trendNav(n);
+    if (st.tab !== 'home') return trendSwipe(n);
+    if (!$(n < 0 ? 'prevDay' : 'nextDay').disabled) step(n);
   });
 // Hoje: volta para hoje, para os 7 dias que terminam hoje ou para o mês atual.
 $('toToday').onclick = () => {
