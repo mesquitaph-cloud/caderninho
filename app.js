@@ -1261,7 +1261,8 @@ for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => {
 // Botões da família. Canal ao vivo à parte: antes do 008 a tabela não existe, e ela no mesmo canal
 // dos registros poderia derrubar a sincronização de tudo.
 // Mudou algo vindo de outro celular: redesenha a tela e, se estiver aberta, a lista de remédios.
-function refresh() { if (!S) render(); else if (S.mode === 'meds') { render(); drawMeds(); } else if (S.mode === 'tasks' || S.mode === 'task') { render(); redrawTasks(); } else if (S.mode === 'sono') { render(); drawSono(); } }
+function refresh() { if (!S) render(); else if (S.mode === 'meds') { render(); drawMeds(); } else if (S.mode === 'tasks' || S.mode === 'task') { render(); redrawTasks(); } else if (S.mode === 'sono') { render(); drawSono(); }
+  else if (S.mode === 'consulta' && document.activeElement?.id !== 'duvNew') { render(); drawConsulta(); } }
 
 function subscribe(fid) {
   if (st.channel) sb.removeChannel(st.channel);
@@ -2798,7 +2799,7 @@ function openPanel(html) {
   const from = sheetFrom, was = !$('sheet').hidden; sheetFrom = null;
   $('scrim').hidden = false; $('sheet').hidden = false; $('sheetIn').innerHTML = html;
   // A tela de uma tarefa ocupa a tela inteira (prévia de 08/11).
-  $('sheet').classList.toggle('full', ['duv', 'orient'].includes(S?.mode));
+  $('sheet').classList.toggle('full', S?.mode === 'consulta');
   $('sheet').classList.toggle('sfix', !!S?.sfix);
   $('sheet').classList.toggle('assina', S?.mode === 'assina');
   if (was) return;
@@ -2806,7 +2807,6 @@ function openPanel(html) {
   if (from && !reduceMotion()) growSheet(from);
 }
 function closeSheet() {
-  if (S?.mode === 'duv' && document.activeElement?.dataset?.ans) document.activeElement.blur();
   const sh = $('sheet'), k = sheetK, anim = !sh.hidden && k && !reduceMotion() && !$('dock').hidden;
   const r = anim ? sh.getBoundingClientRect() : null, surf = anim ? getComputedStyle(sh).backgroundColor : '';
   sheetK = null; closing = !!anim;
@@ -4328,7 +4328,7 @@ function sonoAction(a, v, btn) {
   if (a === 'nightCard') return setNightCard(st.nightCard === false);
 }
 // O × e o "voltar" de uma folha aberta por cima de Rotina de sono voltam para ela.
-const leaveSheet = () => S?.up === 'sono' ? sonoSheet() : closeSheet();
+const leaveSheet = () => S?.up === 'sono' ? sonoSheet() : S?.mode === 'question' && S.back === 'consulta' ? consultaSheet(S.top) : closeSheet();
 // Programar: primeiro escolhe qual tarefa. As que já estão na rotina não aparecem (a outra tarefa pode ter várias).
 function pickSheet(nr) {
   S = { mode: 'taskpick', nr: nr || null };
@@ -4683,7 +4683,7 @@ function drawQuestion() {
     <div class="fbmeta"><span></span><span id="qCount">${S.body.length} de ${Q_MAX}</span></div></div>`;
   h += `<div><label class="lbl" for="qAnswer">O que o pediatra disse <small>(se quiser)</small></label><textarea class="field short" id="qAnswer" maxlength="${A_MAX}" placeholder="Com as palavras da família">${esc(S.answer)}</textarea></div>`;
   if (S.err) h += `<div class="err">${esc(S.err)}</div>`;
-  h += '<button class="save" data-act="saveQ">Salvar</button><button class="del" data-act="delQ">Apagar dúvida</button>';
+  h += '<button class="save sgo" data-act="saveQ"><span class="sgi">Salvar</span></button><button class="del" data-act="delQ">Apagar dúvida</button>';
   const top = $('sheet').scrollTop; openPanel(h); $('sheet').scrollTop = top;
 }
 function questionInput(el) {
@@ -4694,13 +4694,13 @@ function questionInput(el) {
 async function saveQuestion(btn) {
   const body = S.body.trim();
   if (!body) { S.err = 'Escreva a dúvida.'; return drawQuestion(); }
-  busy(btn, true);
+  const conf = startConfirm(btn);
   // Com resposta, vale a data em que ela foi escrita; sem resposta, a dúvida volta para as que faltam.
   const answer = S.answer.trim() || null, asked_on = answer ? S.edit.asked_on || localDate(Date.now()) : S.edit.answer ? null : S.edit.asked_on;
   const { data, error } = await sb.from('questions').update({ body, asked_on, answer }).eq('id', S.edit.id).select().single();
-  busy(btn, false);
-  if (error) { S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawQuestion(); }
-  putQuestion(data); leaveForm(S.back); toast('Salvo');
+  if (error) { stopConfirm(btn, conf); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawQuestion(); }
+  await conf?.done;
+  putQuestion(data); leaveForm(S?.back); toast('Salvo');
 }
 async function delQuestion(btn) {
   const id = S.edit.id;
@@ -4719,10 +4719,11 @@ function questionAction(a, v, btn) {
 
 /* ---------- relatório para pediatra ---------- */
 // Escolhe o período e o que entra; o PDF sai pelo imprimir do celular (salvar em PDF ou
-// compartilhar). As escolhas valem até fechar o app.
-const RP = { n: 14, parts: { routine: true, symptoms: true, meds: true, growth: true, questions: true } };
+// compartilhar). As escolhas valem até fechar o app. Dúvidas vão todas, menos as desmarcadas (off);
+// orientações só as marcadas (on). Item 225.
+const RP = { n: 14, parts: { routine: true, symptoms: true, meds: true, growth: true }, off: new Set(), on: new Set() };
 const RP_PARTS = [['routine', 'Rotina: mamadas, sono e fraldas'], ['symptoms', 'Sintomas e vômitos'], ['meds', 'Remédios e doses'],
-                  ['growth', 'Peso e marcos'], ['questions', 'Dúvidas para a consulta']];
+                  ['growth', 'Peso e marcos']];
 // O último peso anotado numa consulta, para "desde a última consulta". Só aparece se o período fica
 // maior que 7 dias e cabe no que o app carrega (60 dias).
 function lastConsult() {
@@ -4746,24 +4747,42 @@ function reportArgs() {
   const now = Date.now(), a = reportStart(), evs = sortedEntries(), { out, open } = sleepIntervals(evs);
   const sleeps = liveOpen(open, now) === null ? out : [...out, [open, now]];
   return { baby: st.baby, a, now, evs, sleeps, stats: reportStats({ a, now, evs, sleeps, on: isOn }), weights: st.weights, lengths: st.lengths, milestones: moments(),
-           questions: st.questionsOk ? openQuestions() : [], parts: RP.parts, medPlan };
+           questions: st.questionsOk ? unanswered().filter(q => !RP.off.has(q.id)) : [],
+           orients: st.questionsOk ? answered().filter(q => RP.on.has(q.id)) : [], parts: RP.parts, medPlan };
 }
-function reportSheet() { S = { mode: 'report' }; drawReport(); $('sheet').scrollTop = 0; }
-function drawReport() {
-  const R = reportArgs(), today = startOfDay(Date.now()), c = lastConsult(), nq = R.questions.length;
+/* Consulta com o pediatra (item 225): a tela que a linha da Família abre. Dúvidas, orientações e o relatório
+   num lugar só; o relatório leva só o que está marcado. */
+function consultaSheet(top = 0) {
+  if (!st.baby) return closeSheet();
+  S = { mode: 'consulta', nova: S?.nova || '' }; drawConsulta();
+  const b = $('sheetIn').querySelector('.sbody'); if (b) b.scrollTop = top;
+}
+// Uma linha marcável: o círculo marca se vai no relatório; o texto abre a dúvida.
+const cRow = (q, on, sub) => `<div class="fc frow crow"><button class="cmark${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" aria-label="${esc('Vai no relatório: ' + q.body)}" data-act="cMark" data-val="${esc(q.id)}"><span>${CHECK}</span></button><button class="ctxt" data-act="editQ" data-val="${esc(q.id)}"><b>${esc(q.body)}</b>${sub}</button></div>`;
+function consultaQuestions() {
+  if (!st.questionsOk) return '<div class="soft">Não foi possível carregar as dúvidas. Confira a conexão e abra de novo.</div>';
+  const days = new Map();
+  for (const q of answered()) { const k = qDay(q); if (!days.has(k)) days.set(k, []); days.get(k).push(q); }
+  return fBlock('cDuv', 'Dúvidas', '<div class="fc frow fnew"><input class="field" id="duvNew" maxlength="' + Q_MAX + '" placeholder="Escreva sua dúvida..." aria-label="Escreva sua dúvida" value="' + esc(S.nova) + '"><button class="fpill spill" data-act="duvAdd"><span class="sgi">Anotar</span></button></div>'
+      + unanswered().map(q => cRow(q, !RP.off.has(q.id), '')).join(''))
+    + fBlock('cOrient', 'Orientações do pediatra', [...days].map(([d, l]) => `<h5 class="cday">Consulta de ${esc(shortDate(d))}</h5>`
+      + l.map(q => cRow(q, RP.on.has(q.id), `<span class="fans">${q.answer ? '→ ' + esc(q.answer) : 'Sem resposta anotada'}</span>`)).join('')).join('')
+      || '<p class="dim cnone">O Soneca só guarda o que a família anotou da consulta.</p>');
+}
+function drawConsulta() {
+  const R = reportArgs(), today = startOfDay(Date.now()), c = lastConsult();
   const per = n => periodShort(addDays(today, -(n - 1)), today);
   const o = (val, txt, sub) => `<button class="opt${RP.n === val ? ' on' : ''}" data-act="rpN" data-val="${val}" aria-pressed="${RP.n === val}">${txt}<small>${esc(sub)}</small></button>`;
-  let h = head('Relatório para pediatra') + `<p class="dsub">De ${esc(st.baby.name)}, para levar à consulta</p>`;
-  h += `<div><div class="lbl">Período</div><div class="seg rpper">${[7, 14, 30].map(n => o(n, n + ' dias', per(n))).join('')}${c ? o('since', 'Desde ' + shortDate(c.measured_on), 'último peso de consulta') : ''}</div></div>`;
   const n = R.stats.symptoms.length, nm = R.stats.meds.length;
   const subs = { routine: 'média por dia e os dias lado a lado', symptoms: n ? n + ' no período' : 'nenhum no período',
                  meds: nm ? (nm === 1 ? '1 remédio' : nm + ' remédios') + ' com doses no período' : 'nenhuma dose no período',
-                 growth: 'desde o nascimento', questions: nq + ' ainda sem perguntar' };
-  h += '<div><div class="lbl">O que vai junto</div><div class="tgl">' + RP_PARTS.filter(([k]) => k !== 'questions' || nq).map(([k, t]) =>
-    `<button class="li tg" role="switch" aria-checked="${RP.parts[k]}" data-act="rpPart" data-val="${k}"><span>${t}<small class="tsub">${esc(subs[k])}</small></span><span class="sw${RP.parts[k] ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`).join('') + '</div></div>';
-  h += '<button class="save" data-act="rpPdf">Emitir PDF</button><div class="row2"><button class="ghost" data-act="rpView">Ver antes</button><button class="ghost" data-act="rpCopy">Copiar texto</button></div>';
-  h += '<p class="dim">O PDF sai pelo imprimir do celular: escolha salvar em PDF ou compartilhar. Só junta o que foi registrado no Soneca; não avalia o bebê.</p>';
-  const top = $('sheet').scrollTop; openPanel(h); $('sheet').scrollTop = top;
+                 growth: 'desde o nascimento' };
+  const report = `<div class="seg rpper">${[7, 14, 30].map(v => o(v, v + ' dias', per(v))).join('')}${c ? o('since', 'Desde ' + shortDate(c.measured_on), 'último peso de consulta') : ''}</div>`
+    + '<h5 class="cday">O que vai junto</h5>' + RP_PARTS.map(([k, t]) =>
+      `<button class="fc frow" role="switch" aria-checked="${RP.parts[k]}" data-act="rpPart" data-val="${k}"><span>${t}<small class="tsub">${esc(subs[k])}</small></span><span class="sw${RP.parts[k] ? ' on' : ''}" aria-hidden="true"><i></i></span></button>`).join('')
+    + '<p class="dim cnone">O PDF sai pelo imprimir do celular: escolha salvar em PDF ou compartilhar. Só junta o que foi registrado no Soneca; não avalia o bebê.</p>';
+  rPanel(rHead('Consulta com o pediatra', 'de ' + st.baby.name), `<div class="consulta">${consultaQuestions()}${fBlock('cRel', 'Relatório para o pediatra', report)}</div>`,
+    '<button class="save" data-act="rpPdf">Emitir PDF</button><div class="row2"><button class="ghost" data-act="rpView">Ver antes</button><button class="ghost" data-act="rpCopy">Copiar texto</button></div>');
 }
 // A folha fica pronta em #rpView: aberta em "Ver antes"; escondida, só para imprimir, em "Emitir PDF".
 function paintReport() { $('rpPaper').innerHTML = reportHtml(reportArgs()); }
@@ -4779,11 +4798,21 @@ function printReport() {
     .catch(() => toast('Não foi possível abrir o PDF. Tente de novo.')).finally(back);
   window.print();
 }
-function openReportView() { paintReport(); S = null; $('scrim').hidden = true; $('sheet').hidden = true; $('rpView').hidden = false; $('rpView').scrollTop = 0; $('rpBack').focus(); }
-function closeReportView() { $('rpView').hidden = true; reportSheet(); }
-function reportAction(a, v) {
-  if (a === 'rpN') { RP.n = v === 'since' ? v : +v; return drawReport(); }
-  if (a === 'rpPart') { RP.parts[v] = !RP.parts[v]; return drawReport(); }
+let rpTop = 0;   // onde a tela da consulta estava, para voltar do "Ver antes" no mesmo lugar
+const consultaTop = () => $('sheetIn').querySelector('.sbody')?.scrollTop || 0;
+function openReportView() { rpTop = consultaTop(); paintReport(); S = null; $('scrim').hidden = true; $('sheet').hidden = true; $('rpView').hidden = false; $('rpView').scrollTop = 0; $('rpBack').focus(); }
+function closeReportView() { $('rpView').hidden = true; consultaSheet(rpTop); }
+function consultaAction(a, v, btn) {
+  if (a === 'duvAdd') return duvAdd(btn);
+  if (a === 'editQ') { const top = consultaTop(); questionForm(st.questions.find(q => q.id === v), 'consulta'); S.top = top; return; }
+  if (a === 'cMark') {
+    // Dúvida: marcada até a pessoa desmarcar. Orientação: só depois de marcada.
+    const set = unanswered().some(q => q.id === v) ? RP.off : RP.on;
+    if (!set.delete(v)) set.add(v);
+    return drawConsulta();
+  }
+  if (a === 'rpN') { RP.n = v === 'since' ? v : +v; return drawConsulta(); }
+  if (a === 'rpPart') { RP.parts[v] = !RP.parts[v]; return drawConsulta(); }
   if (a === 'rpPdf') return printReport();
   if (a === 'rpView') return openReportView();
   if (a === 'rpCopy') return navigator.clipboard.writeText(reportPlain(reportArgs())).then(() => toast('Texto copiado'), () => toast('Não foi possível copiar'));
@@ -4815,8 +4844,7 @@ function milestonesAction(a, v) {
 function leaveForm(back) {
   if (back === 'marcos') { render(); return milestonesSheet(); }
   if (back === 'mbcurves') { render(); return mbCurvesSheet(); }
-  if (back === 'duv') { render(); return duvSheet(); }
-  if (back === 'orient') { render(); return orientSheet(); }
+  if (back === 'consulta') { const top = S?.top; render(); return consultaSheet(top); }
   closeSheet();
 }
 
@@ -5049,9 +5077,6 @@ function nextTask() {
     .filter(s => !s.e && !isOff(s.id) && s.due >= Date.now()).sort((a, b) => a.due - b.due)[0];
   return x && { name: taskName(x.r), hh: x.hh || x.hhmm };
 }
-// Uma linha por item, com o toque que abre; e a linha que acrescenta.
-const fRow = (act, val, text, go = '', n = 0) => `<button class="fc frow" data-act="${act}"${val != null ? ` data-val="${esc(val)}"` : ''}${n ? ` aria-label="${esc(text)}${pendingText(n)}"` : ''}><span>${esc(text)}</span>${badge(n)}${fGo(go)}</button>`;
-const fAdd = (act, t) => `<button class="ghost" data-act="${act}">${t}</button>`;
 const qDay = q => q.asked_on || localDate(Date.parse(q.created_at));
 const answered = () => st.questions.filter(q => q.answer || q.asked_on).sort((a, b) => qDay(a) < qDay(b) ? 1 : qDay(a) > qDay(b) ? -1 : byCreated(a, b));
 const unanswered = () => openQuestions().filter(q => !q.answer);
@@ -5060,15 +5085,15 @@ function famBaby(b) {
   let h = `<header class="hcard"><div class="baby">${babyIdent(b)}</div></header>`;
   h += fBlock('famSobre', 'Sobre ' + oBebe(b), `<button class="fc" data-act="editBaby" data-val="${esc(b.id)}"><span class="ftop"><span>${esc([b.birth_date ? 'Nasceu ' + fullDate(b.birth_date) : null, { F: 'Menina', M: 'Menino' }[b.sex]].filter(Boolean).join(' · ') || NONE)}</span>${fGo('Editar')}</span>${feedLines(b).map(t => `<small>${esc(t)}</small>`).join('')}</button>`);
   const nm = nextMed(), nt = nextTask();
+  const nq = st.questionsOk ? unanswered().length : 0;
   h += `<section class="fb" id="famRotina">`
     + fLine('openSono', 'Rotina de sono', nightText(c))
     + fLine('openMeds', 'Remédios', nm && `Próximo: ${nm.name}, ${nm.hh}`, lateMeds())
     + fLine('openTasks', 'Tarefas', nt && `Próxima: ${nt.name}, ${nt.hh}`, lateTasks())
     + '</section>';
-  h += fBlock('famConsulta', 'Consulta com o pediatra',
-    unanswered().map(q => fRow('openDuv', null, q.body)).join('') + fAdd('addDuv', '+ Anotar dúvida')
-    + fRow('openOrient', null, 'Orientações do pediatra')
-    + fRow('openReport', null, 'Relatório para o pediatra', 'Emitir'));
+  h += `<section class="fb" id="famConsulta">`
+    + fLine('openConsulta', 'Consulta com o pediatra', nq ? (nq === 1 ? '1 dúvida' : nq + ' dúvidas') : '')   // resumo em rascunho
+    + '</section>';
   return h;
 }
 // "Nosso time": árvore genealógica. Quadrado é homem, círculo é mulher, nome embaixo. Lado da mãe à
@@ -5194,28 +5219,16 @@ function sonoInfoSheet() {
   $('ask').hidden = false; $('ask').querySelector('.save').focus();
 }
 $('ask').addEventListener('click', e => { if (e.target.closest('[data-finfo]')) closeAsk(); });
-// Dúvidas: a dúvida nova no alto e o campo da resposta já aberto embaixo de cada uma, sem check.
-const sheetTop = t => `<div class="grab"></div><div class="shead"><h3>${t}</h3><button class="x" data-act="close" aria-label="Fechar">×</button></div>`;
-function duvSheet(focus) {
-  S = { mode: 'duv', sfix: true };
-  if (!st.questionsOk) return openPanel(sheetTop('Dúvidas') + '<div class="sbody"><div class="soft">Não foi possível carregar as dúvidas. Confira a conexão e abra de novo.</div></div>');
-  openPanel(sheetTop('Dúvidas') + '<div class="sbody"><div class="fc frow fnew"><input class="field" id="duvNew" maxlength="' + Q_MAX + '" placeholder="Escreva sua dúvida..." aria-label="Escreva sua dúvida"><button class="fpill" data-act="duvAdd">Anotar</button></div>'
-    + unanswered().map(q => `<div class="fc fq"><button data-act="editQ" data-val="${esc(q.id)}"><b>${esc(q.body)}</b></button><label for="a-${esc(q.id)}">Resposta do pediatra:</label><input class="field" id="a-${esc(q.id)}" data-ans="${esc(q.id)}" maxlength="${A_MAX}" placeholder="escreva aqui..."></div>`).join('') + '</div>');
-  if (focus) $('duvNew').focus();
-}
-function orientSheet() {
-  S = { mode: 'orient', sfix: true };
-  const days = new Map();
-  for (const q of answered()) { const k = qDay(q); if (!days.has(k)) days.set(k, []); days.get(k).push(q); }
-  openPanel(sheetTop('Orientações do pediatra') + '<div class="sbody">' + [...days].map(([d, l]) => `<div class="fb"><div class="fbh"><h4>Consulta de ${esc(shortDate(d))}</h4></div>`
-    + l.map(q => `<button class="fc" data-act="editQ" data-val="${esc(q.id)}"><b>${esc(q.body)}</b><span class="fans">${q.answer ? '→ ' + esc(q.answer) : 'Sem resposta anotada'}</span></button>`).join('') + '</div>').join('') + '<p class="dim">O Soneca só guarda o que a família anotou da consulta.</p></div>');
-}
-async function duvAdd() {
+// Anotar uma dúvida nova, no alto da tela da consulta.
+async function duvAdd(btn) {
   const body = $('duvNew').value.trim();
   if (!body) return $('duvNew').focus();
+  const s0 = S, conf = startConfirm(btn);
   const { data, error } = await sb.from('questions').insert({ family_id: st.family.id, baby_id: st.baby.id, body }).select().single();
-  if (error) return toast('Não foi possível salvar. Confira a conexão.');
-  putQuestion(data); render(); duvSheet();
+  if (error) { stopConfirm(btn, conf); return toast('Não foi possível salvar. Confira a conexão.'); }
+  await conf?.done;
+  putQuestion(data); s0.nova = ''; render();
+  if (S === s0) drawConsulta();
 }
 
 // Mudar o nome da família: só quem criou (é a regra do banco).
@@ -5550,10 +5563,7 @@ async function paneAction(a, v, btn) {
   if (a === 'openMeds') return medsSheet();
   if (a === 'openTasks') return tasksSheet();
   if (a === 'openMarcos') return milestonesSheet();   // sem entrada na Família desde o item 102; os marcos ganham lugar no item 89
-  if (a === 'openDuv') return duvSheet();
-  if (a === 'addDuv') return duvSheet(true);
-  if (a === 'openOrient') return orientSheet();
-  if (a === 'openReport') return reportSheet();
+  if (a === 'openConsulta') { S = null; return consultaSheet(); }
   if (a === 'sonoInfo') return sonoInfoSheet();
   if (a === 'goNotif') return goTab('profile', 'profNotif');
   if (a === 'allMeds') return medsSheet();
@@ -5987,14 +5997,6 @@ $('paneMb').addEventListener('click', e => {
 });
 
 /* ---------- eventos ---------- */
-// Item 102: a resposta é gravada ao sair do campo; com resposta, a dúvida passa para as Orientações.
-$('sheetIn').addEventListener('change', async e => {
-  const id = e.target.dataset?.ans, answer = e.target.value?.trim();
-  if (S?.mode !== 'duv' || !id || !answer) return;
-  const { data, error } = await sb.from('questions').update({ answer, asked_on: localDate(Date.now()) }).eq('id', id).select().single();
-  if (error) return toast('Não foi possível salvar. Confira a conexão.');
-  putQuestion(data); render(); document.querySelector(`#sheetIn [data-ans="${id}"]`)?.closest('.fq').remove(); toast('Salvo');
-});
 $('sheetIn').addEventListener('input', e => {
   if (e.target.id === 'fbText') {
     FB.text = e.target.value; $('fbCount').textContent = FB.text.length + ' de ' + FB_MAX;
@@ -6006,6 +6008,7 @@ $('sheetIn').addEventListener('input', e => {
   if (S?.mode === 'weight' || S?.mode === 'milestone') return logInput(e.target);
   if (S?.mode === 'mbnew') { const id = e.target.id; if (id === 'mbTitle') S.title = e.target.value; else if (id === 'mbNote') S.note = e.target.value; else if (id === 'mbDate') S.date = e.target.value; if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); } return; }
   if (S?.mode === 'question') return questionInput(e.target);
+  if (S?.mode === 'consulta') { if (e.target.id === 'duvNew') S.nova = e.target.value; return; }
   if (S?.mode !== 'entry') return;
   const id = e.target.id;
   if (id === 'noteIn') { S.note = e.target.value; if (S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); } }
@@ -6046,11 +6049,9 @@ $('sheetIn').addEventListener('click', async e => {
   if (S.mode === 'tasks' || S.mode === 'nightr' || S.mode === 'taskpick' || S.mode === 'task' || S.mode === 'taskform') return taskAction(a, v, b);
   if (S.mode === 'mbnew' || S.mode === 'mbcurves') return mbAction(a, v, b);
   if (S.mode === 'milestones') return milestonesAction(a, v);
-  if (S.mode === 'duv') { if (a === 'duvAdd') return duvAdd(); if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'duv'); return; }
-  if (S.mode === 'orient') { if (a === 'editQ') return questionForm(st.questions.find(q => q.id === v), 'orient'); return; }
+  if (S.mode === 'consulta') return consultaAction(a, v, b);
   if (S.mode === 'weight' || S.mode === 'milestone') return growthAction(a, v, b);
   if (S.mode === 'question') return questionAction(a, v, b);
-  if (S.mode === 'report') return reportAction(a, v);
   if (S.mode === 'hist' || S.mode === 'n82') return histAction(a, v);
   if (S.mode !== 'entry') return;
   if (a === 'src') S.src = v;

@@ -440,7 +440,14 @@ if (CEN.startsWith('app-fam223')) {
   localStorage.setItem('cad-nov60-' + U.me, '1');
   T.babies.forEach(b => { for (const k of ['cad-mamadeira98-', 'cad-medalert-', 'cad-tarefaalert-']) localStorage.setItem(k + b.id, '1'); });
   T.medicines.length = 0; T.routines = T.routines || []; T.routines.length = 0;
-  if (CEN === 'app-fam223') {
+  // "app-fam223-consulta" (item 225): o mesmo, com duas dúvidas sem resposta e três orientações de duas consultas.
+  const day = n => ymd(NOW - n * DAY), q = (id, body, n, answer = null) => ({ id, family_id: fam, baby_id: baby, body, asked_on: answer ? day(n) : null, answer, created_at: new Date(NOW - (n + 1) * DAY).toISOString() });
+  T.questions = CEN === 'app-fam223-vazio' ? [] : [
+    q('q-1', 'Quando começar a introdução alimentar?', 3), q('q-2', 'Pode usar protetor solar?', 1),
+    q('q-3', 'É normal ficar 3 dias sem cocô?', 12, 'Se estiver mamando bem e a barriga mole, pode esperar.'),
+    q('q-4', 'Precisa acordar para mamar?', 12, 'Não precisa mais, o peso está subindo.'),
+    q('q-5', 'Como limpar o nariz entupido?', 42, 'Soro fisiológico antes das mamadas.')];
+  if (CEN !== 'app-fam223-vazio') {
     T.medicines.push({ id: 'm-1', family_id: fam, baby_id: baby, name: 'Vitamina D', amount: '2 gotas', schedule: 'fixed', times: ['20:00:00'], every_hours: null, start_date: ymd(NOW - 5 * DAY), days: null, stopped_at: null, created_by: U.me, created_at: made });
     const task = (id, kind, x) => ({ id, family_id: fam, baby_id: baby, kind, name: null, schedule: 'fixed', times: null, per_day: null, items: null, stopped_at: null, created_by: U.me, created_at: made, ...x });
     T.routines.push(task('r-b', 'bath', { times: ['19:00:00'], night: true }), task('r-m', 'massage', { schedule: 'need', night: true }), task('r-s', 'sunbath', { times: ['09:00:00'] }));

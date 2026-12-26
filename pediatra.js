@@ -138,10 +138,17 @@ function daysSvg(days, evs, sleeps, now) {
   return s + '</svg>';
 }
 
+// Orientações agrupadas por consulta: o dia em que a resposta foi anotada.
+function byConsult(qs) {
+  const days = new Map();
+  for (const q of qs) { const d = q.asked_on || q.created_at.slice(0, 10); if (!days.has(d)) days.set(d, []); days.get(d).push(q); }
+  return [...days];
+}
+
 /* ---------- a folha ---------- */
-// parts: { routine, symptoms, meds, growth, questions }. medPlan(id): como o remédio está programado
+// parts: { routine, symptoms, meds, growth }. questions e orients: só o que a família marcou. medPlan(id): como o remédio está programado
 // hoje (nulo se não está mais).
-export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengths = [], milestones, questions, parts, medPlan }) {
+export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengths = [], milestones, questions, orients = [], parts, medPlan }) {
   const today = startOfDay(now), birth = baby.birth_date;
   const td = (v, cls = '') => `<td${cls ? ` class="${cls}"` : ''}>${v}</td>`;
   let h = '<article class="rp-paper">';
@@ -218,9 +225,14 @@ export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengt
     h += '</section>';
   }
 
-  if (parts.questions && questions.length) {
+  if (questions.length) {
     h += '<section class="rp-sec"><h2>Dúvidas da família</h2><ul class="rp-q">'
       + questions.map(q => `<li><span>${esc(q.body)} <small>· anotada em ${ddmm(Date.parse(q.created_at))}</small></span></li>`).join('') + '</ul></section>';
+  }
+
+  if (orients.length) {
+    h += '<section class="rp-sec"><h2>Orientações do pediatra</h2><ul class="rp-q rp-or">'
+      + byConsult(orients).map(([d, l]) => l.map(q => `<li><span>${esc(q.body)} <small>· consulta de ${ymdDdmm(d)}</small><span class="rp-ans">${q.answer ? esc(q.answer) : 'Sem resposta anotada'}</span></span></li>`).join('')).join('') + '</ul></section>';
   }
 
   h += `<footer class="rp-foot"><span>Feito pelo Soneca com o que a família anotou. Só junta o que foi registrado: dia sem anotação não é dia sem mamada. Não avalia nem compara com outros bebês.</span>`
@@ -229,7 +241,7 @@ export function reportHtml({ baby, a, now, stats: R, evs, sleeps, weights, lengt
 }
 
 // O mesmo relatório em texto, para copiar e mandar por mensagem.
-export function reportPlain({ baby, a, now, stats: R, evs, weights, lengths = [], milestones, questions, parts, medPlan }) {
+export function reportPlain({ baby, a, now, stats: R, evs, weights, lengths = [], milestones, questions, orients = [], parts, medPlan }) {
   const today = startOfDay(now), birth = baby.birth_date, out = [];
   out.push(`Relatório de ${baby.name} para o pediatra, pelo Soneca`);
   if (birth) out.push(`Nasceu em ${ymdFull(birth)} · ${ageText(birth)}`);
@@ -259,7 +271,9 @@ export function reportPlain({ baby, a, now, stats: R, evs, weights, lengths = []
     out.push('', 'Remédios:');
     out.push(...R.meds.map(g => `• ${g.name}${g.amount ? ' ' + g.amount : ''}${medPlan(g.id) ? ', ' + medPlan(g.id) : ''}: ${plural(g.given.length, 'dose dada', 'doses dadas')}${g.skipped.length ? ', ' + plural(g.skipped.length, 'pulada', 'puladas') : ''}`));
   }
-  if (parts.questions && questions.length) out.push('', 'Dúvidas da família:', ...questions.map(q => '• ' + q.body));
+  if (questions.length) out.push('', 'Dúvidas da família:', ...questions.map(q => '• ' + q.body));
+  if (orients.length) out.push('', 'Orientações do pediatra:', ...byConsult(orients).flatMap(([d, l]) => [`Consulta de ${ymdDdmm(d)}`,
+    ...l.map(q => `• ${q.body}\n  → ${q.answer || 'Sem resposta anotada'}`)]));
   out.push('', 'Só junta o que a família anotou no Soneca.');
   return out.join('\n');
 }
