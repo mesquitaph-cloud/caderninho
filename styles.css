@@ -2248,11 +2248,18 @@ body{overflow-x:hidden}
 [data-quarto] .kins .opt{background:var(--surface2)}
 [data-quarto] .kins .opt.on{background:var(--wood)}
 
-/* As estrelas (estrelas.js): atrás das faixas presas, sem atrapalhar o toque */
-.estrelas{position:absolute;left:0;top:0;width:100%;height:0;z-index:1;pointer-events:none}
-.estrelas svg{position:absolute;fill:var(--star);stroke:var(--star);stroke-width:2;stroke-linejoin:round}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .estrelas.anima svg{animation:pisca var(--t) ease-in-out var(--d) infinite;opacity:0}}
+/* As estrelas (estrelas.js, itens 214 e 229): só à noite, atrás das faixas presas, sem atrapalhar o toque. A camada é
+   do tamanho do #scrMain e corta o que sobra, para nunca criar rolagem. */
+#scrMain{position:relative}
+.estrelas{display:none;position:absolute;top:0;bottom:0;overflow:hidden;z-index:1;pointer-events:none}
+.estrelas span{position:absolute}
+.estrelas svg{display:block;width:100%;height:100%;fill:var(--star);stroke:var(--star);stroke-width:2;stroke-linejoin:round}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .estrelas{display:block}
+  :root:not([data-theme="light"]) .estrelas.anima svg{animation:pisca var(--t) ease-in-out var(--d) infinite;opacity:0}}
+:root[data-theme="dark"] .estrelas{display:block}
 :root[data-theme="dark"] .estrelas.anima svg{animation:pisca var(--t) ease-in-out var(--d) infinite;opacity:0}
+body.pulling .estrelas,body.pull-back .estrelas{visibility:hidden}
+:root[data-quarto] .estrelas.parada svg{animation-play-state:paused}
 @keyframes pisca{0%{opacity:0;transform:scale(.6)}24%,42%{opacity:1;transform:scale(1)}54%{opacity:.45}66%,84%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.6)}}
 @media (prefers-reduced-motion:reduce){.estrelas svg{animation:none!important;opacity:1!important}}
 
