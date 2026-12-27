@@ -1,5 +1,5 @@
 // A tela fica na largura do celular (item 226). Sem navegador nem banco: `node testes/largura.mjs`.
-// Confere as três travas. A medida das telas em si pede um navegador e não entra aqui.
+// Confere as travas. A medida das telas em si pede um navegador e não entra aqui.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { rulerHtml } from '../janela.js';
@@ -18,3 +18,6 @@ console.log('ok: a frase da janela de sono quebra quando não cabe na tela');
 // Acordado muito além da janela: o ponto da régua para antes da borda.
 assert.ok(rulerHtml(10 * 36e5, [36e5, 2 * 36e5]).includes('class="now" style="left:min(100.0%, calc(100% - 8px))"'));
 console.log('ok: o ponto da régua não sai da tela');
+
+assert.ok(ler('styles.css').includes('html[data-quarto]{touch-action:pan-y}'));
+console.log('ok: no app o dedo não leva a tela para os lados');
