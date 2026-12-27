@@ -1,4 +1,5 @@
-// Item 231: hoje aparece em todas as Tendências e continua fora das médias, dos totais e das frases.
+// Item 231: hoje aparece em todas as Tendências e continua fora das médias, dos totais e das frases. A única
+// contagem com hoje é a do Alerta marrom (vezes, não média), para o número bater com as marcas.
 // `node --no-warnings testes/tendencias-hoje.mjs`. Sai com erro (código 1) se algum caso falhar.
 import { trendsHtml, feedRows, diaperRows } from '../tendencias.js';
 import { HOUR, addDays, startOfDay } from '../util.js';
@@ -36,13 +37,17 @@ const tela = (today, tab, mode, off, extra, o = {}) => {
 // Tudo que é número ou frase: os quadros de leitura, o total do alerta e a linha da média.
 const numeros = h => [...h.matchAll(/<div class="trd".*?(?=<svg|<div class="trl"|<\/section>)|<div class="aread">.*?<\/div>/g)].map(x => x[0]).join('\n');
 const quadros = h => [...h.matchAll(/<i class="([^"]*)" role="img" aria-label="([^"]*)"/g)].map(m => [m[1], m[2]]);
+const semAlerta = h => numeros(h).replace(/<div class="aread">.*?<\/div>/g, '');
+const alerta = h => +(h.match(/<div class="aread"><b>(\d+)<\/b>/)?.[1] ?? 0);
+const marcas = h => (h.match(/class="amark[^"]*"/g) || []).length;
 const periodo = h => h.match(/<div class="trr">.*?<span>(.*?)<\/span>/)[1];
 
 for (const [nome, today] of [['quarta', quarta], ['segunda', segunda]]) {
   for (const tab of ['sono', 'mam', 'fr']) {
     for (const mode of ['d', 'w']) for (const off of [0, 1]) {
       const a = tela(today, tab, mode, off, false), b = tela(today, tab, mode, off, true);
-      ok(numeros(a).length > 0 && numeros(a) === numeros(b), `${nome} ${tab} ${mode} ${off}: médias, totais e frases não mudam com o que se anota hoje`);
+      ok(numeros(a).length > 0 && semAlerta(a) === semAlerta(b), `${nome} ${tab} ${mode} ${off}: médias, totais e frases não mudam com o que se anota hoje`);
+      if (tab === 'fr' && mode === 'd' && !off) ok(alerta(b) === alerta(a) + 6, `${nome} fraldas: o total do alerta marrom conta hoje`);
       if (mode === 'w' || off) ok(a === b, `${nome} ${tab} ${mode} ${off}: sem coluna de hoje, a tela inteira é a mesma`);
     }
   }
@@ -65,3 +70,10 @@ const hoje = startOfDay(quarta), evs = dados(hoje, true), now = hoje + 21 * HOUR
 const m = feedRows([hoje], evs, now, OLD_RULE, null)[0], f = diaperRows([hoje], evs, now)[0];
 ok(m.today && m.n === 8 && m.ml === 540, 'Mamadas: a coluna de hoje traz o que foi anotado');
 ok(f.today && f.n === 7 && f.alert === 7, 'Fraldas: a coluna de hoje traz o que foi anotado');
+
+// Alerta marrom só hoje: o cartão aparece, e o número é o das marcas.
+const fraldas = evs => trendsHtml({ t: { tab: 'fr', mode: 'd', off: 0, sel: null, info: null }, evs, now, first: addDays(hoje, -200), pump: false, routines: [], who: '', rule: OLD_RULE });
+const semAlertaAntes = dados(hoje, false).map(e => ({ ...e, poo_alert: false }));
+const soHoje = fraldas([...semAlertaAntes, { t: hoje + 20 * HOUR, kind: 'diaper', poo: true, poo_alert: true }]);
+ok(alerta(soHoje) === 1 && marcas(soHoje) === 1, 'Alerta marrom só hoje: cartão com 1 vez e 1 marca');
+ok(!fraldas(semAlertaAntes).includes('Alerta marrom</h3>'), 'sem alerta nenhum: sem cartão');

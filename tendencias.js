@@ -398,8 +398,8 @@ function mamCards({ t, win, evs, now, rule, milk }) {
 }
 
 /* ---------- Fraldas (item 59) ---------- */
-// Cada fralda conta no dia em que foi trocada (0h às 24h). Hoje aparece, fora das médias e do total do alerta
-// marrom (item 231). Alerta marrom: poo_alert.
+// Cada fralda conta no dia em que foi trocada (0h às 24h). Hoje aparece, fora das médias (item 231). Alerta marrom:
+// poo_alert; é uma contagem de vezes, não uma média, então hoje entra no total e o número bate com as marcas.
 export function diaperRows(days, evs, now) {
   const ds = evs.filter(e => e.kind === 'diaper'), t0 = startOfDay(now);
   return days.map(d => {
@@ -425,7 +425,7 @@ function marks({ its, sel, week }) {
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="Dias com alerta marrom"><line class="gl" x1="${L}" x2="${VW - R}" y1="${cy}" y2="${cy}"/>`;
   its.forEach((it, i) => {
     const x = L + slot * i + slot / 2;
-    const hj = it.today ? ' hj' : '';   // hoje, mais claro: não entra no total
+    const hj = it.today ? ' hj' : '';   // hoje, mais claro: o dia ainda não terminou
     if (it.alert) s += `<circle class="amark${hj}" cx="${f1(x)}" cy="${cy}" r="${f1(Math.min(8, slot * .44))}"/>` + (it.alert > 1 ? `<text class="anum${hj}" x="${f1(x)}" y="${cy + 3}" text-anchor="middle">${it.alert}</text>` : '');
     if (i === sel) s += `<rect class="trsel" x="${f1(x - bw / 2 - 2)}" y="3" width="${f1(bw + 4)}" height="26" rx="4"/>`;
     s += label(x, H, its, i, week, i === sel);
@@ -450,7 +450,7 @@ function diaperCards({ t, win, evs, now }) {
   h += card('Cocô', read(per, num(cur.withPoo) + ' com cocô')
     + chart([['withPoo', 'tb-poo']], niceMax(Math.max(...its.map(x => x.withPoo)), 4), 'Fraldas com cocô por dia', 96));
   // Só aparece se houve algum nos dias da tela.
-  const total = sum(past, r => r.alert);
+  const total = sum(rows, r => r.alert);
   if (total) h += card('Alerta marrom', `<div class="aread"><b>${total}</b><span>${total === 1 ? 'vez' : 'vezes'}</span></div>` + marks({ its, sel, week }), ' alerta', ICON.siren);
   return h;
 }
