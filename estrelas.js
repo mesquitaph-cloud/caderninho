@@ -41,6 +41,8 @@ function limites() {
     const r = el.getBoundingClientRect();
     if (r.top <= parseFloat(getComputedStyle(el).top) + 1) top = Math.max(top, r.bottom);
   }
+  const aviso = document.getElementById('toast');   // o aviso que desce no alto
+  if (visivel(aviso)) top = Math.max(top, aviso.getBoundingClientRect().bottom);
   for (const id of ['dock', 'tabbar']) {
     const el = document.getElementById(id);
     if (visivel(el)) bottom = Math.min(bottom, el.getBoundingClientRect().top);
@@ -165,7 +167,7 @@ new MutationObserver(records => { if (records.some(r => !layer.contains(r.target
 // Folhas, avisos e telas por cima: entram no body ou só trocam o "hidden".
 const corpo = new MutationObserver(later);
 corpo.observe(document.body, { childList: true });
-for (const id of ['sheet', 'ask', 'pop', 'rpView']) { const el = document.getElementById(id); if (el) corpo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }
+for (const id of ['sheet', 'ask', 'pop', 'rpView', 'toast']) { const el = document.getElementById(id); if (el) corpo.observe(el, { attributes: true, attributeFilter: ['hidden'] }); }
 // Tema: a escolha no app (data-theme) ou, sem escolha, o do celular. De dia as estrelas saem na hora.
 new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 escuro.addEventListener('change', draw);
