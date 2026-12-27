@@ -6330,12 +6330,25 @@ $('timeline').addEventListener('click', e => {
 });
 // Setas: um dia na linha do tempo, 7 dias no painel, um mês no resumo.
 function step(n) {
+  const y = window.scrollY, pane = $('paneHome');
+  pane.style.minHeight = '';
   if (st.view === 'week') st.weekEnd = addDays(st.weekEnd, 7 * n);
   else if (st.view === 'month') st.month = clampMonth(monthStart(st.month || Date.now(), n));
   else st.viewDay = addDays(st.viewDay, n);
   render();
-  if (st.view === 'day') slideIn(document.querySelectorAll('#dayView'), n);
+  if (st.view === 'day') { holdScroll(pane, y); slideIn(document.querySelectorAll('#dayView'), n); }
 }
+// Item 230: num dia mais curto o navegador puxava a tela para cima e a data e os 3 cartões desciam. Até o ponto em que
+// os cartões grudam, a rolagem fica onde estava (com um vão embaixo, se faltar altura); passando dele, um dia curto
+// começa logo abaixo dos cartões grudados.
+function holdScroll(pane, y) {
+  const row = $('lastRow'), cola = row.hidden ? 0 : row.parentElement.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(row).top);
+  const max = document.documentElement.getBoundingClientRect().height - window.innerHeight;
+  const alvo = Math.min(y, Math.max(max, Math.ceil(cola), 0));
+  if (alvo > max) pane.style.minHeight = pane.offsetHeight + Math.ceil(alvo - max) + 'px';
+  window.scrollTo({ top: alvo, behavior: 'instant' });
+}
+addEventListener('scroll', () => { if (window.scrollY <= 0) $('paneHome').style.minHeight = ''; }, { passive: true });
 // Item 199 (sensação do LifeScore): ao trocar de dia ou de período, só o conteúdo entra pelo lado, o cabeçalho e as setas ficam parados.
 function slideIn(els, n) {
   if (reduceMotion()) return;
