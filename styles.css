@@ -2098,11 +2098,12 @@ body{overflow-x:hidden}
 [data-quarto] body:has(#paneHome:not([hidden]))::before,[data-quarto] body:has(#paneFamily:not([hidden]))::before{background:var(--bg)}
 
 /* Janela de sono: a prateleira com a capivara é a barra */
-[data-quarto] .hw{background:none;color:var(--sleep-ink);padding:4px 8px 0;border-radius:0;gap:0;position:relative}
+[data-quarto] .hw{background:none;color:var(--sleep-ink);padding:4px 8px 0;border-radius:0;gap:0;position:relative;max-width:calc(100vw - 32px)}
 [data-quarto] .hwr{min-height:56px}
 [data-quarto] .hws{display:block;font-size:14px;line-height:20px}
 [data-quarto] .hwb{display:block;margin-top:4px;max-width:calc(100% - 104px);color:var(--ink);font-size:24px;line-height:29px;font-weight:500}
-[data-quarto] .hwb b{font-weight:500;white-space:nowrap}
+/* Item 226: a frase fica numa linha só enquanto cabe na tela. Com a letra do celular grande ela quebra, em vez de alargar a página */
+[data-quarto] .hwb b{display:inline-block;width:max-content;max-width:calc(100vw - 48px);font-weight:500}
 @media (max-width:374px){[data-quarto] .hwb{font-size:21px;line-height:26px}}
 [data-quarto] .hwn{max-width:calc(100% - 104px)}
 [data-quarto] .shelf{position:relative;display:block;height:44px;margin-inline:-16px}
@@ -2247,3 +2248,12 @@ body{overflow-x:hidden}
 [data-quarto] .sheet.qto .consulta .arm>.nicho .opt:not(.on){background:var(--surface)}
 /* Tela de uma dúvida (item 225): o que foi digitado continua legível no nicho. */
 [data-quarto] .sheet.qto .arm .nicho .lbl{margin:0;padding:0}
+
+/* Item 226: com a letra do celular no máximo, o que não cabe desce de linha em vez de passar da borda. Com letra
+   normal nada muda. */
+.row2,.seg2,.ext{flex-wrap:wrap}.ext{row-gap:8px}
+.li>span:first-child{min-width:0;overflow-wrap:anywhere}.dim{overflow-wrap:anywhere}
+.fline>span:first-child{flex:0 1 auto;min-width:min-content}.fline>.fval{flex-shrink:1000}
+/* Só no app (index.html): o dedo na tela rola para cima e para baixo, nunca leva a página nem a folha para os lados. As
+   fileiras que rolam para o lado têm rolagem própria e continuam. */
+html[data-quarto]{touch-action:pan-y}[data-quarto] .sheet,[data-quarto] .sheet .sbody{overflow-x:hidden}
