@@ -2118,15 +2118,53 @@ body{overflow-x:hidden}
 [data-quarto] .shelf .ruler .tk{top:22px;font-size:12.5px}
 [data-quarto] .hwc{padding:0 0 8px}
 
+/* Item 227: o topo do Diário mais baixo. A frase fica numa linha, na largura toda; embaixo, o "Acordada há" e o i;
+   a capivara senta na prateleira ao lado deles, sem nunca chegar na frase, no i ou na régua. */
+[data-quarto] .hcard{gap:8px;padding-bottom:8px}
+[data-quarto] #paneHome{gap:8px}
+[data-quarto] #sleepWin{margin-top:0;padding-top:0}
+[data-quarto] #sleepWin .hwr{flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:0}
+[data-quarto] #sleepWin .hwt{display:contents}
+[data-quarto] #sleepWin .hws{line-height:32px}
+[data-quarto] #sleepWin .hwb{order:-1;flex-basis:100%;max-width:100%;margin:0;font-size:22px;line-height:28px}
+[data-quarto] #sleepWin .hwb b{max-width:100%;white-space:normal}
+[data-quarto] #sleepWin .hwn{order:-1;flex-basis:100%;max-width:100%;margin:0;line-height:20px}
+[data-quarto] #sleepWin .hwi{margin:4px 0}
+[data-quarto] #sleepWin .shelf{height:40px}
+[data-quarto] #sleepWin.bare .shelf{height:32px}
+[data-quarto] #sleepWin .shelf .capi{right:16px;width:72px;bottom:calc(100% - 12.6px)}
+[data-quarto] #sleepWin .shelf .ruler{height:40px}
+[data-quarto] #sleepWin .shelf .ruler .now{top:5px;width:12px;height:12px;border-width:2px}
+@media (max-width:374px){[data-quarto] #sleepWin .hwb{font-size:20px;line-height:26px}}
+
 /* Há quanto tempo: três nichos no alto do armário; ao rolar, a fileira gruda com a madeira junto */
 [data-quarto] .last{margin:-6px -6px 0;padding:6px;gap:6px;background:var(--wood);border-radius:26px 26px 0 0}
 [data-quarto] #paneHome.lstuck .last{border:0;border-radius:0 0 22px 22px}
-[data-quarto] .lc{flex-direction:column;gap:2px;padding:9px 7px;background:var(--surface);border-radius:18px}
-[data-quarto] .lc+.lc{border-left:0;padding-left:7px}
-[data-quarto] .lc .ic{margin:0;width:20px;height:20px}
-[data-quarto] .lc small{font-size:11.5px}
-[data-quarto] .lc b{font-size:16px}
-[data-quarto] .lc>span:last-child{max-width:100%}
+/* Item 227: o ícone ao lado do rótulo; o valor e o total embaixo, na largura toda do nicho. Os três nichos têm o
+   mesmo recuo; o do primeiro cai na linha da frase da janela (32 px). Abaixo de 375 px o recuo é menor. */
+[data-quarto] .lc{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:0 2px;padding:6px 2px 6px 10px;background:var(--surface);border-radius:18px}
+[data-quarto] .lc+.lc{border-left:0;padding-left:10px}
+[data-quarto] .lc>span:last-child{display:contents}
+/* O ícone fica na primeira linha do rótulo, mesmo quando a letra grande quebra o rótulo em duas. */
+[data-quarto] .lc .ic{grid-area:1/1;align-self:start;margin:0;width:12px;height:16px;height:1lh;font-size:11px;line-height:16px}
+[data-quarto] .lc .ic svg{width:12px;height:12px}
+/* Cada desenho tem uma folga própria dentro do quadrado: desconta para o traço cair na linha do texto. */
+[data-quarto] .lc .ic.k-feed svg{margin-left:-6px}[data-quarto] .lc .ic.k-sleep svg{margin-left:-3px}[data-quarto] .lc .ic.k-diaper svg{margin-left:-2px}
+[data-quarto] .lc small{grid-column:1/-1;font-size:11px;line-height:16px;white-space:normal}
+[data-quarto] .lc small:not(.tot){grid-area:1/2}
+[data-quarto] .lc small.tot{margin:0}
+[data-quarto] .lc b{grid-column:1/-1;font-size:16px;line-height:20px;white-space:normal}
+@media (max-width:374px){
+  [data-quarto] .last{gap:4px}
+  [data-quarto] .lc{padding-inline:4px}
+  [data-quarto] .lc+.lc{padding-left:4px}
+  [data-quarto] .lc b{font-size:15px}
+}
+/* Os três nichos dividem as linhas: o "há…" e os totais ficam na mesma altura, mesmo com um rótulo em duas linhas. */
+@supports (grid-template-rows:subgrid){
+  [data-quarto] .last{row-gap:0}
+  [data-quarto] .lc{grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+}
 
 /* Linha do tempo: o ícone na cor do registro, sem a bolinha */
 [data-quarto] .row .d{background:none}
