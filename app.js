@@ -2476,7 +2476,8 @@ async function openStrip() {
   const R = Math.max(...[[e.left, e.top], [e.right, e.top], [e.left, e.bottom], [e.right, e.bottom]].map(([x, y]) => Math.hypot(x - cx, y - cy))) + 4;
   const circ = (el, r) => { const q = el.getBoundingClientRect(); return `circle(${r}px at ${cx - q.left}px ${cy - q.top}px)`; };
   const ms = 490, ease = 'cubic-bezier(.4,0,.2,1)';
-  btn.animate([{ borderTopLeftRadius: '16px', borderTopRightRadius: '16px' }, { borderTopLeftRadius: '0px', borderTopRightRadius: '0px' }], { duration: ms * 0.3, easing: 'ease-out' });
+  const raio = getComputedStyle(btn).borderBottomLeftRadius;   // o arredondado do botão, do CSS
+  btn.animate([{ borderTopLeftRadius: raio, borderTopRightRadius: raio }, { borderTopLeftRadius: '0px', borderTopRightRadius: '0px' }], { duration: ms * 0.3, easing: 'ease-out' });
   try {
     await Promise.all([ext, neck].filter(Boolean).map(el => el.animate([{ clipPath: circ(el, 0) }, { clipPath: circ(el, R) }], { duration: ms, easing: ease }).finished));
     await Promise.all(kids.map((k, i) => k.animate([{ opacity: 0, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 200, delay: i * 35, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'backwards' }).finished));
@@ -2501,13 +2502,16 @@ async function closeStrip() {
   svg.innerHTML = '<path/>'; const path = svg.firstChild;
   din.insertBefore(svg, $('grid'));
   din.classList.add('pre');
+  const raio = parseFloat(getComputedStyle(btn).borderBottomLeftRadius);
   const lerp = (a, z, k) => a + (z - a) * k, ease = t => 1 - Math.pow(1 - t, 1.6);
   const draw = t => {
     const u = ease(t); let L, R, top, bot;
     if (u <= .55) { const a = u / .55; L = lerp(e.left, b.left, a); R = lerp(e.right, b.right, a); top = lerp(e.top, midTop, a); bot = e.bottom; }
     else { const c = (u - .55) / .45; L = b.left; R = b.right; top = lerp(midTop, b.top, c); bot = lerp(e.bottom, b.bottom, c); }
     const exL = Math.max(0, b.left - L), exR = Math.max(0, R - b.right), rt = Math.min(18, (R - L) / 2, (bot - top) / 2);
-    let dd = rrPath(X(L), Y(top), R - L, bot - top, rt, rt, Math.min(18, exR), Math.min(18, exL));
+    // os cantos de baixo da forma só arredondam ao chegar nos do botão, para não sobrar ponta por fora dele
+    const fim = Math.max(0, bot - (b.bottom - raio));
+    let dd = rrPath(X(L), Y(top), R - L, bot - top, rt, rt, Math.max(fim, Math.min(18, exR)), Math.max(fim, Math.min(18, exL)));
     if (bot < b.top) {
       dd += rrPath(X(b.left), Y(bot) - .5, b.width, b.top - bot + 1, 0, 0, 0, 0);
       const fL = Math.min(gap, exL), fR = Math.min(gap, exR), y = Y(bot);
@@ -2516,7 +2520,7 @@ async function closeStrip() {
     }
     path.setAttribute('d', dd);
     // os cantos de cima do botão ficam retos enquanto há cor em cima dele e arredondam quando ela chega
-    const r = Math.max(0, Math.min(16, 16 - (b.top - top))) + 'px';
+    const r = Math.max(0, Math.min(raio, raio - (b.top - top))) + 'px';
     btn.style.borderTopLeftRadius = r; btn.style.borderTopRightRadius = r;
   };
   draw(0);
@@ -2889,6 +2893,10 @@ async function shrinkToStrip(r, surf) {
   const neck = { left: b.left, top: e.bottom - 18, width: b.width, height: b.top + 2 - (e.bottom - 18) };
   kids.forEach(c => c.style.opacity = 0);
   const mA = morphEl(), mB = morphEl();
+  // As curvinhas da emenda (item 228) vêm junto com a ligação, em vez de aparecerem de uma vez no fim.
+  mB.style.overflow = 'visible'; mB.style.setProperty('--kbg', bg);
+  mB.innerHTML = (first ? '' : '<i class="mc l"></i>') + '<i class="mc r"></i>';
+  for (const c of mB.children) c.animate([{ opacity: 0 }, { offset: .5, opacity: 0 }, { opacity: 1 }], { duration: ms, easing: M_EASE, fill: 'forwards' });
   scrimFx(1, 0, ms);
   const kf = (to, rad) => [{ ...boxOf(r), borderRadius: '24px 24px 0 0', backgroundColor: surf }, { offset: .5, backgroundColor: bg }, { ...boxOf(to), borderRadius: rad, backgroundColor: bg }];
   try {
