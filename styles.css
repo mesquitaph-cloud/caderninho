@@ -2144,6 +2144,18 @@ body{overflow-x:hidden}
 [data-quarto] .dock{background:var(--bar);border:0;border-radius:26px 26px 0 0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:14px 16px 12px}
 [data-quarto] .din::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:4px;border-radius:2px;background:var(--shelf)}
 [data-quarto] .rb{border-radius:18px}
+/* Item 228: o botão preso ao cartão fica com o alto reto (a regra acima o arredondava de novo e abria um degrau na
+   emenda). Com o Outros aberto, o cartão some e o botão volta a ser arredondado. Tocado, não encolhe: soltaria do cartão. */
+[data-quarto] .rb.joined{border-top-left-radius:0;border-top-right-radius:0}
+/* Em telas de escala quebrada (Android, 2,625) sobrava um fio escuro entre o cartão e a emenda: 1 px por cima. */
+[data-quarto] .neck::before{content:"";position:absolute;left:-5px;right:-5px;top:-1px;height:1.5px;background:var(--kbg)}
+[data-quarto] .rb.jl .neck::before{left:0}
+/* As mesmas curvas na ligação que se forma quando a tela de registro encolhe até o cartão (18 px = o arredondado dele). */
+.mc{position:absolute;top:18px;width:10px;height:10px}
+.mc.l{left:-10px;background:radial-gradient(circle at 0 100%,transparent 9.5px,var(--kbg) 10px)}
+.mc.r{right:-10px;background:radial-gradient(circle at 100% 100%,transparent 9.5px,var(--kbg) 10px)}
+[data-quarto] body.pop-open .rb.joined{border-top-left-radius:18px;border-top-right-radius:18px}
+.rb.joined:active{transform:none}
 [data-quarto] .rb.k-feed svg{color:var(--feed-ink)}[data-quarto] .rb.k-pump svg{color:var(--pump-ink)}[data-quarto] .rb.k-sleep svg{color:var(--sleep-ink)}[data-quarto] .rb.k-diaper svg{color:var(--diaper-ink)}
 [data-quarto] .rb.k-other{background:var(--other-btn)}[data-quarto] .rb.k-other svg{color:var(--other-btn-ink)}
 [data-quarto] .tabbar{background:var(--bar);border-top:0;border-radius:26px 26px 0 0;padding-top:8px}
