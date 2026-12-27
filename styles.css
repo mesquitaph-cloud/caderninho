@@ -2139,22 +2139,30 @@ body{overflow-x:hidden}
 /* Há quanto tempo: três nichos no alto do armário; ao rolar, a fileira gruda com a madeira junto */
 [data-quarto] .last{margin:-6px -6px 0;padding:6px;gap:6px;background:var(--wood);border-radius:26px 26px 0 0}
 [data-quarto] #paneHome.lstuck .last{border:0;border-radius:0 0 22px 22px}
-/* Item 227: o ícone ao lado do rótulo; o valor e o total embaixo, na largura toda do nicho. */
-[data-quarto] .lc{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:0 3px;padding:6px;background:var(--surface);border-radius:18px}
-[data-quarto] .lc+.lc{border-left:0;padding-left:6px}
+/* Item 227: o ícone ao lado do rótulo; o valor e o total embaixo, na largura toda do nicho. Os três nichos têm o
+   mesmo recuo; o do primeiro cai na linha da frase da janela (32 px). Abaixo de 375 px o recuo é menor. */
+[data-quarto] .lc{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:0 2px;padding:6px 2px 6px 10px;background:var(--surface);border-radius:18px}
+[data-quarto] .lc+.lc{border-left:0;padding-left:10px}
 [data-quarto] .lc>span:last-child{display:contents}
-[data-quarto] .lc .ic{grid-area:1/1;align-self:center;margin:0;width:13px;height:16px}
-[data-quarto] .lc .ic svg{width:13px;height:13px}
+/* O ícone fica na primeira linha do rótulo, mesmo quando a letra grande quebra o rótulo em duas. */
+[data-quarto] .lc .ic{grid-area:1/1;align-self:start;margin:0;width:12px;height:16px;height:1lh;font-size:11px;line-height:16px}
+[data-quarto] .lc .ic svg{width:12px;height:12px}
+/* Cada desenho tem uma folga própria dentro do quadrado: desconta para o traço cair na linha do texto. */
+[data-quarto] .lc .ic.k-feed svg{margin-left:-6px}[data-quarto] .lc .ic.k-sleep svg{margin-left:-3px}[data-quarto] .lc .ic.k-diaper svg{margin-left:-2px}
 [data-quarto] .lc small{grid-column:1/-1;font-size:11px;line-height:16px;white-space:normal}
 [data-quarto] .lc small:not(.tot){grid-area:1/2}
 [data-quarto] .lc small.tot{margin:0}
 [data-quarto] .lc b{grid-column:1/-1;font-size:16px;line-height:20px;white-space:normal}
 @media (max-width:374px){
   [data-quarto] .last{gap:4px}
-  [data-quarto] .lc{column-gap:2px;padding-inline:4px}
+  [data-quarto] .lc{padding-inline:4px}
   [data-quarto] .lc+.lc{padding-left:4px}
-  [data-quarto] .lc .ic,[data-quarto] .lc .ic svg{width:12px}
   [data-quarto] .lc b{font-size:15px}
+}
+/* Os três nichos dividem as linhas: o "há…" e os totais ficam na mesma altura, mesmo com um rótulo em duas linhas. */
+@supports (grid-template-rows:subgrid){
+  [data-quarto] .last{row-gap:0}
+  [data-quarto] .lc{grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
 }
 
 /* Linha do tempo: o ícone na cor do registro, sem a bolinha */
