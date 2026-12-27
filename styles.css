@@ -2016,6 +2016,10 @@ svg .m-lull{fill:var(--ninar)}
 
 /* Item 199: entrada pelo lado, 0,2 s (como no LifeScore) */
 .in-r{animation:in-r .2s ease-out}.in-l{animation:in-l .2s ease-out}
+/* Item 230: o que entra pela direita passa da borda e, no celular, isso alargava a página inteira: a barra de abas e os
+   botões de registro saíam da tela, e só num dos sentidos. O corte vai de borda a borda (os 24px são o recuo do body);
+   é clip, e não hidden, para o cabeçalho e os 3 cartões continuarem grudando no alto. */
+@media screen{#scrMain{margin-inline:-24px;padding-inline:24px;overflow-x:clip}}
 @keyframes in-r{from{transform:translateX(45%);opacity:0}}
 @keyframes in-l{from{transform:translateX(-45%);opacity:0}}
 body{overflow-x:hidden}
