@@ -164,17 +164,18 @@ const label = (x, H, its, i, week, on) => {
 };
 const hit = (i, x, w, H, pick = '') => `<rect class="hit" ${pick ? `data-tin="${i}" data-k="${pick}"` : `data-ti="${i}"`} x="${f1(x)}" y="0" width="${f1(w)}" height="${H}"/>`;
 // Barras, empilhadas quando há mais de uma série (a primeira embaixo).
+// lite (Mamadas e Fraldas, item 231): hoje só mais claro, como nos cartões do item 196.
 // pick (cartões Sono por dia e Sonecas, item 196): o dia tocado vem em cor mais forte, sem a moldura, hoje só mais
 // claro, e o toque avisa de qual cartão foi (pick é o campo de t que guarda o dia dele). avg: a linha da média.
 // zero: diz as colunas em que 0 é um número anotado, e não falta, e ganham um tracinho na base.
-function bars({ its, series, max, step, fmt, sel, week, h = 96, name, few, pick = '', avg = null, zero = () => false }) {
+function bars({ its, series, max, step, fmt, sel, week, h = 96, name, few, pick = '', lite = !!pick, avg = null, zero = () => false }) {
   const H = h, cw = VW - L - R, ch = H - T - B, n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66));
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${esc(name)}">`;
   for (let g = 0; g <= max; g += step) { const y = T + ch - ch * g / max; s += `<line class="gl" x1="${L}" x2="${VW - R}" y1="${f1(y)}" y2="${f1(y)}"/><text x="${L - 5}" y="${f1(y + 3)}" text-anchor="end">${fmt(g)}</text>`; }
   s += `<rect class="shelf-line" x="${L}" y="${T + ch}" width="${cw}" height="3" rx="1.5"/>`;   // a prateleira (item 214)
   its.forEach((it, i) => {
     const x = L + slot * i + (slot - bw) / 2; let acc = 0;
-    s += `<g${pick && i === sel ? ' class="on"' : it.today ? ` class="today"${pick ? ' data-lite' : ''}` : few(it) ? ' class="few"' : ''}>`;
+    s += `<g${pick && i === sel ? ' class="on"' : it.today ? ` class="today"${lite ? ' data-lite' : ''}` : few(it) ? ' class="few"' : ''}>`;
     for (const [k, cls] of series) {
       const v = it[k] || 0, y = T + ch - ch * (acc + v) / max; acc += v;
       if (v > 0) s += `<rect class="${cls}" x="${f1(x)}" y="${f1(y)}" width="${f1(bw)}" height="${f1(ch * v / max)}" rx="${f1(Math.min(3, bw / 3))}"/>`;
@@ -294,26 +295,25 @@ function wakesCard({ t, its, week, card }) {
 
 /* ---------- Mamadas (item 59) ---------- */
 // Os números de cada dia d da guia Mamadas. Cada mamada conta na hora em que começou. Dia de calendário
-// (0h às 24h), dividido em noite e dia pela noite da família (noite.js). Hoje não entra na conta.
+// (0h às 24h), dividido em noite e dia pela noite da família (noite.js). Hoje aparece, com o que já foi anotado
+// (item 231), mas `today` o deixa fora das médias e de tudo que se decide pelos dias da tela.
 // Intervalo: do começo de uma mamada ao começo da próxima (peito e mamadeira juntos); o de dia é o que
 // começa entre o fim da noite e o começo da noite; o da noite, o que começa na noite que começa em d.
 // Mamadeira sem `milk` (as antigas) conta como o padrão do bebê (babies.bottle_milk; "Leite + Fórmula"
 // segue o que o app já põe numa mamadeira nova: leite materno). Sem número (minutos, ml), não soma.
 const isBottle = e => e.src === 'bottle';
 const MILK_DEF = { breast_milk: 'breast_milk', formula: 'formula', both: 'breast_milk' };
-const ZERO = { n: 0, nBr: 0, nBo: 0, nDay: 0, nNight: 0, minBr: 0, ml: 0, mlMat: 0, mlFor: 0, nMl: 0, mlEach: 0, left: 0, right: 0, ivDay: 0, ivNight: 0, gDay: [], gNight: [] };
 export function feedRows(days, evs, now, rule, milk) {
   const fs = evs.filter(e => e.kind === 'feed'), def = MILK_DEF[milk] || null, t0 = startOfDay(now);
   const gaps = fs.slice(0, -1).map((e, i) => ({ t: e.t, g: fs[i + 1].t - e.t }));
   const mlOf = e => +e.ml > 0 ? +e.ml : 0;
   return days.map(d => {
     const d1 = addDays(d, 1), any = evs.some(e => e.t >= d && e.t < d1);
-    if (d >= t0) return { d, any, today: true, ...ZERO };
     const { day0, w0, w1 } = bounds(rule, d), of = fs.filter(e => e.t >= d && e.t < d1);
     const bo = of.filter(isBottle), br = of.filter(e => !isBottle(e)), nDay = of.filter(e => e.t >= day0 && e.t < w0).length;
     const gDay = gaps.filter(x => x.t >= day0 && x.t < w0).map(x => x.g), gNight = gaps.filter(x => x.t >= w0 && x.t < w1).map(x => x.g);
     const ml = sum(bo, mlOf), nMl = bo.filter(mlOf).length;
-    return { d, any, today: false, n: of.length, nBr: br.length, nBo: bo.length, nDay, nNight: of.length - nDay,
+    return { d, any, today: d >= t0, n: of.length, nBr: br.length, nBo: bo.length, nDay, nNight: of.length - nDay,
       minBr: sum(br, e => ((+e.left_min || 0) + (+e.right_min || 0)) * MIN),
       ml, nMl, mlEach: nMl ? ml / nMl : 0,
       mlMat: sum(bo.filter(e => (e.milk || def) === 'breast_milk'), mlOf), mlFor: sum(bo.filter(e => (e.milk || def) === 'formula'), mlOf),
@@ -352,10 +352,10 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   const its = feedItems(win, rows);
   if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
   const cur = its[t.sel], sel = t.sel;
-  const lab = week ? rangeTitle(cur.d, cur.e) : dLong(cur.d), per = lab + (week ? ' · média por dia' : '');
+  const lab = week ? rangeTitle(cur.d, cur.e) : cur.today ? 'hoje, até agora' : dLong(cur.d), per = lab + (week ? ' · média por dia' : '');
   const num = v => week ? dec(v) : String(Math.round(v));
   const none = () => false;
-  const chart = (series, key, max, step, fmt, name, h = 96, list = its) => bars({ its: list, series, max, step, fmt, sel, week, h, name, few: none });
+  const chart = (series, key, max, step, fmt, name, h = 96, list = its) => bars({ its: list, series, max, step, fmt, sel, week, h, name, few: none, lite: true });
   const card = (k, title, body) => { const i = k in MAM_I; return `<section class="card trk"><h3>${title}${i ? infoBtn(k, t.info === k) : ''}</h3>${i && t.info === k ? miBox(k, title) : ''}${body}</section>`; };
   const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
   const top = k => Math.max(...its.map(k));
@@ -398,12 +398,13 @@ function mamCards({ t, win, evs, now, rule, milk }) {
 }
 
 /* ---------- Fraldas (item 59) ---------- */
-// Cada fralda conta no dia em que foi trocada (0h às 24h). Hoje não entra. Alerta marrom: poo_alert.
+// Cada fralda conta no dia em que foi trocada (0h às 24h). Hoje aparece, fora das médias e do total do alerta
+// marrom (item 231). Alerta marrom: poo_alert.
 export function diaperRows(days, evs, now) {
   const ds = evs.filter(e => e.kind === 'diaper'), t0 = startOfDay(now);
   return days.map(d => {
     const d1 = addDays(d, 1), any = evs.some(e => e.t >= d && e.t < d1);
-    const of = d >= t0 ? [] : ds.filter(e => e.t >= d && e.t < d1);
+    const of = ds.filter(e => e.t >= d && e.t < d1);
     const both = of.filter(e => e.pee && e.poo).length, pee = of.filter(e => e.pee && !e.poo).length, poo = of.filter(e => e.poo && !e.pee).length;
     return { d, any, today: d >= t0, n: pee + poo + both, pee, poo, both, withPoo: poo + both, alert: of.filter(e => e.poo_alert).length };
   });
@@ -424,7 +425,8 @@ function marks({ its, sel, week }) {
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="Dias com alerta marrom"><line class="gl" x1="${L}" x2="${VW - R}" y1="${cy}" y2="${cy}"/>`;
   its.forEach((it, i) => {
     const x = L + slot * i + slot / 2;
-    if (it.alert) s += `<circle class="amark" cx="${f1(x)}" cy="${cy}" r="${f1(Math.min(8, slot * .44))}"/>` + (it.alert > 1 ? `<text class="anum" x="${f1(x)}" y="${cy + 3}" text-anchor="middle">${it.alert}</text>` : '');
+    const hj = it.today ? ' hj' : '';   // hoje, mais claro: não entra no total
+    if (it.alert) s += `<circle class="amark${hj}" cx="${f1(x)}" cy="${cy}" r="${f1(Math.min(8, slot * .44))}"/>` + (it.alert > 1 ? `<text class="anum${hj}" x="${f1(x)}" y="${cy + 3}" text-anchor="middle">${it.alert}</text>` : '');
     if (i === sel) s += `<rect class="trsel" x="${f1(x - bw / 2 - 2)}" y="3" width="${f1(bw + 4)}" height="26" rx="4"/>`;
     s += label(x, H, its, i, week, i === sel);
     s += hit(i, L + slot * i, slot, H);
@@ -436,11 +438,11 @@ function diaperCards({ t, win, evs, now }) {
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
   const its = diaperItems(win, rows);
   if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
-  const cur = its[t.sel], sel = t.sel, per = week ? rangeTitle(cur.d, cur.e) + ' · média por dia' : dLong(cur.d);
+  const cur = its[t.sel], sel = t.sel, per = week ? rangeTitle(cur.d, cur.e) + ' · média por dia' : cur.today ? 'hoje, até agora' : dLong(cur.d);
   const num = v => week ? dec(v) : String(v);
   const card = (title, body, cls = '', ico = '') => `<section class="card trk${cls}"><h3>${ico}${title}</h3>${body}</section>`;
   const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
-  const chart = (series, max, name, h) => bars({ its, series, max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h, name, few: () => false });
+  const chart = (series, max, name, h) => bars({ its, series, max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h, name, few: () => false, lite: true });
   const nn = num(cur.n);
   let h = card('Fraldas', read(per, nn + (nn === '1' ? ' fralda' : ' fraldas'), `${num(cur.pee)} só xixi · ${num(cur.poo)} só cocô · ${num(cur.both)} xixi e cocô`)
     + chart([['poo', 'tb-poo'], ['both', 'tb-both'], ['pee', 'tb-pee']], niceMax(Math.max(...its.map(x => x.n)), 4), 'Fraldas por dia', 120)
@@ -454,7 +456,8 @@ function diaperCards({ t, win, evs, now }) {
 }
 
 /* ---------- Tarefas (item 59) ---------- */
-// Um cartão por tarefa programada; cada quadrado é um dia, e hoje não entra. Cheio: feita; várias vezes por dia,
+// Um cartão por tarefa programada; cada quadrado é um dia. Hoje entra com contorno tracejado (item 231), só na
+// janela mais recente. Cheio: feita; várias vezes por dia,
 // o tom acompanha a parte feita; vazio: não marcada ("Hoje não" também, que fica só no celular); ponto: dia sem
 // a tarefa programada (antes de ela ser criada). "Quando precisar" não é programada e não tem cartão.
 export const taskCards = routines => routines.filter(r => r.schedule !== 'need');
@@ -467,18 +470,19 @@ export function taskDay(r, evs, d) {
 }
 // A segunda-feira da primeira das 12 semanas; a última é a semana de `end`.
 const tarStart = end => addDays(end, -((new Date(end).getDay() + 6) % 7) - 7 * (WEEKS - 1));
-function taskCardsHtml({ t, evs, routines, end }) {
+function taskCardsHtml({ t, evs, routines, start, end, today }) {
   const week = t.mode === 'w';
-  // 12 semanas: uma fileira por semana, de segunda a domingo. O que ainda não chegou (depois de ontem) fica em branco.
-  const start = week ? tarStart(end) : addDays(end, 1 - DAY_SPAN);
-  const days = Array.from({ length: week ? 7 * WEEKS : DAY_SPAN }, (_, i) => addDays(start, i));
+  // Dia a dia: 14 dias até ontem, mais hoje. Semana a semana: uma fileira por semana, de segunda a domingo; o que ainda
+  // não chegou fica em branco. Na segunda-feira, hoje abre uma 13ª fileira, para nenhum dia sumir entre as janelas.
+  const days = [];
+  for (let d = start; d <= end || (week && days.length % 7); d = addDays(d, 1)) days.push(d);
   const head = week ? '<span></span>' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(x => `<span aria-hidden="true">${x}</span>`).join('') : '';
   const cell = r => d => {
     if (d > end) return '<span></span>';
     const x = taskDay(r, evs, d), p = x ? x.done / x.of : 0;
     const cls = !x ? 'off' : p === 1 ? 'full' : p ? 'part' : 'none';
-    const say = dLong(d) + ': ' + (!x ? 'sem a tarefa' : !x.done ? 'não marcada' : x.of === 1 ? 'feita' : x.done + ' de ' + x.of);
-    return `<i class="${cls}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}></i>`;
+    const now = d === today, say = (now ? 'hoje, até agora' : dLong(d)) + ': ' + (!x ? 'sem a tarefa' : !x.done ? 'não marcada' : x.of === 1 ? 'feita' : x.done + ' de ' + x.of);
+    return `<i class="${cls}${now ? ' now' : ''}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}></i>`;
   };
   // O i: título e uma frase (texto aprovado por Patrick em 09/12), como nas Mamadas.
   const why = (r, name) => `<div class="trib"><div><b>${name}</b><p>Cada quadrado é um dia. ${(r.schedule === 'count' ? r.per_day : (r.times || []).length) > 1
@@ -487,9 +491,9 @@ function taskCardsHtml({ t, evs, routines, end }) {
     : head + days.map((d, i) => (i % 7 ? '' : `<span class="wk">${new Date(d).getDate()} ${MESES[new Date(d).getMonth()]}</span>`) + cell(r)(d)).join('');
   return taskCards(routines).map(r => {
     const k = 'tar-' + r.id, name = esc(r.kind === 'care' ? r.name : r.label);
-    return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? why(r, name) : ''}<div class="tkg ${week ? 'w' : 'd'}">${grid(r)}</div></section>`;
+    return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? why(r, name) : ''}<div class="tkg ${week ? 'w' : 'd'}"${week || days.length === DAY_SPAN ? '' : ` style="--n:${days.length}"`}>${grid(r)}</div></section>`;
   }).join('')
-    + '<div class="trl tkl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span></div>';
+    + '<div class="trl tkl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span>' + (t.off ? '' : '<span><i class="none now"></i>hoje</span>') + '</div>';
 }
 
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
@@ -514,13 +518,13 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
   if (done.size < EMPTY_DAYS || addDays(today, -1) < first)
     return h + '</div>' + arm(`<section class="card tre">${CAPI_ZZ}<h3>Os gráficos aparecem aqui</h3><p>Depois de alguns dias com sono, mamadas e fraldas anotados, dá para ver como a rotina vai mudando, dia a dia e semana a semana.</p></section>`);
   const win = trendWindow(t.mode, t.off, now, first);
-  // Tarefas: sem a coluna de hoje, o período da tela termina ontem.
-  const end = week ? addDays(today, -1 - 7 * WEEKS * t.off) : Math.min(win.z, addDays(today, -1));
-  if (t.tab === 'tar') { win.z = end; win.a = week ? tarStart(end) : addDays(end, 1 - DAY_SPAN); }
+  // Tarefas: os 14 dias (ou 12 semanas) se contam até ontem; a janela mais recente vai até hoje.
+  const end = week ? addDays(today, -1 - 7 * WEEKS * t.off) : Math.min(win.z, addDays(today, -1)), last = t.off ? end : today;
+  if (t.tab === 'tar') { win.z = last; win.a = week ? tarStart(end) : addDays(end, 1 - DAY_SPAN); }
   h += `<div class="trr"><button class="arr" data-tnav="-1" aria-label="${week ? 'Semanas anteriores' : 'Dias anteriores'}"${win.canBack ? '' : ' disabled'}>‹</button>`
     + `<span>${rangeTitle(win.a, win.z)}</span><button class="arr" data-tnav="1" aria-label="${week ? 'Semanas seguintes' : 'Dias seguintes'}"${win.canFwd ? '' : ' disabled'}>›</button></div></div></div>`;
   if (loading) return h + arm(`<div class="empty">${loading}</div>`);
-  if (t.tab === 'tar') return h + arm(taskCardsHtml({ t, evs, routines, end }));
+  if (t.tab === 'tar') return h + arm(taskCardsHtml({ t, evs, routines, start: win.a, end: last, today }));
   if (t.tab === 'mam') return h + arm(mamCards({ t, win, evs, now, rule, milk }));
   if (t.tab === 'fr') return h + arm(diaperCards({ t, win, evs, now }));
   const its = items(win, evs, now, rule);
