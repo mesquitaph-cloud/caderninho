@@ -6,7 +6,9 @@
 // Com Reduzir Movimento, ficam paradas.
 const PANES = ['paneHome', 'paneTrends', 'paneFamily', 'paneProfile'];
 const QTD = 5;                  // estrelas à vista ao mesmo tempo
-const FOLGA = 8;                // px livres em volta de texto, botão, ícone e gráfico
+const FOLGA = 8;                // px livres em cima e embaixo de texto, botão, ícone e gráfico
+const LADO = 24;                // px livres para os lados de texto e ícone: colada no nome, parece marca de favorito
+const LINHA = '.row,.li,.fc';   // linhas de registro e de lista: no máximo uma estrela em cada
 const RESERVA = 4, SOME = 28;   // some por completo a 4 px da faixa e fica inteira a 32 px
 const SHAPE = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.8 6 6.6.8-4.9 4.5 1.3 6.5-5.8-3.2-5.8 3.2 1.3-6.5L2.6 9.3l6.6-.8z"/></svg>';
 const SIZES = [14, 11, 9, 12, 10, 13];
@@ -53,18 +55,18 @@ function limites() {
 // Onde não pode pousar, em coordenadas da tela (só o que está à vista).
 function obstaculos() {
   const out = [], H = root.clientHeight;
-  const add = (l, t, r, b, folga = FOLGA) => { if (r >= l && b >= t && b > -folga && t < H + folga) out.push([l - folga, t - folga, r + folga, b + folga]); };
+  const add = (l, t, r, b, folga = FOLGA, lado = folga) => { if (r >= l && b >= t && b > -folga && t < H + folga) out.push([l - lado, t - folga, r + lado, b + folga]); };
   const range = document.createRange(), walk = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     if (!walk.currentNode.data.trim()) continue;
     range.selectNodeContents(walk.currentNode);
-    for (const r of range.getClientRects()) add(r.left, r.top, r.right, r.bottom);
+    for (const r of range.getClientRects()) add(r.left, r.top, r.right, r.bottom, FOLGA, LADO);
   }
   const largura = pane.clientWidth;
   for (const el of pane.querySelectorAll('*')) {
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < -FOLGA || r.top > H + FOLGA) continue;
-    if (el.matches(SOLIDO)) { add(r.left, r.top, r.right, r.bottom, el.matches('.trk svg') ? 14 : FOLGA); continue; }
+    if (el.matches(SOLIDO)) { add(r.left, r.top, r.right, r.bottom, el.matches('.trk svg') ? 14 : FOLGA, el.matches('svg,img,.av,.sw,.fsh') ? LADO : FOLGA); continue; }
     const s = getComputedStyle(el);
     const fundo = s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none';
     const lados = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Style'] !== 'none');
@@ -82,6 +84,11 @@ function obstaculos() {
   return out;
 }
 const livre = (obs, x, y, s) => !obs.some(([a, b, c, d]) => x < c && x + s > a && y < d && y + s > b);
+// A linha em que a altura y cai, e se outra estrela já está nela.
+const ocupada = (y, outras) => [...pane.querySelectorAll(LINHA)].some(el => {
+  const r = el.getBoundingClientRect(), dentro = v => v >= r.top && v < r.bottom;
+  return dentro(y) && outras.some(o => dentro((o.top + o.bottom) / 2));
+});
 
 // Quanto a estrela aparece: inteira longe das faixas, sumindo ao chegar perto delas.
 const forca = (r, lim) => Math.max(0, Math.min(1, (Math.min(r.top - lim.top, lim.bottom - r.bottom) - RESERVA) / SOME));
@@ -98,7 +105,7 @@ function pousa(star, obs, lim) {
     const margem = i < 200 ? 28 : 6;
     const x = margem + Math.random() * (W - 2 * margem - s);
     const y = i < 100 ? top + (star.i + Math.random()) * faixa : top + Math.random() * (bottom - top);
-    if (!livre(obs, x, y, s) || outras.some(r => Math.hypot(r.left - x, r.top - y) < 64)) continue;
+    if (!livre(obs, x, y, s) || outras.some(r => Math.hypot(r.left - x, r.top - y) < 64) || ocupada(y + s / 2, outras)) continue;
     star.x = x;
     Object.assign(star.el.style, { left: x - base.left + 'px', top: y - base.top + 'px', display: '', opacity: 1 });
     star.el.animate?.([{ opacity: 0 }, { opacity: 1 }], 500);
@@ -141,10 +148,11 @@ function draw() {
   ajusta();
   const obs = obstaculos(), lim = limites();
   // Fica quem continua à vista e sem cobrir nada; as outras mudam de lugar.
+  const ficam = [];
   for (const star of stars) {
     if (star.x !== null) {
       const r = star.el.getBoundingClientRect(), f = forca(r, lim);
-      if (f > .6 && livre(obs, r.left, r.top, star.size)) { star.el.style.opacity = f; continue; }
+      if (f > .6 && livre(obs, r.left, r.top, star.size) && !ocupada((r.top + r.bottom) / 2, ficam)) { star.el.style.opacity = f; ficam.push(r); continue; }
       esconde(star);
     }
   }

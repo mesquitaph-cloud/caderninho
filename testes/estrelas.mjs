@@ -55,6 +55,12 @@ const olha = page => page.evaluate(() => {
     if (el.matches('svg,img,input,textarea,select,.av,#lastRow,.daycard,.shelf') || (el.matches('button,a') && getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)')) proibido.push(el.getBoundingClientRect());
   }
   const toque = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: '.estrelas,.estrelas *{pointer-events:auto!important;visibility:visible}' }));
+  // Para os lados de texto e ícone, 24 px; e nunca duas na mesma linha de registro ou de lista.
+  const texto = [], vizinhas = document.createTreeWalker(document.querySelector('#scrMain'), NodeFilter.SHOW_TEXT);
+  while (vizinhas.nextNode()) { const n = vizinhas.currentNode; if (!n.data.trim() || n.parentElement.closest('[hidden]')) continue; range.selectNodeContents(n); texto.push(...range.getClientRects()); }
+  for (const el of document.querySelectorAll('#scrMain svg,#scrMain img,#scrMain .av')) if (!el.closest('.estrelas')) texto.push(el.getBoundingClientRect());
+  const linhas = [...document.querySelectorAll('#scrMain .row,#scrMain .li,#scrMain .fc')].map(e => e.getBoundingClientRect()).filter(r => r.height);
+  const ocupadas = new Map(), coladas = [], repetidas = [];
   let vis = 0, corpo = 0; const cortadas = [], emCima = [];
   for (const desenho of document.querySelectorAll('.estrelas svg')) {
     const el = desenho.closest('span') || desenho, forca = +(el.style.opacity || 1);
@@ -69,9 +75,14 @@ const olha = page => page.evaluate(() => {
     }
     desenho.style.removeProperty('transform'); desenho.style.removeProperty('animation');
     if (forca > .99 && proibido.some(p => p.width && p.height && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top)) emCima.push(`${Math.round(cx)},${Math.round(cy)}`);
+    if (forca > .99) {
+      if (texto.some(p => p.width && p.height && r.left < p.right + 23.5 && r.right > p.left - 23.5 && r.top < p.bottom && r.bottom > p.top)) coladas.push(`${Math.round(cx)},${Math.round(cy)}`);
+      const i = linhas.findIndex(l => cy >= l.top && cy < l.bottom);
+      if (i >= 0) { if (ocupadas.has(i)) repetidas.push(`${Math.round(cx)},${Math.round(cy)}`); ocupadas.set(i, 1); }
+    }
   }
   toque.remove();
-  return { vis, corpo, cortadas, emCima };
+  return { vis, corpo, cortadas, emCima, coladas, repetidas };
 });
 // Altura e largura da página com e sem a camada das estrelas.
 const cresce = page => page.evaluate(() => {
@@ -94,10 +105,12 @@ async function percorre(page, nome, passo = 190) {
       if (m.cortadas.length) erros.push(`y=${y} ${quando}: cortada em ${m.cortadas[0]}`);
     }
     if (parada.emCima.length) erros.push(`y=${y}: sobre texto ou desenho em ${parada.emCima[0]}`);
+    if (parada.coladas.length) erros.push(`y=${y}: a menos de 24 px de um texto ou ícone em ${parada.coladas[0]}`);
+    if (parada.repetidas.length) erros.push(`y=${y}: duas na mesma linha em ${parada.repetidas[0]}`);
     if (c) erros.push(`y=${y}: a página cresceu (${c})`);
     paradas += parada.vis; corpo += parada.corpo; n++;
   }
-  ok(!erros.length, `${nome}: nenhuma cortada nem sobre texto, página do mesmo tamanho (${n} posições)` + (erros.length ? ' — ' + erros[0] : ''));
+  ok(!erros.length, `${nome}: nenhuma cortada, sobre texto, colada ou repetida na linha, página do mesmo tamanho (${n} posições)` + (erros.length ? ' — ' + erros[0] : ''));
   await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500);
   return { media: paradas / n, corpo: corpo / n };
 }
