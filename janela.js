@@ -68,11 +68,12 @@ export function winText(awake, ref, sex, near) {
 }
 
 // A régua pequena (9.5): a faixa (do bebê ou da idade), o ponto de agora e só os números nas marcas.
+// O ponto para 8 px antes do fim: inteiro dentro da tela, sem alargar a página (item 226).
 export function rulerHtml(awake, ref) {
   const max = ref[1] * 1.5, pc = x => (Math.min(x, max) / max * 100).toFixed(1);
   const a = pc(ref[0]), z = pc(ref[1]);
   return `<span class="ruler" aria-hidden="true"><i class="trk"></i><i class="rng" style="left:${a}%;width:${(z - a).toFixed(1)}%"></i>`
-    + `<i class="now" style="left:${pc(awake)}%"></i>`
+    + `<i class="now" style="left:min(${pc(awake)}%, calc(100% - 8px))"></i>`
     + `<span class="tk" style="left:${a}%">${fmtDur(ref[0])}</span><span class="tk" style="left:${z}%">${fmtDur(ref[1])}</span></span>`;
 }
 
