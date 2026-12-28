@@ -1125,6 +1125,9 @@ body>.rb.dragging{position:fixed;transition:none;z-index:20;margin:0;pointer-eve
 @media (prefers-reduced-motion:no-preference){.orow .cv{transition:transform .2s}.ofold{animation:ofold .22s cubic-bezier(.3,.7,.2,1)}@keyframes ofold{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}}
 .orow.open .cv{transform:rotate(90deg)}
 .ofold{display:flex;flex-direction:column;gap:12px}
+/* Item 34: os atalhos do colo e o Sono todo numa linha só, também em 360 px. */
+.lapchips{flex-wrap:nowrap}
+.lapchips .small{flex:1 1 auto;padding-inline:4px;white-space:nowrap}
 .sfoot{position:sticky;bottom:calc(-18px - var(--sai-b));margin:0 -16px calc(-18px - var(--sai-b));padding:10px 16px calc(18px + var(--sai-b));background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .sgo{display:flex;align-items:center;justify-content:center;width:100%;position:relative;overflow:hidden}
 .sgo .sgi{display:flex;align-items:center;justify-content:center;gap:9px}

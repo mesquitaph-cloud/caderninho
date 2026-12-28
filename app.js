@@ -2,7 +2,7 @@ import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
 import { homeBar, swapBar, n1, temp as tempText, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, splitMl, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
-         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime, bottleMls } from './util.js';
+         LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime, bottleMls, sleepSpan } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
 import { clockHtml } from './clock.js';
 import { MILESTONES, motorRange, motorChart, refHtml, kg, parseKg, parseCm, cmText, ageOn, sortWeights, sortMilestones, weightChart, growthChart, growthWindow, MAX_MONTHS } from './growth.js';
@@ -2842,6 +2842,11 @@ async function updateEntry(id, ev) {
   if (error) { toast('Não foi possível salvar. Confira a conexão.'); return false; }
   st.entries.set(data.id, withT(data)); render(); return true;
 }
+// Só o colo: updateEntry reescreveria o registro inteiro.
+async function clearLap(id) {
+  const { data, error } = await sb.from('entries').update({ lap_min: null }).eq('id', id).select().single();
+  if (!error) { st.entries.set(data.id, withT(data)); render(); }
+}
 async function deleteEntry(id) {
   const { error } = await sb.from('entries').delete().eq('id', id);
   if (error) { toast('Não foi possível apagar. Confira a conexão.'); return false; }
@@ -3043,6 +3048,39 @@ function sleepOf(t) {
   }
   return s;
 }
+// Item 34, "Sono todo": o sono desta tela, com o outro registro dele e quantos minutos durou. null quando a
+// duração não existe (o "Dormiu" sem "Acordou").
+function lapSleep() {
+  if (S.k !== 'sleep' || S.edit && S.sk !== S.edit.kind) return null;
+  const evs = sortedEntries();
+  const t = !S.edit && S.time === S.t0 && S.base === startOfDay(Date.now()) ? Date.now() : computeT();
+  let other, ms;
+  if (S.sk === 'wake') {
+    const s = S.edit ? sleepSpan(evs, S.edit)?.start : null;
+    other = S.edit ? evs.find(e => e.kind === 'sleep' && e.t === s) : sleepOf(t);
+    ms = other && t - other.t;
+  } else {
+    other = S.edit && evs.find(e => e.kind === 'wake' && sleepSpan(evs, e)?.start === S.edit.t);
+    ms = other && other.t - t;
+  }
+  const min = other ? Math.round(ms / MIN) : 0;
+  return min > 0 ? { other, min } : null;
+}
+// Só dá para marcar se o sono tem duração e cabe no campo (600 minutos, o limite do banco): nada de gravar
+// um pedaço como se fosse o sono todo. Os minutos saem do horário na hora, então acompanham o que mudar.
+function lapAll() {
+  const s = lapSleep(), can = !!s && s.min <= 600 && lapShown();
+  return { can, on: can && S.lapAll, min: s?.min, other: s?.other };
+}
+const lapAllBtn = (cls, on) => `<button class="${cls}${on ? ' on' : ''}" data-act="lapall" aria-pressed="${!!on}">Sono todo</button>`;
+// Na edição: já vem marcado quando o anotado é o sono inteiro (com 1 min de folga, pelos segundos do horário).
+function lapOpen() {
+  const s = lapSleep();
+  if (!s) return;
+  const sum = (S.edit.lap_min || 0) + (s.other.lap_min || 0);
+  if (sum && Math.abs(sum - s.min) <= 1) { S.lapAll = S.lapWas = true; S.dmin = ''; }
+  else if (S.dmin > s.min) S.dmin = s.min;
+}
 // O tempo no colo some no sono que pegou sozinho: no "Dormiu" marcado e no "Acordou" que fecha esse sono.
 const lapShown = () => S.sk === 'sleep' ? !S.alone : !sleepOf(computeT())?.self_settled;
 // Peito na mamada: um toque marca o peito; mexer nos minutos também marca, desmarcar apaga os minutos.
@@ -3174,6 +3212,7 @@ function openEntry(k, edit, avulsa) {
   // Sono, Fralda e Ordenha (novos e edição) e Mamada nova abrem a tela curta.
   S.seg = !edit && S.sk === 'wake';
   S.compact = S.k === 'ninar' || S.k === 'sleep' || S.k === 'diaper' || S.k === 'pump' || (!edit && S.k === 'feed') || !!(edit && S.k === 'feed' && (edit.src === 'breast' || edit.src === 'bottle')); S.openO = false; S.openT = false; S.t0 = S.time;
+  if (edit && S.k === 'sleep') lapOpen();
   drawEntry();
 }
 // Cor do ajuste de horário para cada tipo de registro.
@@ -3253,8 +3292,9 @@ function drawSleepCompact() {
     if (S.openO) {
       h += '<div class="ofold">';
       if (S.sk === 'sleep') h += `<div class="alone k-sleep" style="background:none">${opt(aloneLabel(), S.alone, 'alone', 1)}</div>`;
-      if (lapShown()) h += `<div><div class="lbl">Quanto tempo no colo <small>(opcional)</small></div><div class="ml"><input id="durIn" inputmode="numeric" value="${esc(S.dmin)}" placeholder="20" aria-label="Minutos no colo"><em>min</em></div>
-        <div class="seg k-sleep" style="margin-top:8px;background:none">${LAP_CHIPS.map(m => `<button class="small${+S.dmin === m ? ' on' : ''}" data-act="dchip" data-val="${m}">${m === 60 ? '1 h' : m + ' min'}</button>`).join('')}</div></div>`;
+      const all = lapAll(), val = all.on ? all.min : S.dmin;
+      if (lapShown()) h += `<div><div class="lbl">Quanto tempo no colo <small>(opcional)</small></div><div class="ml"><input id="durIn" inputmode="numeric" value="${esc(val)}" placeholder="20" aria-label="Minutos no colo"><em>min</em></div>
+        <div class="seg lapchips k-sleep" style="margin-top:8px;background:none">${LAP_CHIPS.map(m => `<button class="small${!all.on && +S.dmin === m ? ' on' : ''}" data-act="dchip" data-val="${m}">${m === 60 ? '1 h' : m + ' min'}</button>`).join('')}${all.can ? lapAllBtn('small', all.on) : ''}</div></div>`;
       if (canBy()) h += byHtml('sleep', 'Quem fez');
       h += '</div>';
     }
@@ -3273,7 +3313,8 @@ function drawSleepEditCompact() {
   S.sfix = true;
   const tc = timeCells(' tbig span2', 'sleep'), lap = lapShown();
   let h = editHead() + `<div class="sbody">${sleepSeg()}`;
-  if (lap) h += `<div class="g2 k-sleep" style="background:none"><div class="lbl span2">No colo</div><div class="cell mlcell span2"><div class="step"><button data-act="lapstep" data-val="-5" aria-label="Menos 5 minutos no colo">−</button><input id="durIn" inputmode="numeric" value="${esc(S.dmin)}" placeholder="–" aria-label="Minutos no colo (opcional)"><em>min</em><button data-act="lapstep" data-val="5" aria-label="Mais 5 minutos no colo">+</button></div></div></div>`;
+  const all = lapAll();
+  if (lap) h += `<div class="g2 k-sleep" style="background:none"><div class="lbl span2">No colo</div><div class="cell mlcell span2"><div class="step"><button data-act="lapstep" data-val="-5" aria-label="Menos 5 minutos no colo">−</button><input id="durIn" inputmode="numeric" value="${esc(all.on ? all.min : S.dmin)}" placeholder="–" aria-label="Minutos no colo (opcional)"><em>min</em><button data-act="lapstep" data-val="5" aria-label="Mais 5 minutos no colo">+</button></div></div>${all.can ? lapAllBtn('opt span2', all.on) : ''}</div>`;
   h += `<div class="g2">${tc.cell}</div>`;
   if (S.sk === 'sleep') h += `<div class="g2 k-sleep" style="background:none">${opt(aloneLabel(), S.alone, 'alone', 1, 1).replace('opt big', 'opt big span2')}</div>`;
   h += whoRows('sleep') + '</div>' + sfoot('sleep', 'Salvar') + tc.rest;
@@ -3579,7 +3620,9 @@ async function saveEntry(btn) {
   if ((k === 'pump' || (k === 'feed' && S.src === 'bottle')) && +S.ml > 1000) { S.err = 'No máximo 1000 ml.'; return drawEntry(); }
   const okMin = v => v === '' || (+v >= 1 && +v <= 180);
   if (k === 'feed' && S.src === 'breast' && !(okMin(S.lmin) && okMin(S.rmin))) { S.err = 'O tempo em cada peito vai de 1 a 180 min.'; return drawEntry(); }
-  const temp = parseFloat(String(S.temp).replace(',', '.')), dmin = +S.dmin;
+  const temp = parseFloat(String(S.temp).replace(',', '.'));
+  // No sono, o que foi digitado além da duração dele é gravado como a duração.
+  const span = k === 'sleep' ? lapSleep() : null, dmin = span ? Math.min(+S.dmin, span.min) : +S.dmin;
   if (k === 'symptom') {
     if (!S.sym) { S.err = 'Escolha o que aconteceu.'; return drawEntry(); }
     if (S.sym === 'outro' && !S.note.trim()) { S.err = 'Escreva o que aconteceu.'; return drawEntry(); }
@@ -3593,7 +3636,8 @@ async function saveEntry(btn) {
     if (S.ck === 'burp' && !S.bput && !S.bdone) { S.err = 'Marque pôs para arrotar, arrotou ou os dois.'; return drawEntry(); }
     if (CARE_MIN.includes(S.ck) && S.dmin !== '' && !(dmin >= 1 && dmin <= 600)) { S.err = 'O tempo vai de 1 a 600 minutos.'; return drawEntry(); }
   }
-  if (k === 'sleep' && S.dmin !== '' && !(dmin >= 1 && dmin <= 600) && lapShown()) { S.err = 'O tempo no colo vai de 1 a 600 minutos.'; return drawEntry(); }
+  const all = k === 'sleep' ? lapAll() : {};
+  if (k === 'sleep' && !all.on && S.dmin !== '' && !(dmin >= 1 && dmin <= 600) && lapShown()) { S.err = 'O tempo no colo vai de 1 a 600 minutos.'; return drawEntry(); }
   // Vômito, escolhido em Sintomas, grava o registro de vômito de sempre. A tarefa avulsa grava a tarefa escolhida.
   const ev = { kind: k === 'sleep' ? S.sk : k === 'symptom' && S.sym === 'vomito' ? 'vomit' : k === 'care' ? S.ck : k, t: computeT() };
   // Na tela curta, sem mexer no horário, vale o instante do toque (não o minuto cheio): assim um "Dormiu
@@ -3602,8 +3646,10 @@ async function saveEntry(btn) {
   if (!S.edit && S.compact && S.time === S.t0 && S.base === startOfDay(Date.now())) ev.t = Date.now();
   // Só manda o colo quando há o que mandar (ou apagar): sem o 020, o resto do sono continua salvando.
   // No sono que pegou sozinho, o colo vai vazio.
-  const lap = k === 'sleep' && lapShown() && S.dmin !== '';
-  if (k === 'sleep' && (lap || S.edit?.lap_min)) ev.lap_min = lap ? dmin : null;
+  const lap = k === 'sleep' && lapShown() && (all.on || S.dmin !== '');
+  if (k === 'sleep' && (lap || S.edit?.lap_min)) ev.lap_min = lap ? (all.on ? all.min : dmin) : null;
+  // Marcado (ou que vinha marcado), o tempo do sono fica num registro só: apaga o do outro, para não somar duas vezes.
+  const dup = k === 'sleep' && (all.on || S.lapWas) && all.other?.lap_min ? all.other.id : null;
   // Quem fez e o "pegou no sono sozinha", do mesmo jeito: sem o 022, o resto continua salvando.
   const by = canBy() ? S.by : null, alone = k === 'sleep' && S.sk === 'sleep' && S.alone;
   if (by || S.edit?.done_by) ev.done_by = by;
@@ -3647,7 +3693,7 @@ async function saveEntry(btn) {
   if (S.edit) {
     const id = S.edit.id;
     const conf0 = k === 'care' || S.compact && (k === 'feed' || k === 'sleep' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
-    if (await updateEntry(id, ev)) { if (oint) await setDiaperOint(id, ev, oint); await conf0?.done; closeSheet(); toast(savedText(ev)); } else { conf0?.cancel(); busy(btn, false); }
+    if (await updateEntry(id, ev)) { if (dup) await clearLap(dup); if (oint) await setDiaperOint(id, ev, oint); await conf0?.done; closeSheet(); toast(savedText(ev)); } else { conf0?.cancel(); busy(btn, false); }
     return;
   }
   const fromTimer = S.fromTimer && ev.kind === 'feed' && ev.src === 'breast';
@@ -3655,6 +3701,7 @@ async function saveEntry(btn) {
   const conf = k === 'care' || S.compact && (k === 'sleep' || k === 'feed' || k === 'diaper' || k === 'pump') ? confirmSave(btn, k === 'sleep' ? ICON.sleep : CHECK) : null;
   const row = await addEntry(ev);
   if (!row) { conf?.cancel(); return busy(btn, false); }
+  if (dup) await clearLap(dup);
   if (oint?.length) await setDiaperOint(row.id, { ...ev, t: Date.parse(row.at) }, oint);
   await conf?.done;
   if (fromTimer) ftSet(null);
@@ -6154,7 +6201,12 @@ $('sheetIn').addEventListener('input', e => {
   if (id === 'timeIn') { S.time = e.target.value; $('daySeg')?.insertAdjacentHTML('afterend', daySeg()); $('daySeg')?.remove(); }
   if (id === 'dayIn' && e.target.value) { const [y, m, d] = e.target.value.split('-').map(Number); S.base = new Date(y, m - 1, d).getTime(); }
   if (id === 'tempIn') S.temp = e.target.value.replace(/[^\d,.]/g, '').slice(0, 4);
-  if (id === 'durIn') S.dmin = e.target.value.replace(/\D/g, '').slice(0, 3);
+  if (id === 'durIn') {
+    S.dmin = e.target.value.replace(/\D/g, '').slice(0, 3);
+    // Digitou por cima: deixa de ser "Sono todo", sem redesenhar (o teclado fica aberto).
+    const b = $('sheetIn').querySelector('[data-act="lapall"]');
+    if (b) { S.lapAll = false; b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }
+  }
   if ((id === 'tempIn' || id === 'durIn') && S.err) { S.err = ''; $('sheetIn').querySelector('.err')?.remove(); }
   if (id === 'mlIn') S.ml = e.target.value.replace(/\D/g, '').slice(0, 4);
   if (id === 'ml-l' || id === 'ml-r') {
@@ -6207,14 +6259,20 @@ $('sheetIn').addEventListener('click', async e => {
   else if (a === 'sk') S.sk = v;
   else if (a === 'sym') { S.sym = v; if (v !== 'febre') S.temp = ''; if (!withDuration(v)) S.dmin = ''; }
   else if (a === 'ck') { S.ck = v; if (!CARE_MIN.includes(v)) S.dmin = ''; }
-  else if (a === 'dchip') S.dmin = +S.dmin === +v ? '' : v;
+  else if (a === 'dchip') {
+    // No sono, um atalho do tamanho dele ou maior é o sono todo.
+    const s = S.k === 'sleep' ? lapSleep() : null;
+    if (s && +v >= s.min) S.lapAll = true;
+    else { S.dmin = !S.lapAll && +S.dmin === +v ? '' : v; S.lapAll = false; }
+  }
+  else if (a === 'lapall') { const on = lapAll().on; S.lapAll = !on; S.err = ''; }
   else if (a === 'bput' || a === 'bdone') S[a] = !S[a];
   else if (a === 'oint') { if (S.oint.has(v)) S.oint.delete(v); else S.oint.add(v); }
   // O aviso abre a tela da Pomada; a Fralda espera, com o que já foi marcado, e volta depois.
   else if (a === 'ointCfg') return taskScreen(null, 'diaper', 'ointment', S);
   else if (a === 'by') S.by = S.by === v ? null : v;
   else if (a === 'milk') S.milk = S.milk === v ? '' : v;
-  else if (a === 'alone') { S.alone = !S.alone; if (S.alone) { S.dmin = ''; S.by = null; } }
+  else if (a === 'alone') { S.alone = !S.alone; if (S.alone) { S.dmin = ''; S.by = null; S.lapAll = false; } }
   else if (a === 'pee' || a === 'poo') { S[a] = !S[a]; if (!S.poo) { S.psize = null; S.palert = false; } }
   else if (a === 'psize') S.psize = S.psize === v ? null : v;
   else if (a === 'palert') { S.palert = !S.palert; S.wig = S.palert; }
@@ -6238,7 +6296,15 @@ $('sheetIn').addEventListener('click', async e => {
   else if (a === 'tok') S.openT = false;
   else if (a === 'tcancel') { Object.assign(S, S.tsnap || {}); S.openT = false; }
   else if (a === 'dm') S.dm = v;
-  else if (a === 'lapstep') { const n = Math.min(600, (+S.dmin || 0) + +v); S.dmin = n > 0 ? String(n) : ''; S.err = ''; }
+  else if (a === 'lapstep') {
+    const all = S.k === 'sleep' ? lapAll() : {};
+    S.err = '';
+    // No sono, o + para na duração dele; já marcado, não muda nada.
+    if (!(all.on && +v > 0)) {
+      const n = Math.min(600, all.min || 600, (all.on ? all.min : +S.dmin || 0) + +v);
+      S.lapAll = false; S.dmin = n > 0 ? String(n) : '';
+    }
+  }
   else if (a === 'ftTap' && S.compact && !ftGet()) { ftTap(v); return closeSheet(); }
   else if (a === 'ftTap') ftTap(v);
   else if (a === 'ftEnd') return ftFinish();

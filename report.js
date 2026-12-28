@@ -1,7 +1,7 @@
 // Resumo para mandar à família: os totais de uma semana ou de um mês, em tela e em texto para
 // compartilhar. Só soma o que foi registrado; celebra o cuidado, não avalia o bebê. Segue os botões
 // da família: sem Ordenha ligada, não fala de ordenha. Sintomas e vômito ficam sempre de fora.
-import { MIN, HOUR, esc, dur, shortDate, ICON, startOfDay, addDays, aloneText, n1, plural, localDate as ymd } from './util.js';
+import { MIN, HOUR, esc, dur, shortDate, ICON, startOfDay, addDays, aloneText, n1, plural, localDate as ymd, lapTotals } from './util.js';
 import { kg } from './growth.js';
 import { OLD_RULE, napsOf, NIGHT_START, NIGHT_END } from './noite.js';
 
@@ -25,6 +25,7 @@ export function periodStats({ a, z, evs, sleep, now, weights, milestones, on = (
   // Médias por dia: só dias que já terminaram e têm algum registro, como no painel da semana.
   const full = []; for (let d = a; d < Math.min(z, startOfDay(now)); d = addDays(d, 1)) if (day.some(e => e.t >= d && e.t < addDays(d, 1))) full.push(d);
   const perDay = f => full.length ? full.reduce((s, d) => s + f(d, addDays(d, 1)), 0) / full.length : null;
+  const lap = lapTotals(evs, day);
   return {
     any: day.length > 0,
     sleepDay: perDay((d, d1) => sleeps.reduce((s, [x, y]) => s + Math.max(0, Math.min(y, d1) - Math.max(x, d)), 0)),
@@ -45,7 +46,7 @@ export function periodStats({ a, z, evs, sleep, now, weights, milestones, on = (
     slept: sleeps.reduce((s, [x, y]) => s + Math.max(0, Math.min(y, end) - Math.max(x, a)), 0),
     longest: inP.reduce((b, iv) => !b || iv[1] - iv[0] > b[1] - b[0] ? iv : b, null),
     // Tempo no colo: anotado no Dormiu ou no Acordou; um sono com os dois soma os dois.
-    lapMs: day.reduce((s, e) => s + (e.lap_min || 0), 0) * MIN, laps: day.filter(e => e.lap_min).length,
+    lapMs: lap.min * MIN, laps: lap.sleeps,
     // Pegou no sono sozinha: quantas vezes foi marcado, sem "de tantos sonos" (a marca é opcional).
     alone: day.filter(e => e.kind === 'sleep' && e.self_settled).length, aloneText: aloneText(sex),
     diapers: day.filter(e => e.kind === 'diaper').length, poos: day.filter(e => e.kind === 'diaper' && e.poo).length,

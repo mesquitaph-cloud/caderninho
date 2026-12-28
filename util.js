@@ -154,6 +154,30 @@ export function sleepIntervals(evs) {
   }
   return { out, open: start };
 }
+// Item 34: o tempo no colo nunca aparece maior que o sono. O sono fechado de que o "Dormiu" ou o "Acordou" e
+// faz parte: início e minutos (null enquanto não há o "Acordou").
+export function sleepSpan(evs, e) {
+  const w = e.kind === 'wake' ? e : evs.find(x => x.kind === 'wake' && x.t > e.t);
+  if (!w) return null;
+  const s = sleepBefore(evs, w);
+  return s === null || s > e.t ? null : { start: s, min: Math.round((w.t - s) / MIN) };
+}
+export function lapMin(evs, e) {
+  if (!e.lap_min) return 0;
+  const span = evs && sleepSpan(evs, e);
+  return span ? Math.min(e.lap_min, span.min) : e.lap_min;
+}
+// Soma por sono: o que foi anotado no "Dormiu" e no "Acordou" do mesmo sono conta uma vez e até a duração dele.
+export function lapTotals(evs, list) {
+  const by = new Map();
+  for (const e of list) {
+    if (!e.lap_min) continue;
+    const span = sleepSpan(evs, e), k = span ? span.start : e, was = by.get(k) || 0;
+    by.set(k, span ? Math.min(span.min, was + e.lap_min) : was + e.lap_min);
+  }
+  const vals = [...by.values()].filter(v => v > 0);
+  return { min: vals.reduce((s, v) => s + v, 0), sleeps: vals.length };
+}
 // O início do sono que cada "Acordou" fecha, calculado uma vez por lista (a lista é refeita a cada
 // redesenho, então o cache vai junto com ela).
 const wakeStarts = new WeakMap();
@@ -229,7 +253,7 @@ export function label(e, evs, sex) {
     return !l ? 'Ninar' : l.open ? 'Ninando' : 'Ninar · ' + dur(l.end - e.t);
   }
   if (e.kind === 'pump') return 'Ordenha · ' + e.ml + ' ml';
-  const lap = e.lap_min ? dur(e.lap_min * MIN) + ' no colo' : '';
+  const lapM = lapMin(evs, e), lap = lapM ? dur(lapM * MIN) + ' no colo' : '';
   if (e.kind === 'sleep') return 'Dormiu' + (e.self_settled ? ' · ' + aloneText(sex) : lap ? ' · ' + lap : '');
   if (e.kind === 'wake') { const s = sleepBefore(evs, e); return s !== null ? 'Acordou · dormiu ' + dur(e.t - s) + (lap ? ', ' + lap : '') : 'Acordou' + (lap ? ' · ' + lap : ''); }
   if (e.kind === 'diaper') {

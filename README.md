@@ -670,7 +670,9 @@ mesmos, porque o texto cita os itens pelo número.
 - **33 · Adicionar "soneca"** (Patrick, 06/11). A decidir: se é um tipo de sono (soneca de dia × sono da
   noite) e como aparece nos resumos.
 - **34 · Sono "todo no colo"** (Patrick, 06/11): uma opção para marcar que o sono inteiro foi no colo, sem
-  digitar o tempo em "Quanto tempo no colo".
+  digitar o tempo em "Quanto tempo no colo". **Em PR (item 34, 28/12), a confirmar:** atalho "Sono todo" no Acordou e botão na edição, só onde a
+  duração é conhecida e até 600 min; grava os minutos em lap_min num registro só do sono, sem mudança no banco.
+  Na linha do registro e nos resumos o colo nunca passa da duração do sono. Teste: `node testes/colo-todo.mjs`.
 - **35 · Aviso para chamar alguém para a família** (Patrick, 06/11): quando só uma pessoa usa a família,
   lembrar que dá para convidar alguém para dividir o cuidado. A decidir (com prévia): onde e quando o
   aviso aparece, quantas vezes, e o texto, sem cobrança.
