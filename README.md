@@ -820,6 +820,9 @@ mesmos, porque o texto cita os itens pelo número.
   tela: número grande e uma marca em cada dia; o cartão só aparece se houve algum). Dia a dia e semana a semana
   (média por dia; no Alerta marrom, a contagem da semana); hoje não entra; sem barra clara; sem i. Cor nova
   `--c-both` (xixi e cocô). Código em `tendencias.js` (`diaperRows`, `diaperCards`).
+  **Fraldas no item 196 (cartão Fraldas):** "média por dia" à esquerda (sem hoje, uma casa) e o dia ou a semana tocada à
+  direita, cada lado com o total e três linhas (só xixi, só cocô, xixi e cocô); a cor ao lado do nome faz a legenda.
+  Linha tracejada na média do total; o dia tocado tem escolha própria (`fsel`) e não muda Cocô nem Alerta marrom.
   **Guia Tarefas (Patrick, 09/12; prévia aprovada em 09/12, quadro "Jornada - Tendências", seções "Tarefas v02"
   a "v04"; ramo `claude/tendencias-tarefas-59`, sem mudança no banco):** um cartão por tarefa programada (a guia só
   aparece se houver; "quando precisar" não conta) e um quadrado por dia: cheio = feita; mais claro = feita em

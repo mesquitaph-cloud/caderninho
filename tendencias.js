@@ -465,14 +465,17 @@ export function diaperRows(days, evs, now) {
   });
 }
 // Semana: média por dia, menos o alerta marrom, que é a contagem da semana.
+// avg: a média por dia da tela (item 196), com os dias com registro e sem hoje, igual no dia a dia e na semana.
 function diaperItems(win, rows) {
-  if (!win.weeks) return rows;
-  return win.weeks.map(w => {
+  const past = rows.filter(r => !r.today && r.any), avg = {};
+  for (const k of ['n', 'pee', 'poo', 'both']) avg[k] = mean(past, r => r[k]);
+  if (!win.weeks) return Object.assign([...rows], { avg });
+  return Object.assign(win.weeks.map(w => {
     const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), o = { d: w.a, e: w.e };
     for (const k of ['n', 'pee', 'poo', 'both', 'withPoo']) o[k] = mean(rec, r => r[k]) || 0;
     o.alert = sum(ds, r => r.alert);
     return o;
-  });
+  }), { avg });
 }
 // As colunas do alerta marrom: uma marca nos dias (ou semanas) em que houve; com mais de um, o número.
 function marks({ its, sel, week }) {
@@ -488,6 +491,26 @@ function marks({ its, sel, week }) {
   });
   return s + '</svg>';
 }
+// Cartão Fraldas (item 196): a média da tela à esquerda e o dia tocado à direita, cada um com o total e a divisão
+// em três linhas. A cor ao lado de cada nome faz as vezes da legenda do gráfico.
+const DIAPER = [['pee', 'tb-pee', 'só xixi'], ['poo', 'tb-poo', 'só cocô'], ['both', 'tb-both', 'xixi e cocô']];
+// Com uma casa decimal, as três partes são arredondadas para somar o total escrito em cima (maior resto).
+function diaperParts(x) {
+  const v = DIAPER.map(([k]) => x[k] * 10), u = v.map(n => Math.floor(n + 1e-9));
+  const left = Math.round(x.n * 10) - sum(u, n => n);
+  v.map((n, i) => [n - u[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => u[i]++);
+  return u.map(n => n / 10);
+}
+function diaperCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'fsel', its, week), avg = its.avg;
+  const box = (d, x, fmt, cls = '') => { const n = fmt(x.n), parts = fmt === oneDec ? diaperParts(x) : DIAPER.map(([k]) => x[k]);
+    return `<div><span class="td">${d}</span><b${cls}>${n} ${unit(n === '1' || n === '1,0' ? 1 : 2, 'fralda', 'fraldas')}</b><div class="tnt">`
+      + DIAPER.map(([, c, say], i) => `<span class="tx"><i class="${c}"></i>${say}</span><span class="tv">${fmt(parts[i])}</span>`).join('') + '</div></div>'; };
+  const right = cur ? box(when, cur, week ? oneDec : String, ' class="self"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.n)), 4);
+  return card('Fraldas', pairBox(box('média por dia', avg, oneDec), right, ' tfr')
+    + bars({ its, series: [['poo', 'tb-poo'], ['both', 'tb-both'], ['pee', 'tb-pee']], max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h: 120, name: 'Fraldas por dia', pick: 'fsel', avg: avg.n }));
+}
 function diaperCards({ t, win, evs, now }) {
   const week = t.mode === 'w', rows = diaperRows(win.days, evs, now), past = rows.filter(r => !r.today);
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
@@ -496,12 +519,8 @@ function diaperCards({ t, win, evs, now }) {
   const cur = its[t.sel], sel = t.sel, per = week ? rangeTitle(cur.d, cur.e) + ' · média por dia' : cur.today ? 'hoje, até agora' : dLong(cur.d);
   const num = v => week ? dec(v) : String(v);
   const card = (title, body, cls = '', ico = '') => `<section class="card trk${cls}"><h3>${ico}${title}</h3>${body}</section>`;
-  const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
   const chart = (series, max, name, h) => bars({ its, series, max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h, name, lite: true });
-  const nn = num(cur.n);
-  let h = card('Fraldas', read(per, nn + (nn === '1' ? ' fralda' : ' fraldas'), `${num(cur.pee)} só xixi · ${num(cur.poo)} só cocô · ${num(cur.both)} xixi e cocô`)
-    + chart([['poo', 'tb-poo'], ['both', 'tb-both'], ['pee', 'tb-pee']], niceMax(Math.max(...its.map(x => x.n)), 4), 'Fraldas por dia', 120)
-    + leg(['tb-pee', 'só xixi'], ['tb-poo', 'só cocô'], ['tb-both', 'xixi e cocô']));
+  let h = diaperCard({ t, its, week, card });
   h += card('Cocô', read(per, num(cur.withPoo) + ' com cocô')
     + chart([['withPoo', 'tb-poo']], niceMax(Math.max(...its.map(x => x.withPoo)), 4), 'Fraldas com cocô por dia', 96));
   // Só aparece se houve algum nos dias da tela.
@@ -554,7 +573,7 @@ function taskCardsHtml({ t, evs, routines, start, end, today }) {
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
-// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, psel, msel, esel, isel, info }); o app guarda e troca.
+// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, psel, msel, esel, isel, bsel, fsel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
 export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
