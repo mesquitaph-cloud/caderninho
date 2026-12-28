@@ -326,6 +326,9 @@ const FEED_SUM = ['n', 'nBr', 'nBo', 'nDay', 'nNight', 'minBr', 'ml', 'mlMat', '
 function feedItems(win, rows) {
   const past = rows.filter(r => !r.today && r.any), avg = {};
   for (const k of FEED_SUM) avg[k] = mean(past, r => r[k]);
+  // Cada mamadeira: todo o ml dividido pelo número de mamadeiras com ml, e não a média das médias dos dias.
+  const nAll = sum(past, r => r.nMl);
+  avg.mlEach = nAll ? sum(past, r => r.ml) / nAll : 0;
   if (!win.weeks) return Object.assign([...rows], { avg });
   return Object.assign(win.weeks.map(w => {
     const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), o = { d: w.a, e: w.e, n: 0 };
@@ -337,10 +340,9 @@ function feedItems(win, rows) {
     return o;
   }), { avg });
 }
-// O i de 2 cartões das mamadas (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
+// O i do cartão Intervalo (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
 // interruptor. Os outros cartões de mamadas não têm i.
 const MAM_I = {
-  'm-mle': 'Média de ml por mamadeira anotada.',
   'm-int': 'Do começo de uma mamada ao começo da próxima.',
 };
 const miBox = (k, title) => `<div class="trib"><div><b>${title}</b><p>${MAM_I[k]}</p></div></div>`;
@@ -388,6 +390,17 @@ function mlCard({ t, its, week, card, split }) {
     + (split ? '<div class="trl">' + parts.map(([, cls, , leg]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>' : ''));
 }
 
+// Cartão Cada mamadeira (item 196): quanto ml tem uma mamadeira, em média nos dias da tela à esquerda e no dia
+// tocado à direita. Dia sem mamadeira com ml não entra na conta e, tocado, mostra "—".
+function mleCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'esel', its, week), avg = its.avg.mlEach;
+  const ml = v => v ? Math.round(v) + ' ml' : '—';
+  const right = cur ? col(when, ml(cur.mlEach), [], ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.mlEach)), 50);
+  return card('m-mle', 'Cada mamadeira', pairBox(col('em média', ml(avg), []), right)
+    + bars({ its, series: [['mlEach', 'tb-feed2']], max, step: max > 200 ? 100 : 50, fmt: String, sel, week, h: 120, name: 'Cada mamadeira, em ml', pick: 'esel', avg }));
+}
+
 function mamCards({ t, win, evs, now, rule, milk }) {
   const week = t.mode === 'w', rows = feedRows(win.days, evs, now, rule, milk), past = rows.filter(r => !r.today);
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
@@ -407,10 +420,7 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   if (has('minBr')) h += minCard({ t, its, week, card });
   if (has('ml')) {
     h += mlCard({ t, its, week, card, split });
-    // ml por mamadeira
-    const my = niceMax(top(x => x.mlEach), 50);
-    h += card('m-mle', 'Cada mamadeira', read(per, cur.mlEach ? Math.round(cur.mlEach) + ' ml' : '—')
-      + chart([['mlEach', 'tb-feed2']], 0, my, 50, String, 'ml por mamadeira'));
+    h += mleCard({ t, its, week, card });
   }
   // Intervalo entre mamadas
   const hr = k => its.map(x => ({ ...x, [k]: x[k] / HOUR })), mi = niceMax(top(x => x.ivDay / HOUR), 2), mn = niceMax(top(x => x.ivNight / HOUR), 2);
