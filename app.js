@@ -127,6 +127,7 @@ async function boot() {
   if (inv) umaVez('convite', 'convite_aberto');
   if (!session) {
     st.user = null;
+    novSeen();   // sem conta neste aparelho (também "Já tenho conta" e convite): não é novidade (item 194)
     if (googleFailed) history.replaceState(null, '', location.pathname + location.search);
     const r = entryRoute({ session: false, invite: !!inv, saved });
     if (r === 'resume') {
@@ -978,7 +979,7 @@ $('scrOnb').addEventListener('click', async e => {
 // O cartão das famílias de antes do corte: no Diário, sem outra janela aberta, até a pessoa fechar.
 let cartaoPronto = false, cartaoTimer = 0;
 function cartaoPopup() {
-  if (!st.user || !cartaoPede(acesso) || acessoDe !== st.family?.id || lsGet(cartaoKey(st.user.id)) || !bmLivre() || !$('pop').hidden) return;
+  if (novSegura() || !st.user || !cartaoPede(acesso) || acessoDe !== st.family?.id || lsGet(cartaoKey(st.user.id)) || !bmLivre() || !$('pop').hidden) return;
   // Espera a versão nova, as novidades e a troca de idade abrirem antes.
   if (!cartaoPronto) { cartaoTimer ||= setTimeout(() => { cartaoPronto = true; render(); }, NATIVE ? 3800 : 1200); return; }
   $('ask').innerHTML = CARTAO_HTML; $('ask').hidden = false; $('ask').querySelector('.cbox').focus();
@@ -1725,7 +1726,7 @@ function jwDraw() {
 }
 function winMsgs() {
   const b = st.baby, u = st.user;
-  if (!b || !u || !st.family || st.track === false || S || !$('sheet').hidden || st.tab !== 'home') return;
+  if (novSegura() || !b || !u || !st.family || st.track === false || S || !$('sheet').hidden || st.tab !== 'home') return;
   if (!$('ask').hidden || !$('rpView').hidden || $('scrMain').hidden) return;
   // Só com os registros deste bebê carregados hoje: com registros velhos, a conta poderia sair errada.
   if (st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now())) return;
@@ -2038,7 +2039,7 @@ function bmDraw(b) {
 }
 function mamadeiraPopup() {
   const b = st.baby;
-  if (!mamadeiraPede(b) || bmVisto.has(b.id) || !bmLivre()) return;
+  if (novSegura() || !mamadeiraPede(b) || bmVisto.has(b.id) || !bmLivre()) return;
   // Espera um pouco para a versão nova, as novidades e a folha da troca de idade abrirem antes.
   if (!bmPronto) { bmTimer ||= setTimeout(() => { bmPronto = true; render(); }, NATIVE ? 4000 : 1500); return; }
   bmVisto.add(b.id); bmDraw(b);
@@ -2080,7 +2081,7 @@ async function semArquivo(d, hide) {
 }
 function semanaPopup() {
   const b = st.baby;
-  if (!b || st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now()) || !bmLivre() || !$('pop').hidden || mamadeiraPede(b)) return;
+  if (novSegura() || !b || st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now()) || !bmLivre() || !$('pop').hidden || mamadeiraPede(b)) return;
   const evs = sortedEntries(), { out, open } = sleepIntervals(evs);
   const d = weekData({ evs, sleep: { out, open }, now: Date.now(), baby: b, name: firstName });
   if (!d || (lsGet(semanaKey(b.id)) || '') >= d.key) return;
@@ -2103,7 +2104,7 @@ function semanaPopup() {
 let opPronto = false, opTimer = 0, opJanela = null, opBusy = false;
 const viuJanela = () => st.babies.some(b => winSeen(b)) || (st.track !== false && !!winOf(st.baby, sleepIntervals(sortedEntries()).out, Date.now()).ref);
 function opiniaoPopup() {
-  if (askUsada || bmVisto.size || !st.user || !st.baby || mamadeiraPede(st.baby) || st.entriesFor !== st.baby.id || !bmLivre() || !$('pop').hidden) return;
+  if (novSegura() || askUsada || bmVisto.size || !st.user || !st.baby || mamadeiraPede(st.baby) || st.entriesFor !== st.baby.id || !bmLivre() || !$('pop').hidden) return;
   const key = opiniaoKey(st.user.id), guardado = opiniaoLer(lsGet(key));
   if (!opiniaoMostrar({ tempos: [...st.entries.values()].map(e => e.t), guardado, agora: Date.now() })) return;
   // Espera a versão nova, as novidades e a troca de idade abrirem antes.
@@ -2734,7 +2735,7 @@ const STORE_URL = ANDROID ? 'https://play.google.com/store/apps/details?id=br.ap
 const STORE_NAME = ANDROID ? 'Play Store' : 'App Store';
 const RATE_TEXT = 'O Soneca é feito pelos pais da Marina, e sua avaliação seria muito importante para nós!';
 function askReview(e) {
-  if (!appReview || !ROUTINE.includes(e.kind) || lsGet('cad-review-feito')) return;
+  if (novNesta || !appReview || !ROUTINE.includes(e.kind) || lsGet('cad-review-feito')) return;
   const h = new Date().getHours(); if (h < 8 || h >= 17) return;
   if (Date.now() - (+lsGet('cad-review') || 0) < 60 * DAY) return;
   const days = new Set([...st.entries.values()].filter(x => x.author_id === st.user.id && ROUTINE.includes(x.kind)).map(x => startOfDay(x.t)));
@@ -2769,6 +2770,11 @@ $('ask').addEventListener('click', e => {
 // Vem antes do aviso de versão nova (item 72, que espera 2,5 s e só abre se a janela estiver livre). O aviso de
 // notificações bloqueadas (item 63) só abre por toque da pessoa, então não coincide. Os textos ficam em novidades.js.
 let novVer = null;   // a versão do app, lida uma vez
+// Item 194: as novidades não se empilham com as outras janelas automáticas. Enquanto há novidade por
+// mostrar, e depois de mostrada até o app sair da tela, as outras esperam a próxima abertura.
+let novNesta = false;
+const novSegura = () => novNesta || (NATIVE && !!appPlugin && (novVer === null || !!novFor(novVer, lsGet(NOV_KEY))));
+document.addEventListener('visibilitychange', () => { if (document.hidden) novNesta = false; });
 const novVersion = async () => novVer ||= (await appPlugin.getInfo().catch(() => null))?.version || '';
 async function novSeen() { if (NATIVE && appPlugin) { const v = await novVersion(); if (v) lsSet(NOV_KEY, v); } }
 let novBusy = false;
@@ -2780,9 +2786,9 @@ async function novCardLater() {
     if (!n) return;
     // Só na tela Hoje, sem outra janela aberta; se não der agora, tenta na próxima vez que a tela Hoje desenhar.
     if (st.tab !== 'home' || S || !$('ask').hidden || !$('sheet').hidden || !$('rpView').hidden || $('scrMain').hidden) return;
-    lsSet(NOV_KEY, v);
+    lsSet(NOV_KEY, v); novNesta = true;
     $('ask').innerHTML = novCardHtml(n);
-    $('ask').hidden = false; $('ask').querySelector('.save').focus();
+    $('ask').hidden = false; $('ask').querySelector('.cbox').focus();
   } finally { novBusy = false; }
 }
 $('ask').addEventListener('click', e => { if (e.target.closest('[data-nov]')) closeAsk(); });
