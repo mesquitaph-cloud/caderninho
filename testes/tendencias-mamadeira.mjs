@@ -1,4 +1,4 @@
-// Item 196, cartão Mamadeira por dia: "média por dia" à esquerda (sem hoje), o dia tocado à direita, linha da
+// Item 196, cartão Total ml por dia: "média por dia" à esquerda (sem hoje), o dia tocado à direita, linha da
 // média, leite materno e fórmula embaixo quando o bebê toma os dois, e sem botão i.
 // `node --no-warnings testes/tendencias-mamadeira.mjs`. Sai com erro (código 1) se algum caso falhar.
 import { trendsHtml } from '../tendencias.js';
@@ -19,7 +19,7 @@ const SEL = ' class="selm"';
 
 const c = cartao();
 // 14 dias, um sem ml (conta como os outros): 13 × 210 ÷ 14 = 195; materno 111, fórmula 84.
-ok(c.includes('<h3>Mamadeira por dia</h3>') && !c.includes('data-tinfo'), 'título novo, sem botão i');
+ok(c.includes('<h3>Total ml por dia</h3>') && !c.includes('data-tinfo'), 'título novo, sem botão i');
 ok(c.includes(caixa('média por dia', '195 ml', ['111 ml de leite materno', '84 ml de fórmula'])), 'média dos dias da tela, sem hoje');
 ok(!c.includes('class="selm"') && !c.includes('class="on"'), 'abre sem nenhum dia tocado');
 ok(c.includes('class="tavg"') && c.includes('>leite materno</span>') && c.includes('>fórmula</span>'), 'linha da média e legenda');
