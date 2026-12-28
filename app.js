@@ -25,6 +25,7 @@ import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRu
 import { sleepLock, phoneKeys, phoneFetch } from './sono-bloqueio.js';
 import { oneLoad } from './carga.js';
 import { onSwipe } from './deslize.js';
+import { trabalhando } from './toque.js';
 import { LOGIN_FLAG, NAP_LENGTHS, blank, onbSave, onbLoad, onbClear, hasAnswers, entryRoute, onbSteps, resumeStep, nextStep, prevStep, skipSleep,
          clk, sleepStart, wakeStart, windowInfo, minutosText, napWarnText } from './onboarding.js';
 import { situacao, linhaPerfil, folhaHtml, ofertaHtml, cartaoKey, cartaoPede, CARTAO_HTML, PRECOS_RESERVA, LOJA_FALHOU, NADA_RESTAURAR } from './assinatura.js';
@@ -90,7 +91,8 @@ function toast(msg, undo) {
   if (undo) { const b = document.createElement('button'); b.textContent = 'Desfazer'; b.onclick = () => { el.hidden = true; undo(); }; el.appendChild(b); }
   el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, undo ? 5000 : 1800);
 }
-function busy(btn, on) { btn.disabled = on; }
+// Trava o botão enquanto a ação roda; se demorar, ele mostra que está trabalhando (toque.js).
+function busy(btn, on) { btn.disabled = on; trabalhando(btn, on); }
 const ERR = {
   invite_used: 'Este convite já foi usado. Peça um novo a quem te convidou.',
   invite_expired: 'Este convite venceu. Peça um novo a quem te convidou.',
@@ -945,11 +947,14 @@ async function asComprar(fid, plano) {
     return true;
   } catch { return false; } finally { asBusy = false; }
 }
-async function assinaAction(a, v) {
+async function assinaAction(a, v, btn) {
   if (a === 'asPlano') { asPlano = v; asRedesenha(); return; }
   if (a === 'asGerir') return compra.gerenciar();
   if (a !== 'asAssinar' && a !== 'asRestaurar') return;
+  if (asBusy) return;
+  busy(btn, true);
   await asComprar(st.family.id, a === 'asAssinar' ? asPlano : null);
+  busy(btn, false);
   if (S?.mode === 'assina' && asSit()) { asRedesenha(); render(); }
 }
 async function asOferta(fid) {
@@ -964,7 +969,11 @@ $('scrOnb').addEventListener('click', async e => {
   if (v === 'gratis') return openFamily(ofertaFam);
   // O plano tocado ganha a borda e a compra da loja abre; se a pessoa desistir, fica nesta tela.
   if (v !== 'restaurar') { asOfPlano = v; desenhaOferta(); $('scrOnb').querySelector(`[data-oferta="${v}"]`).focus({ preventScroll: true }); }
-  if (await asComprar(ofertaFam, v === 'restaurar' ? null : v)) openFamily(ofertaFam);
+  const tocado = $('scrOnb').querySelector(`[data-oferta="${v}"]`);
+  busy(tocado, true);
+  const ok = await asComprar(ofertaFam, v === 'restaurar' ? null : v);
+  busy(tocado, false);
+  if (ok) openFamily(ofertaFam);
 });
 // O cartão das famílias de antes do corte: no Diário, sem outra janela aberta, até a pessoa fechar.
 let cartaoPronto = false, cartaoTimer = 0;
@@ -1402,7 +1411,7 @@ async function ninarUndo(id, sleepId) {
 // Os botões da faixa: Dormiu (slept) e Parar. O "Dormiu" fecha a ninada pelo próprio addEntry.
 async function ninarEnd(btn, slept) {
   const n = ninarOpen(); if (!n || ninarBusy) return;
-  ninarBusy = stripBusy = true; btn.disabled = true;
+  ninarBusy = stripBusy = true; busy(btn, true);
   const t = Date.now(), conf = confirmSave(btn, slept ? ICON.sleep : CHECK);
   let row = null, ok = false;
   try {
@@ -1410,7 +1419,7 @@ async function ninarEnd(btn, slept) {
     else ok = await ninarClose(n, t);
     if (ok) await conf?.done;
   } finally { ninarBusy = stripBusy = false; }
-  if (!ok) { conf?.cancel(); btn.disabled = false; return render(); }
+  if (!ok) { conf?.cancel(); busy(btn, false); return render(); }
   render();
   toast((slept ? 'Dormiu às ' : 'Salvo às ') + hm(t), () => ninarUndo(n.id, row?.id));
 }
@@ -4259,8 +4268,11 @@ async function medAction(a, v, btn) {
       if (!await prnNow(S.id, () => conf?.done)) stopConfirm(btn, conf);
       return;
     }
-    if (a === 'check') return giveDose(v, Date.now());
-    if (a === 'skipDose') return giveDose(v, Date.now(), null, true);
+    if (a === 'check' || a === 'skipDose') {
+      busy(btn, true);
+      await giveDose(v, Date.now(), null, a === 'skipDose');
+      return busy(btn, false);
+    }
     if (a === 'dose') { const { id, from } = S; doseSheet(v, 'med', from); S.mid = id; return; }
     return;
   }
@@ -4882,8 +4894,12 @@ function printReport() {
   // No app (iPhone e Android), o window.print() não faz nada: a folha de imprimir do celular (com "Salvar
   // em Arquivos"/"Salvar como PDF" e "Compartilhar") vem pelo plugin Printer, com as mesmas regras de
   // impressão da página.
-  if (NATIVE) return window.Capacitor.registerPlugin('Printer').printWebView({ name: document.title })
-    .catch(() => toast('Não foi possível abrir o PDF. Tente de novo.')).finally(back);
+  if (NATIVE) {
+    const botoes = [...document.querySelectorAll('#rpPrint,[data-act="rpPdf"]')];
+    botoes.forEach(b => busy(b, true));
+    return window.Capacitor.registerPlugin('Printer').printWebView({ name: document.title })
+      .catch(() => toast('Não foi possível abrir o PDF. Tente de novo.')).finally(() => { botoes.forEach(b => busy(b, false)); back(); });
+  }
   window.print();
 }
 let rpTop = 0;   // onde a tela da consulta estava, para voltar do "Ver antes" no mesmo lugar
@@ -5742,7 +5758,7 @@ async function paneAction(a, v, btn) {
   if (a === 'nAll') return setAllNotif(!allOn());
   if (['nSono', 'nMed', 'nTask'].includes(a)) return notifSwitch(a);
   // Fora da conta, nenhum lembrete com o nome do bebê.
-  if (a === 'logout') { retroVideo.limpar(); await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
+  if (a === 'logout') { busy(btn, true); retroVideo.limpar(); await sono?.clear(); await remCancel().catch(() => {}); if (medNotif && await notifGranted()) await appBadge?.set({ count: 0 }).catch(() => {}); await sb.auth.signOut(); location.href = '/'; }
   if (a === 'delAccount') return accountSheet();
 }
 
@@ -5931,9 +5947,9 @@ document.fonts?.ready.then(() => { if (st.tab === 'mb') layoutTimeline(); });
 
 // "Registrar" no cartão da fase: registra hoje, com o título da sugestão.
 async function mbQuick(btn, title) {
-  const b = st.baby, conf = confirmSave(btn, CHECK); btn.disabled = true;
+  const b = st.baby, conf = confirmSave(btn, CHECK); busy(btn, true);
   const { data, error } = await sb.from('milestones').insert({ family_id: st.family.id, baby_id: b.id, happened_on: localDate(Date.now()), title, note: null, kind: 'primeira_vez', key: title }).select().single();
-  if (error) { conf?.cancel(); btn.disabled = false; return toast('Não foi possível salvar. Confira a conexão.'); }
+  if (error) { conf?.cancel(); busy(btn, false); return toast('Não foi possível salvar. Confira a conexão.'); }
   await conf?.done;
   st.milestones = sortMilestones([...st.milestones, data]);
   render();
@@ -5972,10 +5988,10 @@ async function mbSave(btn) {
   if (S.date > today) return fail('O dia não pode ser depois de hoje.');
   if (S.date < b.birth_date) return fail('O dia não pode ser antes do nascimento.');
   const row = { happened_on: S.date, title: S.title.trim().slice(0, 60), note: S.note.trim() || null };
-  btn.disabled = true; const conf = confirmSave(btn, CHECK);
+  const conf = startConfirm(btn);
   const q = S.edit ? sb.from('milestones').update(row).eq('id', S.edit.id) : sb.from('milestones').insert({ family_id: st.family.id, baby_id: b.id, kind: 'primeira_vez', key: null, ...row });
   const { data, error } = await q.select().single();
-  if (error) { conf?.cancel(); btn.disabled = false; return fail('Não foi possível salvar. Confira a conexão e tente de novo.'); }
+  if (error) { stopConfirm(btn, conf); return fail('Não foi possível salvar. Confira a conexão e tente de novo.'); }
   await conf?.done;
   st.milestones = sortMilestones([...st.milestones.filter(x => x.id !== data.id), data]);
   let falhou = false;
@@ -6011,11 +6027,11 @@ async function dropBirthIfEmpty(m) {
 }
 // Envia a nova antes de apagar a antiga: se o envio falhar, a foto que estava continua lá.
 async function mbBirthSave(btn) {
-  const m = S.edit; btn.disabled = true; const conf = confirmSave(btn, CHECK);
+  const m = S.edit, conf = startConfirm(btn);
   let ok = true;
   for (const x of S.new) ok = ok && await uploadMomentPhoto(m, x.foto);
   if (ok) for (const p of photosOf(m.id).filter(p => S.gone.has(p.id))) ok = (await removeMomentPhoto(p)) && ok;
-  if (!ok) { conf?.cancel(); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawMbForm(); }
+  if (!ok) { stopConfirm(btn, conf); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawMbForm(); }
   await dropBirthIfEmpty(m); await conf?.done;
   S.new.forEach(x => URL.revokeObjectURL(x.url));
   closeSheet(); render(); toast('Salvo');
@@ -6162,7 +6178,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (a === 'askDelBaby') return askDelBaby();
   if (a === 'saveName') return saveName(b);
   if (S.mode === 'kin') return a === 'pkin' || a === 'pside' ? kinTapSheet(a, v) : undefined;
-  if (S.mode === 'assina' && a !== 'close') return assinaAction(a, v);
+  if (S.mode === 'assina' && a !== 'close') return assinaAction(a, v, b);
   if (S.mode === 'feedback') return feedbackAction(a, v, b);
   if (S.mode === 'account') return accountAction(a);
   if (S.mode === 'famname') { if (a === 'saveFamName') return saveFamName(b); return; }
@@ -6327,7 +6343,11 @@ $('oldWake').onclick = () => {
   S.other = S.base < addDays(startOfDay(Date.now()), -1); drawEntry();
 };
 $('oldDel').onclick = async () => {
-  const e = oldSleep(); if (!e || !await deleteEntry(e.id)) return;
+  const e = oldSleep(); if (!e) return;
+  busy($('oldDel'), true);
+  const apagou = await deleteEntry(e.id);
+  busy($('oldDel'), false);
+  if (!apagou) return;
   // Desfazer devolve o "Dormiu" inteiro: colo, sozinho e quem fez (só os que tinha, para salvar sem o 020/022).
   const back = { kind: 'sleep', t: e.t, note: e.note };
   for (const k of ['lap_min', 'self_settled', 'done_by']) if (e[k] != null) back[k] = e[k];

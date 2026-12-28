@@ -2,6 +2,8 @@
    leva os arquivos dentro e não chama o Google Fonts. Licença em fonts/OFL.txt. */
 @font-face{font-family:"DM Sans";font-style:normal;font-display:swap;font-weight:100 1000;src:url(fonts/dm-sans-latin-ext-opsz-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"DM Sans";font-style:normal;font-display:swap;font-weight:100 1000;src:url(fonts/dm-sans-latin-opsz-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Véu do toque (item 222): depende do fundo do botão, não do tema, por isso o mesmo de dia e de noite. */
+:root{--toque-escuro:rgba(0,0,0,.14);--toque-claro:rgba(255,255,255,.2)}
 :root{
   --bg:#FFF8EE;--surface:#FFFFFF;--surface2:#F8EEE0;--ink:#4A3522;--muted:#826449;--line:#EFE2D2;
   --feed:#9ED9B8;--feed-ink:#1F5A3B;--sleep:#9CC8F0;--sleep-ink:#1F4E80;--sleep-soft:#E4F0FB;
@@ -113,8 +115,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sleeping .sbtns{display:flex;flex-wrap:wrap;gap:8px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 /* Botões de registro, três por linha: ícone, nome e há quanto tempo */
-.act{border-radius:18px;padding:10px;display:grid;grid-template-columns:1fr;row-gap:2px;align-content:start;min-height:88px;text-align:left;transition:transform .08s}
-.act:active{transform:scale(.97)}
+.act{border-radius:18px;padding:10px;display:grid;grid-template-columns:1fr;row-gap:2px;align-content:start;min-height:88px;text-align:left}
 .act svg{width:24px;height:24px;margin-bottom:2px}
 .act b{font-family:var(--display);font-weight:500;font-size:16px;line-height:1.05;overflow-wrap:break-word;hyphens:auto}
 .act span{font-size:12.5px;opacity:.85;line-height:1.25}
@@ -189,7 +190,7 @@ button.ck::before{content:"";position:absolute;inset:-8px;border-radius:50%}
 .meds.gone{opacity:0;transform:translateY(-6px)}
 @media (prefers-reduced-motion:no-preference){
   button.ck{transition:transform .08s ease-out}
-  button.ck:active{transform:scale(.88)}
+  
   .dose{transition:background .25s,border-color .25s,color .25s}
   .dose .skipbtn{transition:opacity .2s}
   .dose.ticking .ck{animation:pop .32s cubic-bezier(.3,1.6,.5,1)}
@@ -210,7 +211,7 @@ button.ck::before{content:"";position:absolute;inset:-8px;border-radius:50%}
 .daynav .arr:disabled{opacity:.3;cursor:default}
 .dtitle{display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:500;font-size:18px;padding:6px 10px 6px 14px;border-radius:999px}
 .dtitle svg{width:18px;height:18px;color:var(--muted)}
-.dtitle:active{background:var(--surface2)}
+
 /* "Hoje": só aparece fora de hoje (ou da semana e do mês atuais) e volta para eles */
 .daynav .mid{display:flex;align-items:center;gap:4px}
 .today{font-family:var(--display);font-weight:500;font-size:14px;padding:5px 12px;border-radius:999px;background:var(--feed);color:var(--feed-ink)}
@@ -495,7 +496,6 @@ svg .rd-diaper{fill:var(--c-diaper);stroke:var(--surface2);stroke-width:2}
 /* Aviso de salvo e de erro: no alto, por cima do cartão do bebê, para não cobrir os botões de registro */
 .toast{position:fixed;left:50%;top:calc(10px + var(--sai-t));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 18px;border-radius:999px;font-weight:500;font-size:14px;z-index:20;box-shadow:0 6px 18px var(--scrim);display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100vw - 24px);text-align:center}.toast button{white-space:nowrap}.toast:not(:has(button)){padding-right:18px}.toast button{color:inherit;text-decoration:underline;text-underline-offset:3px;padding:6px 12px;font-weight:500}
 @media (prefers-reduced-motion:no-preference){.views button,.flt,.met{transition:background .15s,color .15s}}
-@media (prefers-reduced-motion:reduce){.act{transition:none}}
 /* ---------- Telas de entrada e configurações ---------- */
 .screen{max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:12px}
 .screen h1{font-family:var(--display);font-weight:500;font-size:28px;margin:0}
@@ -600,7 +600,7 @@ textarea.field{resize:vertical;min-height:110px;line-height:1.4}
 .ptitle h2{font-family:var(--display);font-weight:500;font-size:24px;margin:0;line-height:1.15;overflow-wrap:anywhere}
 .ptitle small{font-size:13px;color:var(--muted);font-weight:500}
 button.ptitle{text-align:left;border-radius:14px;padding:4px 6px;margin:-4px -6px 0}
-button.ptitle:active{background:var(--surface2)}
+
 /* Família (item 75): a fileira de atalhos fica presa no alto enquanto a tela rola */
 .li.tg .go{flex:none}
 .ptitle .pen{width:24px;height:24px;margin-left:8px;vertical-align:3px}
@@ -622,7 +622,7 @@ button.ptitle:active{background:var(--surface2)}
 .consult b{font-family:var(--display);font-weight:500;font-size:17px;line-height:1.15;display:block}
 .consult small{display:block;font-size:13px;font-weight:500;opacity:.85}
 .consult .go{font-size:22px;font-weight:500}
-.consult:active{transform:scale(.99)}
+
 .given.q{width:100%;text-align:left;background:var(--feed);color:var(--feed-ink)}
 .given.q .ck{background:var(--feed-ink);color:var(--feed)}
 .given.q small{display:block;font-weight:500;font-size:12.5px;opacity:.85}
@@ -1049,7 +1049,6 @@ body:has(#paneTrends:not([hidden]))::before{content:"";position:fixed;inset:0 0 
 .rb b{font-weight:500;font-size:12.5px;line-height:1.1;color:var(--ink);text-align:center;overflow-wrap:anywhere}
 .rb.k-feed svg,.rb.k-pump svg{color:var(--c-feed)}.rb.k-sleep svg{color:var(--c-sleep)}.rb.k-diaper svg{color:var(--c-diaper)}
 .rb.k-med svg,.rb.k-symptom svg{color:var(--c-med)}.rb.k-care svg{color:var(--c-care)}.rb.k-food svg{color:var(--c-food)}.rb.k-other svg{color:var(--other-ink)}
-@media (prefers-reduced-motion:no-preference){.rb{transition:transform .12s cubic-bezier(.3,.7,.2,1)}.rb:active{transform:scale(.93)}}
 /* A faixa do sono ou da mamada: sai do botão dela, ligada por uma emenda curva */
 .ext{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:18px;padding:12px 12px 12px 14px;min-height:84px}
 .ext .capi{width:84px;height:auto;flex:none;fill:none;stroke:currentColor;stroke-width:2.3px;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
@@ -2218,7 +2217,6 @@ body{overflow-x:hidden}
 .mc.l{left:-10px;background:radial-gradient(circle at 0 100%,transparent 9.5px,var(--kbg) 10px)}
 .mc.r{right:-10px;background:radial-gradient(circle at 100% 100%,transparent 9.5px,var(--kbg) 10px)}
 [data-quarto] body.pop-open .rb.joined{border-top-left-radius:18px;border-top-right-radius:18px}
-.rb.joined:active{transform:none}
 [data-quarto] .rb.k-feed svg{color:var(--feed-ink)}[data-quarto] .rb.k-pump svg{color:var(--pump-ink)}[data-quarto] .rb.k-sleep svg{color:var(--sleep-ink)}[data-quarto] .rb.k-diaper svg{color:var(--diaper-ink)}
 [data-quarto] .rb.k-other{background:var(--other-btn)}[data-quarto] .rb.k-other svg{color:var(--other-btn-ink)}
 [data-quarto] .tabbar{background:var(--bar);border-top:0;border-radius:26px 26px 0 0;padding-top:8px}
@@ -2277,7 +2275,6 @@ body{overflow-x:hidden}
 [data-quarto] .kins.kg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
 [data-quarto] .sheet .kins.kg+.lbl{margin:16px 0 8px}
 [data-quarto] .kins.kg .opt{min-height:48px;padding:10px 8px;text-align:center}
-[data-quarto] .kins.kg .opt:active,[data-quarto] #paneProfile .li.tg:active,[data-quarto] #paneProfile .ghost:active{transform:scale(.97)}
 [data-quarto] #paneProfile .sec>.danger-btn{margin-inline:-2px}
 
 /* As estrelas (estrelas.js, itens 214 e 229): só à noite, atrás das faixas presas, sem atrapalhar o toque. A camada é
@@ -2353,3 +2350,13 @@ body.pulling .estrelas,body.pull-back .estrelas{visibility:hidden}
 /* Só no app (index.html): o dedo na tela rola para cima e para baixo, nunca leva a página nem a folha para os lados. As
    fileiras que rolam para o lado têm rolagem própria e continuam. */
 html[data-quarto]{touch-action:pan-y}[data-quarto] .sheet,[data-quarto] .sheet .sbody{overflow-x:hidden}
+
+/* ---------- Resposta ao toque (item 222, toque.js): um efeito só para tudo o que se toca ---------- */
+.toque-veu{position:fixed;z-index:999;pointer-events:none;background:var(--toque-escuro)}
+.toque-veu.claro{background:var(--toque-claro)}
+@media (prefers-reduced-motion:no-preference){.toque-veu{transition:opacity .12s ease-out}.toque-veu.some{opacity:0}}
+/* Ação demorada: o próprio botão gira, sem mudar de tamanho */
+.ocupado{color:transparent!important}.ocupado-pos{position:relative}.ocupado>:not(.girando){visibility:hidden}
+.girando{position:absolute;inset:0;margin:auto;width:20px;height:20px;max-height:80%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:2.5px solid;border-top-color:transparent!important}
+@keyframes girando{to{transform:rotate(360deg)}}@keyframes pulsando{50%{opacity:.35}}
+.girando{animation:girando .8s linear infinite}@media (prefers-reduced-motion:reduce){.girando{animation:pulsando 1.2s ease-in-out infinite}}
