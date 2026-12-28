@@ -11,6 +11,7 @@ import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phasesHtml, growthCardHtml, timelineHtml, monthMark } from './meubebe.js';
+import { vacinasHtml, vacinasPe, vacinasCard, GRUPOS as VAC_GRUPOS } from './vacinas.js';
 import { openRetro, retroData, retroAge, retroTitle, allEntries, VIDEO_TEXTO } from './retro.js';
 import { canMakeVideo, makeRetroVideo, videoBlob } from './retro-video.js';
 import { openCrop, closeCrop, cropOpen, loadPhoto } from './crop.js';
@@ -65,7 +66,7 @@ const st = {
   meds: [],                    // remédios programados do bebê aberto (sem os parados)
   routines: [],                // tarefas programadas do bebê aberto (sem as tiradas da rotina), do 023
   routinesOk: true,            // falso se não deu para carregar (antes do 023)
-  measures: [], weights: [], lengths: [], milestones: [], photos: [], // medidas (com peso, comprimento ou os dois) e marcos do bebê aberto, do mais antigo ao mais recente
+  measures: [], weights: [], lengths: [], milestones: [], photos: [], vaccines: [], // medidas (com peso, comprimento ou os dois) e marcos do bebê aberto, do mais antigo ao mais recente
   growthOk: true,              // falso se não deu para carregar (por exemplo, antes do 007)
   questions: [],               // dúvidas para a consulta do bebê aberto (as perguntadas também)
   questionsOk: true,           // falso se não deu para carregar (por exemplo, antes do 010)
@@ -989,7 +990,7 @@ $('ask').addEventListener('click', e => { if (e.target.closest('[data-c169]')) c
 /* ---------- abrir família ---------- */
 function clearBabyData() {
   entryLoad.drop(); extras.drop(); extrasOf = null; extrasAt = 0;
-  st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.routinesFor = null; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = [];
+  st.entries = new Map(); st.entriesFor = null; st.meds = []; st.routines = []; st.routinesFor = null; st.measures = st.weights = st.lengths = []; st.milestones = []; st.vaccines = []; st.questions = [];
 }
 async function openFamily(fid) {
   const fam = st.families.find(f => f.id === fid);
@@ -1226,10 +1227,10 @@ const EXTRAS_AGAIN = 30000;   // alternar entre as abas não busca de novo
 // O que está no celular (para saber se algo foi salvo aqui durante a busca, ou se a tela precisa mudar).
 const byId = l => [...l].sort((a, b) => a.id < b.id ? -1 : 1);
 const extrasData = () => JSON.stringify([st.measures, st.milestones, byId(st.photos), byId(st.questions)]);
-const extrasView = () => extrasData() + JSON.stringify([st.growthOk, st.questionsOk, [...PHOTO_URL.values()].sort()]);
+const extrasView = () => extrasData() + JSON.stringify([st.growthOk, st.questionsOk, st.vaccines, [...PHOTO_URL.values()].sort()]);
 function loadExtras() {
   const b = st.baby;
-  if (!b) { st.measures = st.weights = st.lengths = []; st.milestones = []; st.photos = []; st.questions = []; return Promise.resolve(); }
+  if (!b) { st.measures = st.weights = st.lengths = []; st.milestones = []; st.photos = []; st.vaccines = []; st.questions = []; return Promise.resolve(); }
   return extras.run(b.id, 0, latest => fetchExtras(b, latest, 1));
 }
 // Os dados antigos ficam na tela até os novos chegarem inteiros; uma busca que falha não apaga o que há.
@@ -1239,6 +1240,8 @@ async function fetchExtras(b, latest, again) {
   if (!latest() || st.baby?.id !== b.id) return;
   // Salvaram algo neste celular durante a busca: o que veio pode não ter; busca de novo.
   if (extrasData() !== before) return again ? fetchExtras(b, latest, again - 1) : undefined;
+  // Sem a tabela (SQL 052 ainda não rodado) ou sem rede, fica o que já estava na tela.
+  if (g.vaccines) st.vaccines = g.vaccines;
   if (!had || g.ok) {
     st.growthOk = g.tables; st.measures = g.measures; st.milestones = g.milestones; st.photos = g.photos;
     splitMeasures();
@@ -1247,12 +1250,13 @@ async function fetchExtras(b, latest, again) {
   if (g.ok && !q.error) { extrasOf = b.id; extrasAt = Date.now(); }
 }
 async function fetchGrowth(b) {
-  const [w, m] = await Promise.all([sb.from('weights').select('*').eq('baby_id', b.id),
-                                    sb.from('milestones').select('*').eq('baby_id', b.id)]);
+  const [w, m, v] = await Promise.all([sb.from('weights').select('*').eq('baby_id', b.id),
+                                       sb.from('milestones').select('*').eq('baby_id', b.id),
+                                       sb.from('vaccine_doses').select('*').eq('baby_id', b.id)]);
   const milestones = sortMilestones(m.data || []), p = await fetchPhotos(milestones);
   await signPaths([...p.photos.map(x => x.path), b.photo_path]);
   const tables = !w.error && !m.error;
-  return { ok: tables && p.ok, tables, measures: sortWeights(w.data || []), milestones, photos: p.photos };
+  return { ok: tables && p.ok, tables, measures: sortWeights(w.data || []), milestones, photos: p.photos, vaccines: v.error ? null : v.data || [] };
 }
 // Cada medida pode ter peso, comprimento ou os dois. O resto do app usa só os pesos.
 function splitMeasures() {
@@ -2939,11 +2943,11 @@ function openPanel(html) {
   const from = sheetFrom, was = !$('sheet').hidden; sheetFrom = null;
   $('scrim').hidden = false; $('sheet').hidden = false; $('sheetIn').innerHTML = html;
   // A tela de uma tarefa ocupa a tela inteira (prévia de 08/11).
-  $('sheet').classList.toggle('full', S?.mode === 'consulta');
+  $('sheet').classList.toggle('full', S?.mode === 'consulta' || S?.mode === 'vacinas');
   $('sheet').classList.toggle('sfix', !!S?.sfix);
   $('sheet').classList.toggle('assina', S?.mode === 'assina');
   // Item 223: as telas abertas pela Família, e as de dentro delas, têm a parede e os armários do quarto (item 214).
-  $('sheet').classList.toggle('qto', ['sono', 'meds', 'tasks', 'night', 'consulta', 'question', ...QUARTO_DENTRO].includes(S?.mode));
+  $('sheet').classList.toggle('qto', ['sono', 'meds', 'tasks', 'night', 'consulta', 'question', 'vacinas', ...QUARTO_DENTRO].includes(S?.mode));
   if (was) return;
   sheetK = from ? from.home : null; stripAtOpen = stripK;
   if (from && !reduceMotion()) growSheet(from);
@@ -5220,7 +5224,7 @@ async function delBaby(btn) {
   st.babies = st.babies.filter(x => x.id !== id);
   if (st.baby?.id === id) {
     if (st.babies.length) await selectBaby(st.babies[0].id);
-    else { st.baby = null; st.entries = new Map(); st.meds = []; st.routines = []; st.measures = st.weights = st.lengths = []; st.milestones = []; st.questions = []; }
+    else { st.baby = null; st.entries = new Map(); st.meds = []; st.routines = []; st.measures = st.weights = st.lengths = []; st.milestones = []; st.vaccines = []; st.questions = []; }
   }
   closeSheet(); toast('Apagado');
 }
@@ -5905,14 +5909,57 @@ function drawMbPane() {
   const b = st.baby, el = $('paneMb');
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para registrar os momentos.</div>'; return; }
   const today = localDate(Date.now());
-  if (!b.birth_date) { el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
+  if (!b.birth_date) { el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + vacinasCard(b, st.vaccines) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
   const ph = phaseOf(daysOld(b.birth_date));
-  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + (retroAge(b.birth_date) ? '<button class="ghost rtbtn" data-act="mbRetro">Ver a retrospectiva</button>' : '') + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
+  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + vacinasCard(b, st.vaccines) + (retroAge(b.birth_date) ? '<button class="ghost rtbtn" data-act="mbRetro">Ver a retrospectiva</button>' : '') + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
     + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
     + timelineHtml(b, mbMoments(), st.measures, today, Object.fromEntries(st.milestones.map(m => [m.id, photosOf(m.id).map(p => PHOTO_URL.get(p.path)).filter(Boolean)])),
       PHOTO_URL.get(photosOf(birthMoment()?.id)[0]?.path) || '');
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
   bindCarousel(ph); layoutTimeline(); bindZoom(); retroInvite();
+}
+// Vacinas (item 28): o cartão em Meu bebê diz as próximas e abre o calendário em tela inteira, na idade do bebê.
+// O que a família marcar (data e lote) fica em `vaccine_doses` (SQL 052). Sem aviso nem cobrança.
+function vacinasSheet() {
+  const b = st.baby;
+  S = { mode: 'vacinas' };
+  drawVacinas();
+  const box = $('sheetIn').querySelector('.sbody'), aqui = box.querySelector('[data-aqui]');
+  if (aqui) box.scrollTop = aqui.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
+}
+function drawVacinas() {
+  const b = st.baby;
+  rPanel(rHead('Vacinas', 'de ' + b.name), vacinasHtml(b, Date.now(), st.vaccines), vacinasPe());
+  $('sheetIn').querySelector('.sbody').onclick = e => { const x = e.target.closest('[data-vac]'); if (x) vacForm(x.dataset.vac); };
+}
+// Anotar uma dose: janela pequena no meio da tela. A data já vem de hoje; o lote é opcional.
+function vacForm(key) {
+  const b = st.baby, g = VAC_GRUPOS.find(g => g.l.some(l => l.k === key)), l = g.l.find(l => l.k === key);
+  const r = st.vaccines.find(v => v.dose_key === key), today = localDate(Date.now());
+  const d = document.createElement('div'); d.className = 'tdlg vdlg';
+  d.innerHTML = `<div class="tbox" role="dialog" aria-modal="true" aria-label="${esc(l.n)}"><h3>${esc(l.n)}<small>${esc([l.d, g.t.toLowerCase()].filter(Boolean).join(' · '))}</small></h3>
+    <label class="lbl" for="vacDia">Data</label><input class="field" type="date" id="vacDia" value="${esc(r?.given_on || today)}" min="${esc(b.birth_date || '')}" max="${today}">
+    <label class="lbl" for="vacLote">Lote</label><input class="field" id="vacLote" maxlength="40" autocomplete="off" autocapitalize="characters" value="${esc(r?.lot || '')}">
+    <button class="save sgo" data-v="ok"><span class="sgi">Salvar</span></button>
+    ${r ? '<button class="rlink" data-v="del">Desmarcar</button>' : ''}<button class="rlink" data-v="no">Cancelar</button></div>`;
+  d.onclick = async e => {
+    const btn = e.target.closest('[data-v]'), a = btn?.dataset.v;
+    if (e.target === d || a === 'no') return d.remove();
+    if (!a) return;
+    const day = d.querySelector('#vacDia').value, lot = d.querySelector('#vacLote').value.trim() || null;
+    if (a === 'ok' && (!day || day > today || day < (b.birth_date || ''))) return toast('Confira a data.');
+    const conf = a === 'ok' ? confirmSave(btn, CHECK) : null; busy(btn, true);
+    const t = sb.from('vaccine_doses');
+    const { data, error } = a === 'del' ? await t.delete().eq('id', r.id)
+      : await (r ? t.update({ given_on: day, lot }).eq('id', r.id)
+        : t.insert({ family_id: st.family.id, baby_id: b.id, dose_key: key, given_on: day, lot })).select().single();
+    if (error) { conf?.cancel(); busy(btn, false); return toast('Não foi possível salvar. Confira a conexão.'); }
+    await conf?.done;
+    st.vaccines = st.vaccines.filter(v => v.dose_key !== key).concat(a === 'del' ? [] : [data]);
+    d.remove();
+    if (S?.mode === 'vacinas') drawVacinas();
+  };
+  document.body.appendChild(d);
 }
 // Retrospectiva (item 150): o convite aparece uma vez por idade, ao abrir a aba.
 function retroInvite() {
@@ -6256,6 +6303,7 @@ $('paneMb').addEventListener('click', e => {
   const a = b.dataset.act, v = b.dataset.val;
   if (a === 'mbNew') return mbForm();
   if (a === 'mbRetro') return startRetro();
+  if (a === 'mbVac') return vacinasSheet();
   if (a === 'mbEdit') return mbForm(st.milestones.find(m => m.id === v));
   if (a === 'mbQuick') return mbQuick(b, v);
   if (a === 'gKind') { G.kind = v; G.win = null; return drawMbPane(); }
@@ -6671,6 +6719,7 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (
 if (ANDROID) window.Capacitor.registerPlugin('App').addListener('backButton', () => {
   if (viewer) closeViewer();
   else if (cropOpen()) closeCrop();
+  else if (document.querySelector('.vdlg')) document.querySelector('.vdlg').remove();
   else if (!$('ask').hidden) closeAsk();
   else if (!$('rpView').hidden) closeReportView();
   else if (S?.mode === 'nightr' && S.from === 'sono') sonoSheet();

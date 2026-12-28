@@ -9,6 +9,15 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Vacinas (28/12, item 28, no código, falta conferir, rodar o SQL e publicar)
+
+Em Meu bebê, o cartão "Vacinas" diz as próximas pela idade e abre o calendário do nascimento aos 5 anos. A família pode
+marcar cada dose com a data e o lote. Quinze dias depois da idade, a dose sem marca fica "atrasada". Sem aviso nem lembrete.
+Fontes: Ministério da Saúde (28/10/2026) e SBP (2026/2027, 28/07/2026). Dados em `vacinas.js`; as chaves das linhas
+ficam gravadas no banco e não mudam (`node testes/vacinas.mjs`).
+**Antes de publicar:** rodar `supabase/052_vacinas.sql`, conferir a Política de Privacidade (dado de saúde da criança) e o
+Patrick conferir a tabela no vault (`Vacinas - conferência das fontes 2026-12-28`).
+
 ## Aba Diário ligada aos botões de registro (28/12, item 213, no código, falta publicar)
 
 No Diário, uma bandeja de madeira (`.tray`, atrás da fileira e da faixa) desce até a aba (`.liga`), com os cantos curvos da `.neck`; substitui a prateleira entre os botões e a barra e a pílula da aba Diário. A animação (`ligaTo`, no `app.js`) roda só na troca de aba e não roda com Reduzir Movimento. Com Outros aberto, o fundo some.

@@ -3,7 +3,7 @@
 // elemento solto no body, por isso não muda tamanho nem posição de nada e continua à vista quando a tela
 // redesenha o botão. Rolar ou arrastar não conta como toque.
 // Quando a ação demora (busy() no app.js), o próprio botão troca o texto por um círculo girando.
-const TOCAVEL = 'button,a[href],summary,[role="button"],[role="tab"],[role="radio"],[role="switch"],[role="checkbox"],[data-act],'
+const TOCAVEL = 'button,a[href],summary,[role="button"],[role="tab"],[role="radio"],[role="switch"],[role="checkbox"],[data-act],[data-vac],'
   + 'label:has(input[type="checkbox"],input[type="radio"],input[type="file"]),.datrow,.dayrow,.tlc[data-id]';
 const PARADO = ':disabled,[aria-disabled="true"],.ocupado';
 const SEM_EFEITO = '.tscrim,.scrim,.viewer';   // fundos que fecham ao toque: não são botão
