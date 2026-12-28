@@ -279,7 +279,7 @@ function nightCard({ t, its, week, card }) {
   const box = (d, bed, wake, cls = '') => `<div><span class="td">${d}</span><div class="tnt"><span class="tx">dormiu</span><b${cls}>${hora(bed)}</b><span class="tx">acordou</span><b${cls}>${hora(wake)}</b></div></div>`;
   // Noite ainda em curso (dormindo depois do fim dela): o último "acordou" não é o de levantar.
   const right = cur ? box(week ? rangeTitle(cur.d, cur.e) : nightName(cur.d), cur.bed, cur.running ? null : cur.wake, ' class="sel"') : '';
-  return card('faixa', 'A noite', pairBox(box('média por noite', avg.bed, avg.wake), right)
+  return card('faixa', 'A noite', pairBox(box('em média', avg.bed, avg.wake), right)
     + band({ its, sel, week }) + `<div class="trl"><span><i class="tb-night"></i>dormindo</span>${week ? '' : '<span><i class="tb-dot"></i>despertar</span>'}</div>`);
 }
 

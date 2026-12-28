@@ -25,7 +25,7 @@ const tarde = hoje + 14 * HOUR;
 const meia = monta(Array.from({ length: 14 }, (_, i) => -14 + i).map((d, i) => i % 2 ? [d, 24 * HOUR + 10 * MIN, 30 * HOUR + 20 * MIN] : [d, 23 * HOUR + 50 * MIN, 30 * HOUR]));
 let c = tela(meia, tarde);
 ok(horas(c).join() === '0h00,6h10', '23h50 e 0h10 dão 0h00: ' + horas(c));
-ok(c.includes('média por noite') && !c.includes('class="sel"') && !c.includes('class="on"') && !c.includes('class="trsel"'), 'abre sem nenhuma noite tocada');
+ok(c.includes('<span class="td">em média</span>') && !c.includes('class="sel"') && !c.includes('class="on"') && !c.includes('class="trsel"'), 'abre sem nenhuma noite tocada');
 ok(!c.includes('da hora de dormir até a de acordar</span>'), 'sem a frase embaixo do número');
 c = tela(meia, tarde, { asel: 13 });
 ok(horas(c).join() === '0h00,6h10,0h10,6h20' && c.includes('noite de 22 para 23 dez') && c.includes('<g class="on">') && !c.includes('class="trsel"'), 'noite tocada à direita, em cor mais forte, sem moldura: ' + horas(c));
