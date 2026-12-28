@@ -9,6 +9,13 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Vacinas por idade (28/12, item 28, no código, falta conferir e publicar)
+
+Em Meu bebê, "Vacinas por idade": lista do nascimento aos 5 anos (até onde vai a curva de crescimento), só para consultar.
+Fontes: calendário do Ministério da Saúde (28/10/2026) e da SBP (2026/2027, 28/07/2026). Dados em `vacinas.js`.
+**Só publicar depois de o Patrick conferir linha a linha** (tabela no vault: `Vacinas - conferência das fontes 2026-12-28`).
+Quando um calendário mudar: ajustar `GRUPOS`, `FONTES` e `CONFERIDO` e rodar `node testes/vacinas.mjs`.
+
 ## Aba Diário ligada aos botões de registro (28/12, item 213, no código, falta publicar)
 
 No Diário, uma bandeja de madeira (`.tray`, atrás da fileira e da faixa) desce até a aba (`.liga`), com os cantos curvos da `.neck`; substitui a prateleira entre os botões e a barra e a pílula da aba Diário. A animação (`ligaTo`, no `app.js`) roda só na troca de aba e não roda com Reduzir Movimento. Com Outros aberto, o fundo some.

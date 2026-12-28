@@ -11,6 +11,7 @@ import { nightsHtml } from './noites.js';
 import { trendsHtml, trendWindow, CAPI_HAT } from './tendencias.js';
 import { NOV_KEY, novFor, novHtml as novCardHtml } from './novidades.js';
 import { MB_ICON, PHASES, daysOld, phaseOf, headerHtml, phasesHtml, growthCardHtml, timelineHtml, monthMark } from './meubebe.js';
+import { vacinasHtml, vacinasPe } from './vacinas.js';
 import { openRetro, retroData, retroAge, retroTitle, allEntries, VIDEO_TEXTO } from './retro.js';
 import { canMakeVideo, makeRetroVideo, videoBlob } from './retro-video.js';
 import { openCrop, closeCrop, cropOpen, loadPhoto } from './crop.js';
@@ -2933,11 +2934,11 @@ function openPanel(html) {
   const from = sheetFrom, was = !$('sheet').hidden; sheetFrom = null;
   $('scrim').hidden = false; $('sheet').hidden = false; $('sheetIn').innerHTML = html;
   // A tela de uma tarefa ocupa a tela inteira (prévia de 08/11).
-  $('sheet').classList.toggle('full', S?.mode === 'consulta');
+  $('sheet').classList.toggle('full', S?.mode === 'consulta' || S?.mode === 'vacinas');
   $('sheet').classList.toggle('sfix', !!S?.sfix);
   $('sheet').classList.toggle('assina', S?.mode === 'assina');
   // Item 223: as telas abertas pela Família, e as de dentro delas, têm a parede e os armários do quarto (item 214).
-  $('sheet').classList.toggle('qto', ['sono', 'meds', 'tasks', 'night', 'consulta', 'question', ...QUARTO_DENTRO].includes(S?.mode));
+  $('sheet').classList.toggle('qto', ['sono', 'meds', 'tasks', 'night', 'consulta', 'question', 'vacinas', ...QUARTO_DENTRO].includes(S?.mode));
   if (was) return;
   sheetK = from ? from.home : null; stripAtOpen = stripK;
   if (from && !reduceMotion()) growSheet(from);
@@ -5861,14 +5862,23 @@ function drawMbPane() {
   const b = st.baby, el = $('paneMb');
   if (!b) { el.innerHTML = '<div class="ptitle"><h2>Meu bebê</h2></div><div class="soft">Cadastre o bebê da família para registrar os momentos.</div>'; return; }
   const today = localDate(Date.now());
-  if (!b.birth_date) { el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
+  if (!b.birth_date) { el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + VAC_BTN + '<div class="soft">Anote o nascimento em Dados do bebê para ver a linha do tempo.</div>'; return; }
   const ph = phaseOf(daysOld(b.birth_date));
-  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + (retroAge(b.birth_date) ? '<button class="ghost rtbtn" data-act="mbRetro">Ver a retrospectiva</button>' : '') + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
+  el.innerHTML = headerHtml(b, babyPhotoUrl(b)) + VAC_BTN + (retroAge(b.birth_date) ? '<button class="ghost rtbtn" data-act="mbRetro">Ver a retrospectiva</button>' : '') + growthCardHtml(growthHtml(true, true)) + phasesHtml(ph, st.milestones, b)
     + '<button class="save sgo" data-act="mbNew"><span class="sgi">Registrar um momento</span></button>'
     + timelineHtml(b, mbMoments(), st.measures, today, Object.fromEntries(st.milestones.map(m => [m.id, photosOf(m.id).map(p => PHOTO_URL.get(p.path)).filter(Boolean)])),
       PHOTO_URL.get(photosOf(birthMoment()?.id)[0]?.path) || '');
   const mt = el.querySelector('.mbt'); if (mt) mt.scrollLeft = mt.scrollWidth;
   bindCarousel(ph); layoutTimeline(); bindZoom(); retroInvite();
+}
+// Vacinas por idade (item 28): só consulta. Abre em tela inteira, com o grupo da idade do bebê à vista.
+const VAC_BTN = '<button class="ghost rtbtn" data-act="mbVac">Vacinas por idade</button>';
+function vacinasSheet() {
+  const b = st.baby;
+  S = { mode: 'vacinas' };
+  rPanel(rHead('Vacinas', 'de ' + b.name), vacinasHtml(b), vacinasPe());
+  const box = $('sheetIn').querySelector('.sbody'), aqui = box.querySelector('[data-aqui]');
+  if (aqui) box.scrollTop = aqui.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
 }
 // Retrospectiva (item 150): o convite aparece uma vez por idade, ao abrir a aba.
 function retroInvite() {
@@ -6212,6 +6222,7 @@ $('paneMb').addEventListener('click', e => {
   const a = b.dataset.act, v = b.dataset.val;
   if (a === 'mbNew') return mbForm();
   if (a === 'mbRetro') return startRetro();
+  if (a === 'mbVac') return vacinasSheet();
   if (a === 'mbEdit') return mbForm(st.milestones.find(m => m.id === v));
   if (a === 'mbQuick') return mbQuick(b, v);
   if (a === 'gKind') { G.kind = v; G.win = null; return drawMbPane(); }
