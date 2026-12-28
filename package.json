@@ -4,8 +4,8 @@
   "description": "Soneca: o site (HTML, CSS e JS puros, sem build) e o app do iPhone e do Android pelo Capacitor.",
   "scripts": {
     "www": "node scripts/www.mjs",
-    "ios": "node scripts/www.mjs && npx cap sync ios",
-    "android": "node scripts/www.mjs && npx cap sync android"
+    "ios": "node --no-warnings scripts/trava-novidades.mjs ios && node scripts/www.mjs && npx cap sync ios",
+    "android": "node --no-warnings scripts/trava-novidades.mjs android && node scripts/www.mjs && npx cap sync android"
   },
   "dependencies": {
     "@capacitor/android": "8.5.3",

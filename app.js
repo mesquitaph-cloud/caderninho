@@ -128,6 +128,7 @@ async function boot() {
   if (inv) umaVez('convite', 'convite_aberto');
   if (!session) {
     st.user = null;
+    novSeen();   // sem conta neste aparelho (também "Já tenho conta" e convite): não é novidade (item 194)
     if (googleFailed) history.replaceState(null, '', location.pathname + location.search);
     const r = entryRoute({ session: false, invite: !!inv, saved });
     if (r === 'resume') {
@@ -979,7 +980,7 @@ $('scrOnb').addEventListener('click', async e => {
 // O cartão das famílias de antes do corte: no Diário, sem outra janela aberta, até a pessoa fechar.
 let cartaoPronto = false, cartaoTimer = 0;
 function cartaoPopup() {
-  if (!st.user || !cartaoPede(acesso) || acessoDe !== st.family?.id || lsGet(cartaoKey(st.user.id)) || !bmLivre() || !$('pop').hidden) return;
+  if (novSegura() || !st.user || !cartaoPede(acesso) || acessoDe !== st.family?.id || lsGet(cartaoKey(st.user.id)) || !bmLivre() || !$('pop').hidden) return;
   // Espera a versão nova, as novidades e a troca de idade abrirem antes.
   if (!cartaoPronto) { cartaoTimer ||= setTimeout(() => { cartaoPronto = true; render(); }, NATIVE ? 3800 : 1200); return; }
   $('ask').innerHTML = CARTAO_HTML; $('ask').hidden = false; $('ask').querySelector('.cbox').focus();
@@ -1726,7 +1727,7 @@ function jwDraw() {
 }
 function winMsgs() {
   const b = st.baby, u = st.user;
-  if (!b || !u || !st.family || st.track === false || S || !$('sheet').hidden || st.tab !== 'home') return;
+  if (novSegura() || !b || !u || !st.family || st.track === false || S || !$('sheet').hidden || st.tab !== 'home') return;
   if (!$('ask').hidden || !$('rpView').hidden || $('scrMain').hidden) return;
   // Só com os registros deste bebê carregados hoje: com registros velhos, a conta poderia sair errada.
   if (st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now())) return;
@@ -2039,7 +2040,7 @@ function bmDraw(b) {
 }
 function mamadeiraPopup() {
   const b = st.baby;
-  if (!mamadeiraPede(b) || bmVisto.has(b.id) || !bmLivre()) return;
+  if (novSegura() || !mamadeiraPede(b) || bmVisto.has(b.id) || !bmLivre()) return;
   // Espera um pouco para a versão nova, as novidades e a folha da troca de idade abrirem antes.
   if (!bmPronto) { bmTimer ||= setTimeout(() => { bmPronto = true; render(); }, NATIVE ? 4000 : 1500); return; }
   bmVisto.add(b.id); bmDraw(b);
@@ -2081,7 +2082,7 @@ async function semArquivo(d, hide) {
 }
 function semanaPopup() {
   const b = st.baby;
-  if (!b || st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now()) || !bmLivre() || !$('pop').hidden || mamadeiraPede(b)) return;
+  if (novSegura() || !b || st.entriesFor !== b.id || startOfDay(st.entriesAt) !== startOfDay(Date.now()) || !bmLivre() || !$('pop').hidden || mamadeiraPede(b)) return;
   const evs = sortedEntries(), { out, open } = sleepIntervals(evs);
   const d = weekData({ evs, sleep: { out, open }, now: Date.now(), baby: b, name: firstName });
   if (!d || (lsGet(semanaKey(b.id)) || '') >= d.key) return;
@@ -2104,7 +2105,7 @@ function semanaPopup() {
 let opPronto = false, opTimer = 0, opJanela = null, opBusy = false;
 const viuJanela = () => st.babies.some(b => winSeen(b)) || (st.track !== false && !!winOf(st.baby, sleepIntervals(sortedEntries()).out, Date.now()).ref);
 function opiniaoPopup() {
-  if (askUsada || bmVisto.size || !st.user || !st.baby || mamadeiraPede(st.baby) || st.entriesFor !== st.baby.id || !bmLivre() || !$('pop').hidden) return;
+  if (novSegura() || askUsada || bmVisto.size || !st.user || !st.baby || mamadeiraPede(st.baby) || st.entriesFor !== st.baby.id || !bmLivre() || !$('pop').hidden) return;
   const key = opiniaoKey(st.user.id), guardado = opiniaoLer(lsGet(key));
   if (!opiniaoMostrar({ tempos: [...st.entries.values()].map(e => e.t), guardado, agora: Date.now() })) return;
   // Espera a versão nova, as novidades e a troca de idade abrirem antes.
@@ -2735,7 +2736,7 @@ const STORE_URL = ANDROID ? 'https://play.google.com/store/apps/details?id=br.ap
 const STORE_NAME = ANDROID ? 'Play Store' : 'App Store';
 const RATE_TEXT = 'O Soneca é feito pelos pais da Marina, e sua avaliação seria muito importante para nós!';
 function askReview(e) {
-  if (!appReview || !ROUTINE.includes(e.kind) || lsGet('cad-review-feito')) return;
+  if (novNesta || !appReview || !ROUTINE.includes(e.kind) || lsGet('cad-review-feito')) return;
   const h = new Date().getHours(); if (h < 8 || h >= 17) return;
   if (Date.now() - (+lsGet('cad-review') || 0) < 60 * DAY) return;
   const days = new Set([...st.entries.values()].filter(x => x.author_id === st.user.id && ROUTINE.includes(x.kind)).map(x => startOfDay(x.t)));
@@ -2770,6 +2771,11 @@ $('ask').addEventListener('click', e => {
 // Vem antes do aviso de versão nova (item 72, que espera 2,5 s e só abre se a janela estiver livre). O aviso de
 // notificações bloqueadas (item 63) só abre por toque da pessoa, então não coincide. Os textos ficam em novidades.js.
 let novVer = null;   // a versão do app, lida uma vez
+// Item 194: as novidades não se empilham com as outras janelas automáticas. Enquanto há novidade por
+// mostrar, e depois de mostrada até o app sair da tela, as outras esperam a próxima abertura.
+let novNesta = false;
+const novSegura = () => novNesta || (NATIVE && !!appPlugin && (novVer === null || !!novFor(novVer, lsGet(NOV_KEY))));
+document.addEventListener('visibilitychange', () => { if (document.hidden) novNesta = false; });
 const novVersion = async () => novVer ||= (await appPlugin.getInfo().catch(() => null))?.version || '';
 async function novSeen() { if (NATIVE && appPlugin) { const v = await novVersion(); if (v) lsSet(NOV_KEY, v); } }
 let novBusy = false;
@@ -2781,9 +2787,9 @@ async function novCardLater() {
     if (!n) return;
     // Só na tela Hoje, sem outra janela aberta; se não der agora, tenta na próxima vez que a tela Hoje desenhar.
     if (st.tab !== 'home' || S || !$('ask').hidden || !$('sheet').hidden || !$('rpView').hidden || $('scrMain').hidden) return;
-    lsSet(NOV_KEY, v);
+    lsSet(NOV_KEY, v); novNesta = true;
     $('ask').innerHTML = novCardHtml(n);
-    $('ask').hidden = false; $('ask').querySelector('.save').focus();
+    $('ask').hidden = false; $('ask').querySelector('.cbox').focus();
   } finally { novBusy = false; }
 }
 $('ask').addEventListener('click', e => { if (e.target.closest('[data-nov]')) closeAsk(); });
@@ -4857,7 +4863,8 @@ function drawTrendsPane() {
 }
 /* ---------- dúvidas para a consulta ---------- */
 // A família anota a dúvida quando lembra e escreve a resposta embaixo dela (itens 31 e 102). Com resposta, a
-// dúvida vai para "Orientações do pediatra". As que faltam vão no relatório. O Soneca só guarda.
+// dúvida vai para "Orientações do pediatra". A bolinha quer dizer "já perguntei" (item 237) e as que
+// faltam perguntar vão todas no relatório. O Soneca só guarda.
 const Q_MAX = 300, A_MAX = 500;
 const byCreated = (a, b) => a.created_at < b.created_at ? -1 : 1;
 const openQuestions = () => st.questions.filter(q => !q.asked_on).sort(byCreated);
@@ -4884,10 +4891,14 @@ async function saveQuestion(btn) {
   if (!body) { S.err = 'Escreva a dúvida.'; return drawQuestion(); }
   const conf = startConfirm(btn);
   // Com resposta, vale a data em que ela foi escrita; sem resposta, a dúvida volta para as que faltam.
-  const answer = S.answer.trim() || null, asked_on = answer ? S.edit.asked_on || localDate(Date.now()) : S.edit.answer ? null : S.edit.asked_on;
-  const { data, error } = await sb.from('questions').update({ body, asked_on, answer }).eq('id', S.edit.id).select().single();
+  // A data só vai quando a resposta a muda: sem isso, salvar desfaria a marca feita por outra pessoa (item 237).
+  const answer = S.answer.trim() || null, patch = { body, answer };
+  if (answer && !S.edit.asked_on) patch.asked_on = localDate(Date.now());
+  else if (!answer && S.edit.answer) patch.asked_on = null;
+  const { data, error } = await sb.from('questions').update(patch).eq('id', S.edit.id).select().single();
   if (error) { stopConfirm(btn, conf); S.err = 'Não foi possível salvar. Confira a conexão e tente de novo.'; return drawQuestion(); }
   await conf?.done;
+  if ('asked_on' in patch) duvLugar.delete(data.id);
   putQuestion(data); leaveForm(S?.back); toast('Salvo');
 }
 async function delQuestion(btn) {
@@ -4907,9 +4918,9 @@ function questionAction(a, v, btn) {
 
 /* ---------- relatório para pediatra ---------- */
 // Escolhe o período e o que entra; o PDF sai pelo imprimir do celular (salvar em PDF ou
-// compartilhar). As escolhas valem até fechar o app. Dúvidas vão todas, menos as desmarcadas (off);
+// compartilhar). As escolhas valem até fechar o app. Dúvidas ainda não perguntadas vão todas (item 237);
 // orientações só as marcadas (on). Item 225.
-const RP = { n: 14, parts: { routine: true, symptoms: true, meds: true, growth: true }, off: new Set(), on: new Set() };
+const RP = { n: 14, parts: { routine: true, symptoms: true, meds: true, growth: true }, on: new Set() };
 const RP_PARTS = [['routine', 'Rotina: mamadas, sono e fraldas'], ['symptoms', 'Sintomas e vômitos'], ['meds', 'Remédios e doses'],
                   ['growth', 'Peso e marcos']];
 // O último peso anotado numa consulta, para "desde a última consulta". Só aparece se o período fica
@@ -4935,30 +4946,67 @@ function reportArgs() {
   const now = Date.now(), a = reportStart(), evs = sortedEntries(), { out, open } = sleepIntervals(evs);
   const sleeps = liveOpen(open, now) === null ? out : [...out, [open, now]];
   return { baby: st.baby, a, now, evs, sleeps, stats: reportStats({ a, now, evs, sleeps, on: isOn }), weights: st.weights, lengths: st.lengths, milestones: moments(),
-           questions: st.questionsOk ? unanswered().filter(q => !RP.off.has(q.id)) : [],
+           questions: st.questionsOk ? unanswered() : [],
            orients: st.questionsOk ? answered().filter(q => RP.on.has(q.id)) : [], parts: RP.parts, medPlan };
 }
 /* Consulta com o pediatra (item 225): a tela que a linha da Família abre. Dúvidas, orientações e o relatório
-   num lugar só; o relatório leva só o que está marcado. */
+   num lugar só; o relatório leva as dúvidas por perguntar e as orientações marcadas. */
 function consultaSheet(top = 0) {
   if (!st.baby) return closeSheet();
   S = { mode: 'consulta', nova: S?.nova || '' }; drawConsulta();
   const b = $('sheetIn').querySelector('.sbody'); if (b) b.scrollTop = top;
 }
-// Uma linha marcável: o círculo marca se vai no relatório; o texto abre a dúvida.
+// Item 237: a linha não muda de lugar enquanto a tela está aberta, mesmo marcando ou desmarcando.
+// duvLugar: id → null (em Dúvidas) ou o dia da consulta (em Orientações). Com resposta, sempre em Orientações.
+const duvLugar = new Map();
+function qPlace(q) {
+  if (q.answer) return qDay(q);
+  if (!duvLugar.has(q.id)) duvLugar.set(q.id, q.asked_on ? qDay(q) : null);
+  return duvLugar.get(q.id);
+}
+// A bolinha quer dizer "já perguntei" e grava na hora; o texto abre a dúvida.
 // Um grupo com título na parede; os armários vão no corpo (um grupo pode ter mais de um).
 const cGroup = (id, title, body) => `<section class="fb" id="${id}"><div class="fbh"><h4>${title}</h4></div>${body}</section>`;
 const arm = body => `<div class="arm">${body}</div>`;
-const cRow = (q, on, sub) => `<div class="fc frow crow"><button class="cmark${on ? ' on' : ''}" role="checkbox" aria-checked="${on}" aria-label="${esc('Vai no relatório: ' + q.body)}" data-act="cMark" data-val="${esc(q.id)}"><span>${CHECK}</span></button><button class="ctxt" data-act="editQ" data-val="${esc(q.id)}"><b>${esc(q.body)}</b>${sub}</button></div>`;
+const cMarkBtn = q => `<button class="cmark${q.asked_on ? ' on' : ''}" role="checkbox" aria-checked="${!!q.asked_on}" aria-label="${esc('Já perguntei: ' + q.body)}" data-act="cMark" data-val="${esc(q.id)}"><span>${CHECK}</span></button>`;
+const cText = (q, sub) => `<button class="ctxt" data-act="editQ" data-val="${esc(q.id)}"><b>${esc(q.body)}</b>${sub}</button>`;
+const dRow = q => `<div class="fc frow crow">${cMarkBtn(q)}${cText(q, '')}</div>`;
+// Orientação: com resposta não tem bolinha (a resposta nunca é apagada por um toque). Ir no relatório é escolha
+// à parte, num botão com palavras, para a bolinha ter um sentido só na tela.
+function oRow(q) {
+  const on = RP.on.has(q.id), asked = q.answer || q.asked_on;
+  return `<div class="fc frow crow">${q.answer ? '' : cMarkBtn(q)}<div class="cbody">${cText(q, `<span class="fans">${q.answer ? '→ ' + esc(q.answer) : 'Sem resposta anotada'}</span>`)}`
+    + `<button class="crp${on ? ' on' : ''}${asked ? '' : ' off'}" aria-pressed="${on}" aria-label="${esc('Levar no relatório: ' + q.body)}" data-act="cRel" data-val="${esc(q.id)}">${on ? CHECK + 'No relatório' : 'Levar no relatório'}</button></div></div>`;
+}
 function consultaQuestions() {
   if (!st.questionsOk) return arm('<div class="soft">Não foi possível carregar as dúvidas. Confira a conexão e abra de novo.</div>');
-  const days = new Map();
-  for (const q of answered()) { const k = qDay(q); if (!days.has(k)) days.set(k, []); days.get(k).push(q); }
+  const duv = [], days = new Map();
+  for (const q of [...st.questions].sort(byCreated)) {
+    const k = qPlace(q);
+    if (k === null) duv.push(q); else { if (!days.has(k)) days.set(k, []); days.get(k).push(q); }
+  }
   return cGroup('cDuv', 'Dúvidas', arm('<div class="fc frow fnew"><input class="field" id="duvNew" maxlength="' + Q_MAX + '" placeholder="Escreva sua dúvida..." aria-label="Escreva sua dúvida" value="' + esc(S.nova) + '"><button class="fpill spill" data-act="duvAdd"><span class="sgi">Anotar</span></button></div>'
-      + unanswered().map(q => cRow(q, !RP.off.has(q.id), '')).join('')))
-    + cGroup('cOrient', 'Orientações do pediatra', [...days].map(([d, l]) => `<h5 class="cday">Consulta de ${esc(shortDate(d))}</h5>`
-      + arm(l.map(q => cRow(q, RP.on.has(q.id), `<span class="fans">${q.answer ? '→ ' + esc(q.answer) : 'Sem resposta anotada'}</span>`)).join(''))).join('')
+      + duv.map(dRow).join('')))
+    + cGroup('cOrient', 'Orientações do pediatra', [...days].sort(([a], [b]) => a < b ? 1 : -1).map(([d, l]) => `<h5 class="cday">Consulta de ${esc(shortDate(d))}</h5>`
+      + arm(l.map(oRow).join(''))).join('')
       || arm('<p class="dim nicho">O Soneca só guarda o que a família anotou da consulta.</p>'));
+}
+// Marca ou desmarca "já perguntei": muda na hora e volta se a gravação falhar. O segundo toque de um toque
+// duplo, ou um toque enquanto grava, não faz nada.
+const duvGravando = new Set();
+async function duvMark(id) {
+  const q = st.questions.find(x => x.id === id);
+  if (!q || q.answer || duvGravando.has(id)) return;
+  duvGravando.add(id);
+  const before = q.asked_on, asked_on = before ? null : localDate(Date.now()), t0 = Date.now();
+  const redraw = () => { render(); if (S?.mode === 'consulta') drawConsulta(); };
+  putQuestion({ ...q, asked_on }); redraw();
+  const { data, error } = await sb.from('questions').update({ asked_on }).eq('id', id).select().single();
+  const now = st.questions.find(x => x.id === id);
+  if (now) putQuestion(error ? { ...now, asked_on: before } : data);
+  if (error) toast('Não foi possível salvar. Confira a conexão.');
+  redraw();
+  setTimeout(() => duvGravando.delete(id), Math.max(0, 500 - (Date.now() - t0)));
 }
 function drawConsulta() {
   const R = reportArgs(), today = startOfDay(Date.now()), c = lastConsult();
@@ -5000,12 +5048,8 @@ function closeReportView() { $('rpView').hidden = true; consultaSheet(rpTop); }
 function consultaAction(a, v, btn) {
   if (a === 'duvAdd') return duvAdd(btn);
   if (a === 'editQ') { const top = consultaTop(); questionForm(st.questions.find(q => q.id === v), 'consulta'); S.top = top; return; }
-  if (a === 'cMark') {
-    // Dúvida: marcada até a pessoa desmarcar. Orientação: só depois de marcada.
-    const set = unanswered().some(q => q.id === v) ? RP.off : RP.on;
-    if (!set.delete(v)) set.add(v);
-    return drawConsulta();
-  }
+  if (a === 'cMark') return duvMark(v);
+  if (a === 'cRel') { if (!RP.on.delete(v)) RP.on.add(v); return drawConsulta(); }
   if (a === 'rpN') { RP.n = v === 'since' ? v : +v; return drawConsulta(); }
   if (a === 'rpPart') { RP.parts[v] = !RP.parts[v]; return drawConsulta(); }
   if (a === 'rpPdf') return printReport();
@@ -5793,7 +5837,7 @@ async function paneAction(a, v, btn) {
   if (a === 'openMeds') return medsSheet();
   if (a === 'openTasks') return tasksSheet();
   if (a === 'openMarcos') return milestonesSheet();   // sem entrada na Família desde o item 102; os marcos ganham lugar no item 89
-  if (a === 'openConsulta') { S = null; return consultaSheet(); }
+  if (a === 'openConsulta') { S = null; duvLugar.clear(); return consultaSheet(); }
   if (a === 'sonoInfo') return sonoInfoSheet();
   if (a === 'goNotif') return goTab('profile', 'profNotif');
   if (a === 'allMeds') return medsSheet();
