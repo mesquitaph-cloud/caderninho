@@ -421,15 +421,14 @@ function gapCard({ t, its, week, card }) {
     + part('ivNight', 'tb-feed', 'Maior intervalo à noite', 'Maior intervalo à noite'));
 }
 
-// Cartão Lado do peito (item 196): quantas mamadas em cada lado, um embaixo do outro, na média da tela à esquerda e
+// Cartão Lado do peito (item 196): quantas mamadas em cada lado, uma linha para cada, na média da tela à esquerda e
 // no dia tocado à direita. A mamada nos dois peitos conta nos dois, por isso não há total nem linha da média.
 function sideCard({ t, its, week, card }) {
   const { sel, cur, when } = picked(t, 'bsel', its, week), avg = its.avg;
-  const side = (n, name, cls) => `<b${cls}>${n}</b><span class="tx">${unit(n === '1' || n === '1,0' ? 1 : 2, 'mamada', 'mamadas')} no ${name}</span>`;
-  const box = (d, x, fmt, cls = '') => `<div><span class="td">${d}</span>${side(fmt(x.left), 'esquerdo', cls)}${side(fmt(x.right), 'direito', cls)}</div>`;
+  const box = (d, x, fmt, cls = '') => `<div><span class="td">${d}</span><div class="tnt"><span class="tx">esquerdo</span><b${cls}>${fmt(x.left)}</b><span class="tx">direito</span><b${cls}>${fmt(x.right)}</b></div></div>`;
   const right = cur ? box(when, cur, week ? oneDec : String, ' class="selm"') : '';
   const max = niceMax(Math.max(...its.map(x => x.left + x.right)), 4);
-  return card('m-lado', 'Lado do peito', pairBox(box('média por dia', avg, oneDec), right, ' tlado')
+  return card('m-lado', 'Lado do peito', pairBox(box('mamadas por dia', avg, oneDec), right, ' tlado')
     + bars({ its, series: [['left', 'tb-feed'], ['right', 'tb-feed2']], max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h: 120, name: 'Mamadas por lado do peito', pick: 'bsel' })
     + '<div class="trl"><span><i class="tb-feed"></i>esquerdo</span><span><i class="tb-feed2"></i>direito</span></div>');
 }

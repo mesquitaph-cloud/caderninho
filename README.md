@@ -797,7 +797,7 @@ mesmos, porque o texto cita os itens pelo número.
   ramo `claude/tendencias-mamadas-59-56c1eb`, sem mudança no banco):** seis cartões que só aparecem para o que foi
   anotado nos dias da tela (peito, mamadeira ou os dois): Mamadas, Tempo no peito, Mamadeira (ml), ml por
   mamadeira, Intervalo entre mamadas e Lado do peito (esquerdo e direito com o mesmo destaque, sem número grande).
-  **Lado do peito no item 196:** quantas mamadas em cada lado, esquerdo em cima e direito embaixo, com "média por dia"
+  **Lado do peito no item 196:** quantas mamadas em cada lado, "esquerdo" numa linha e "direito" na de baixo, com "mamadas por dia"
   à esquerda (sem hoje) e o dia ou a semana tocada à direita; a mamada nos dois peitos conta nos dois, então o cartão
   não tem total nem linha tracejada da média.
   Dia a dia e semana a semana; hoje não entra; sem barra clara; só o título, e o i só tem o interruptor (o
