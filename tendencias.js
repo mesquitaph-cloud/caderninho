@@ -370,7 +370,7 @@ function minCard({ t, its, week, card }) {
     + bars({ its: its.map(x => ({ ...x, min: x.minBr / HOUR })), series: [['min', 'tb-feed']], max, step: max > 4 ? 2 : 1, fmt: v => v + 'h', sel, week, name: 'Tempo no peito por dia', pick: 'psel', avg: avg / HOUR }));
 }
 
-// Cartão Mamadeira por dia (item 196): o total de ml por dia na média da tela à esquerda e o do dia tocado à
+// Cartão Total ml por dia (item 196): o total de ml por dia na média da tela à esquerda e o do dia tocado à
 // direita, com leite materno e fórmula embaixo quando o bebê toma os dois. Dia sem ml anotado conta como os
 // outros na média e, tocado, mostra "—".
 function mlCard({ t, its, week, card, split }) {
@@ -383,8 +383,8 @@ function mlCard({ t, its, week, card, split }) {
   const box = (d, x, cls) => col(d, x.ml ? Math.round(x.ml) + ' ml' : '—', split && x.ml ? lines(x) : [], cls);
   const right = cur ? box(when, cur, ' class="selm"') : '';
   const max = niceMax(Math.max(...its.map(x => x.ml)), 100);
-  return card('m-ml', 'Mamadeira por dia', pairBox(box('média por dia', avg), right, ' tml')
-    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 400 ? 200 : 100, fmt: String, sel, week, h: 120, name: 'Mamadeira por dia, em ml', pick: 'msel', avg: avg.ml })
+  return card('m-ml', 'Total ml por dia', pairBox(box('média por dia', avg), right, ' tml')
+    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 400 ? 200 : 100, fmt: String, sel, week, h: 120, name: 'Total ml por dia', pick: 'msel', avg: avg.ml })
     + (split ? '<div class="trl">' + parts.map(([, cls, , leg]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>' : ''));
 }
 
@@ -409,7 +409,7 @@ function mamCards({ t, win, evs, now, rule, milk }) {
     h += mlCard({ t, its, week, card, split });
     // ml por mamadeira
     const my = niceMax(top(x => x.mlEach), 50);
-    h += card('m-mle', 'Cada mamadeira', read(per, cur.mlEach ? Math.round(cur.mlEach) + ' ml' : '—')
+    h += card('m-mle', 'Média ml por mamadeira', read(per, cur.mlEach ? Math.round(cur.mlEach) + ' ml' : '—')
       + chart([['mlEach', 'tb-feed2']], 0, my, 50, String, 'ml por mamadeira'));
   }
   // Intervalo entre mamadas
