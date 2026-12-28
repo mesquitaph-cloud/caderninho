@@ -82,7 +82,8 @@ export function folhaHtml({ sit, ate, renova, quemAssinou, ativa, cancelada, ger
     + RODAPE + '</div>'
     + (precos ? '<div class="sfoot asft">'
       + (sit === 'gratis' ? `<p class="asnt">Você já tem tudo grátis até ${dataLonga(ate)}. Se assinar agora, a cobrança começa hoje.</p>` : '')
-      + '<button class="save" data-act="asAssinar">Assinar</button></div>' : '');
+      + '<button class="save" data-act="asAssinar">Assinar</button>'
+      + '<p class="asrn">Renovação automática.</p></div>' : '');
 }
 
 /* ---------- onboarding: a última tela, depois da conta e de "Criar família" ---------- */
