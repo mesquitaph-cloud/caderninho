@@ -9,6 +9,10 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Aba Diário ligada aos botões de registro (28/12, item 213, no código, falta publicar)
+
+No Diário, uma bandeja de madeira (`.tray`, atrás da fileira e da faixa) desce até a aba (`.liga`), com os cantos curvos da `.neck`; substitui a prateleira entre os botões e a barra e a pílula da aba Diário. A animação (`ligaTo`, no `app.js`) roda só na troca de aba e não roda com Reduzir Movimento. Com Outros aberto, o fundo some.
+
 ## Animações do sono na notificação do Android (24/12, item 129, no código, falta compilar e testar)
 
 - As mesmas do iPhone (PR #302), no cartão aberto: "Cor do sono" (Ninando → Dormindo, com o "Acordou" abrindo
