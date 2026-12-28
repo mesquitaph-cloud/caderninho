@@ -1,6 +1,6 @@
 // Painel da semana: os 7 dias que terminam no dia escolhido.
 // Só junta o que foi registrado: não avalia o bebê. A referência para a idade vem pronta em "ref".
-import { MIN, startOfDay, addDays, hm, dur, esc, dayTitle, shortDay, DIAS, label, detail, CARE, n1, lullsOf } from './util.js';
+import { MIN, startOfDay, addDays, hm, dur, esc, dayTitle, shortDay, DIAS, label, detail, CARE, n1, lullsOf, cribSpans } from './util.js';
 import { OLD_RULE, napsOf } from './noite.js';
 
 // "Dia a dia": uma barra por dia do que estiver escolhido. Em fraldas, a parte de baixo é das com cocô.
@@ -104,6 +104,10 @@ function routineChart(all, sleeps, lulls, now, show, k, zoom) {
       const A = Math.max(a, a0), Z = Math.min(z, end);
       if (Z > A) s += `<rect class="m-sleep" x="${x(f(A))}" y="${y + 7}" width="${Math.max(1.5, (f(Z) - f(A)) * CW).toFixed(1)}" height="${RH - 14}" rx="3"/>`;
     }
+    if (show.sleep !== false) for (const [a, z] of sleeps) for (const [p, q] of cribSpans(all.flatMap(x => x.day), a, z)) {
+      const A = Math.max(p, a0), Z = Math.min(q, end);
+      if (Z > A) s += `<rect class="m-crib" x="${x(f(A))}" y="${y + 7}" width="${Math.max(1.5, (f(Z) - f(A)) * CW).toFixed(1)}" height="${RH - 14}" rx="3"/>`;
+    }
     for (const e of d.day) {
       if (!inZ(e.t)) continue;
       const cx = x(f(e.t));
@@ -141,6 +145,11 @@ export function dayLine({ d0, evs, sleeps, now, on }) {
     const A = Math.max(a, d0), Z = Math.min(z, end); if (Z <= A) continue;
     s += `<rect class="m-sleep" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(2, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="3"><title>${esc('Sono das ' + hm(A) + ' às ' + hm(Z) + ' · ' + dur(Z - A))}</title></rect>`;
   }
+  // No berço: o mesmo bloco do sono, num azul próprio.
+  for (const [a, z] of sleeps) for (const [p, q] of cribSpans(evs, a, z)) {
+    const A = Math.max(p, d0), Z = Math.min(q, end);
+    if (Z > A) s += `<rect class="m-crib" x="${x(A)}" y="${(y + 7 * K).toFixed(1)}" width="${Math.max(2, x(Z) - x(A)).toFixed(1)}" height="${(RH - 14 * K).toFixed(1)}" rx="3"><title>${esc('No berço das ' + hm(A) + ' às ' + hm(Z) + ' · ' + dur(Z - A))}</title></rect>`;
+  }
   // O Ninar, no mesmo lugar do sono.
   for (const l of lullsOf(evs, now)) {
     const A = Math.max(l.start, d0), Z = Math.min(l.end, end); if (Z <= A) continue;
@@ -168,6 +177,9 @@ export function dayLegend({ d0, evs, now, on }) {
     [key('<circle class="m-diaper" cx="6" cy="6" r="5"/><circle class="m-poo" cx="6" cy="6" r="3"/>'), 'Cocô'],
   ];
   if (lullsOf(evs, now).some(l => l.end > d0 && l.start < addDays(d0, 1))) items.splice(1, 0, [lullKey(), 'Ninar']);
+  const d1 = addDays(d0, 1);
+  if (evs.some(e => e.kind === 'sleep' && e.places?.some(x => x.p === 'berco') && e.t >= addDays(d0, -1) && e.t < d1))
+    items.splice(1, 0, [key('<rect class="m-crib" x="0" y="3" width="12" height="6" rx="2"/>'), 'No berço']);
   if (k.pump) items.push([KEY.pump(), 'Ordenha']);
   if (k.symptom) items.push([KEY.symptom(), 'Sintomas']);
   if (k.med) items.push([KEY.med(), 'Remédio']);
@@ -230,6 +242,7 @@ function longSleeps(sleeps, evs, a, z) {
     <p class="foot">Mostra só o que foi registrado antes de cada sono. Não tira conclusão sobre o que fez dormir mais.</p></div>`;
 }
 
+const LGD_CRIB = '<div class="lgd"><span><svg viewBox="0 0 12 12" aria-hidden="true"><rect class="m-crib" x="0" y="3" width="12" height="6" rx="2"/></svg>no berço</span></div>';
 const LGD_DIAPER = '<div class="lgd"><span><svg viewBox="0 0 12 12" aria-hidden="true"><circle class="m-diaper dot" cx="6" cy="6" r="5"/></svg>fralda só xixi</span>'
   + '<span><svg viewBox="0 0 12 12" aria-hidden="true"><circle class="m-diaper dot" cx="6" cy="6" r="5"/><circle class="m-poo dot" cx="6" cy="6" r="3"/></svg>fralda com cocô</span></div>';
 
@@ -269,7 +282,7 @@ export function weekHtml({ end, evs, sleep, now, show, metric, on, zoom = null, 
 
   let h = `<div class="card"><h3>Como foram os dias</h3>${zoomHead(zoom, 'Cada linha é um dia, de 0h a 24h. Toque num dia para ver os registros. Toque duas vezes para aproximar.')}
     <div class="flts">${FILTERS.filter(([f]) => k[f]).map(([f, t]) => `<button class="flt" data-flt="${f}" aria-pressed="${show[f] !== false}">${KEY[f]()}${t}</button>`).join('')}</div>
-    <div class="svgbox">${routineChart(all, sleeps, lullsOf(evs, now), now, show, k, zoom)}</div>${show.diaper !== false ? LGD_DIAPER : ''}</div>`;
+    <div class="svgbox">${routineChart(all, sleeps, lullsOf(evs, now), now, show, k, zoom)}</div>${show.diaper !== false ? LGD_DIAPER : ''}${show.sleep !== false && evs.some(e => e.t >= a && e.t < z && e.places?.some(x => x.p === 'berco')) ? LGD_CRIB : ''}</div>`;
 
   h += `<div class="card"><h3>Média por dia</h3>${cap ? `<p class="cap">${cap}</p>` : ''}<div class="tiles">
     ${tile('--c-sleep', 'Sono', dur(avg(d => d.slept)), (avg(d => d.nap) >= MIN ? 'de dia: ' + dur(avg(d => d.nap)) + ' · ' : '') + 'maior sono seguido: ' + (longest ? dur(longest[1] - longest[0]) : '—'))}

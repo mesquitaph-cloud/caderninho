@@ -2323,16 +2323,18 @@ body.pulling .estrelas,body.pull-back .estrelas{visibility:hidden}
 html[data-quarto]{touch-action:pan-y}[data-quarto] .sheet,[data-quarto] .sheet .sbody{overflow-x:hidden}
 
 /* RASCUNHO item 146: colo e berço */
-:root{--c-crib:#5E97CF;--c-lap:#C47A3D;}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-crib:#A79BE0;--c-lap:#E0A868;}}
-:root[data-theme="dark"]{--c-crib:#A79BE0;--c-lap:#E0A868;}
-svg rect.tb-crib{fill:var(--c-crib)}svg rect.tb-lap{fill:var(--c-lap)}svg rect.tb-nowhere{fill:var(--curve-mid);opacity:.55}svg rect.tb-lull{fill:var(--ninar)}
+:root{--c-crib:#2F6FB0;--c-lap:#C47A3D;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-crib:#7FB0EC;--c-lap:#E0A868;}}
+:root[data-theme="dark"]{--c-crib:#7FB0EC;--c-lap:#E0A868;}
+svg .m-crib{fill:var(--c-crib)}svg rect.tb-crib{fill:var(--c-crib)}svg rect.tb-lap{fill:var(--c-lap)}svg rect.tb-nowhere{fill:var(--curve-mid);opacity:.55}svg rect.tb-lull{fill:var(--ninar)}
 i.tb-crib{background:var(--c-crib)}i.tb-lap{background:var(--c-lap)}i.tb-nowhere{background:var(--curve-mid);opacity:.55}i.tb-lull{background:var(--ninar)}
 .trd .trpair .plr{flex-direction:row;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);line-height:1.6;white-space:nowrap}
 .plr i{width:9px;height:9px;border-radius:3px;flex:none}
 .trd .trpair .plr b{font-size:15px;line-height:1.5;display:inline;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;margin:0}
-.ext.k-sleep{flex-wrap:wrap;row-gap:8px;padding-right:12px}
-.pbtn{flex-basis:100%;position:relative;overflow:hidden;min-height:40px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;color:inherit;background:none;font-weight:500;font-size:15px}
+.ext.k-sleep:not(.nn){flex-wrap:nowrap}
+.nbtns.nbpl{width:124px}
+.pbtn{align-self:center;min-height:30px;padding:0 10px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;color:inherit;background:none;font-weight:500;font-size:12px;white-space:nowrap}
+@media (max-width:379px){.ext.k-sleep:not(.nn){gap:8px}.ext.k-sleep:not(.nn) .capi{width:64px}.nbtns.nbpl{width:116px}.pbtn{padding:0 6px}}
 .pbtn .sgi{display:block}.pbtn .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.pbtn .sgok svg{width:20px;height:20px}
 .ptot{display:flex;flex-direction:column;align-items:center;padding:4px 0}.ptot small{font-size:13px;color:var(--muted)}.ptot b{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
 .pmove{display:flex;align-items:center;background:var(--surface2);border-radius:14px}

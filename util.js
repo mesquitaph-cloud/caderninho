@@ -318,4 +318,6 @@ export function placeParts(e, start, end) {
   if (end > from) out.push([cur, from, end]);
   return out;
 }
+// Os trechos no berço de um sono [a, z], para o gráfico do dia.
+export const cribSpans = (evs, a, z) => placeParts(evs.find(e => e.kind === 'sleep' && e.t === a), a, z).filter(x => x[0] === 'berco').map(x => [x[1], x[2]]);
 export const placeSum = (parts, p) => parts.reduce((s, [k, a, b]) => s + (k === p ? b - a : 0), 0);
