@@ -866,6 +866,10 @@ mesmos, porque o texto cita os itens pelo número.
     quando o bebê usa os dois, ou noite e dia quando usa um só. Linha tracejada na média; dia tocado em
     `--c-feed-on` e `--c-feed2-on`. Cada parcela é arredondada sozinha e a soma pode diferir 0,1 do total. Os
     outros cartões da guia continuam seguindo o dia tocado. Testes em `testes/tendencias-mamadas.mjs`.
+  - **Cartão Tempo no peito (item 196, 27/12):** à esquerda, "média por dia" do tempo no peito (os mesmos dias do
+    cartão Mamadas); à direita, o dia ou a semana tocada (`t.psel`). Eixo em horas, linha tracejada na média, dia
+    tocado em `--c-feed-on`. Segue a regra das médias: dia com mamada sem minutos anotados entra como os outros
+    (tocado, sem nenhum minuto, mostra "—"). Testes em `testes/tendencias-tempo-peito.mjs`.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).

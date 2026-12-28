@@ -361,6 +361,16 @@ function countCard({ t, its, week, card, both }) {
     + '<div class="trl">' + parts.map(([, cls, say, leg = say]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>');
 }
 
+// Cartão Tempo no peito (item 196): o tempo médio por dia à esquerda e o dia tocado à direita; o eixo é em horas,
+// como o número. Dia sem minutos anotados conta como os outros na média e, tocado, mostra "—".
+function minCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'psel', its, week), avg = its.avg.minBr;
+  const right = cur ? col(when, cur.minBr ? hmin(cur.minBr) : '—', [], ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.minBr / HOUR)), 2);
+  return card('m-min', 'Tempo no peito', pairBox(col('média por dia', hmin(avg), []), right)
+    + bars({ its: its.map(x => ({ ...x, min: x.minBr / HOUR })), series: [['min', 'tb-feed']], max, step: max > 4 ? 2 : 1, fmt: v => v + 'h', sel, week, name: 'Tempo no peito por dia', pick: 'psel', avg: avg / HOUR }));
+}
+
 function mamCards({ t, win, evs, now, rule, milk }) {
   const week = t.mode === 'w', rows = feedRows(win.days, evs, now, rule, milk), past = rows.filter(r => !r.today);
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
@@ -377,12 +387,7 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   const top = k => Math.max(...its.map(k));
   let h = '';
   h += countCard({ t, its, week, card, both });
-  // Tempo no peito
-  if (has('minBr')) {
-    const mx = niceMax(top(x => x.minBr / MIN), 60);
-    h += card('m-min', 'Tempo no peito', read(per, cur.minBr ? dur(cur.minBr) : '—')
-      + chart([['min', 'tb-feed']], 0, mx, mx > 120 ? 60 : 30, String, 'Minutos no peito por dia', 96, its.map(x => ({ ...x, min: x.minBr / MIN }))));
-  }
+  if (has('minBr')) h += minCard({ t, its, week, card });
   // Mamadeira (ml)
   if (has('ml')) {
     const mx = niceMax(top(x => x.ml), 100);
@@ -511,7 +516,7 @@ function taskCardsHtml({ t, evs, routines, start, end, today }) {
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
-// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, info }); o app guarda e troca.
+// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, psel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
 export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
