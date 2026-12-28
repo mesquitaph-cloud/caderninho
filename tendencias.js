@@ -524,8 +524,8 @@ function diaperCards({ t, win, evs, now }) {
 }
 
 /* ---------- Tarefas (item 59) ---------- */
-// Um cartão por tarefa programada; cada quadrado é um dia. Hoje entra com contorno tracejado (item 231), só na
-// janela mais recente. Cheio: feita; várias vezes por dia,
+// Um cartão por tarefa programada; cada quadrado é um dia, com a data embaixo no dia a dia, como nos gráficos (item
+// 196). Hoje entra com contorno tracejado (item 231), só na janela mais recente. A legenda só traz o que aparece. Cheio: feita; várias vezes por dia,
 // o tom acompanha a parte feita; vazio: não marcada ("Hoje não" também, que fica só no celular); ponto: dia sem
 // a tarefa programada (antes de ela ser criada). "Quando precisar" não é programada e não tem cartão.
 export const taskCards = routines => routines.filter(r => r.schedule !== 'need');
@@ -545,23 +545,30 @@ function taskCardsHtml({ t, evs, routines, start, end, today }) {
   const days = [];
   for (let d = start; d <= end || (week && days.length % 7); d = addDays(d, 1)) days.push(d);
   const head = week ? '<span></span>' + ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(x => `<span aria-hidden="true">${x}</span>`).join('') : '';
+  const seen = new Set();   // os estados desenhados, para a legenda
   const cell = r => d => {
     if (d > end) return '<span></span>';
     const x = taskDay(r, evs, d), p = x ? x.done / x.of : 0;
     const cls = !x ? 'off' : p === 1 ? 'full' : p ? 'part' : 'none';
     const now = d === today, say = (now ? 'hoje, até agora' : dLong(d)) + ': ' + (!x ? 'sem a tarefa' : !x.done ? 'não marcada' : x.of === 1 ? 'feita' : x.done + ' de ' + x.of);
+    seen.add(cls);
     return `<i class="${cls}${now ? ' now' : ''}" role="img" aria-label="${say}"${cls === 'part' ? ` style="--p:${Math.round(p * 100)}%"` : ''}></i>`;
   };
-  // O i: título e uma frase (texto aprovado por Patrick em 09/12), como nas Mamadas.
-  const why = (r, name) => `<div class="trib"><div><b>${name}</b><p>Cada quadrado é um dia. ${(r.schedule === 'count' ? r.per_day : (r.times || []).length) > 1
-    ? 'Quanto mais forte a cor, mais vezes a tarefa foi marcada.' : 'Pintado quando a tarefa foi marcada.'}</p></div></div>`;
-  const grid = r => !week ? days.map(cell(r)).join('')
+  // A data de cada coluna, com o mês na primeira e quando muda; "hoje" no lugar do mês (como label()).
+  const dates = week ? '' : days.map((d, i) => {
+    const x = new Date(d), mo = d === today ? 'hoje' : !i || new Date(days[i - 1]).getMonth() !== x.getMonth() ? MESES[x.getMonth()] : '';
+    return `<span aria-hidden="true">${x.getDate()}${mo ? `<small>${mo}</small>` : ''}</span>`;
+  }).join('');
+  const grid = r => !week ? days.map(cell(r)).join('') + dates
     : head + days.map((d, i) => (i % 7 ? '' : `<span class="wk">${new Date(d).getDate()} ${MESES[new Date(d).getMonth()]}</span>`) + cell(r)(d)).join('');
-  return taskCards(routines).map(r => {
-    const k = 'tar-' + r.id, name = esc(r.kind === 'care' ? r.name : r.label);
-    return `<section class="card trk"><h3>${name}${infoBtn(k, t.info === k)}</h3>${t.info === k ? why(r, name) : ''}<div class="tkg ${week ? 'w' : 'd'}"${week || days.length === DAY_SPAN ? '' : ` style="--n:${days.length}"`}>${grid(r)}</div></section>`;
-  }).join('')
-    + '<div class="trl tkl"><span><i class="full"></i>feita</span><span><i class="part" style="--p:50%"></i>em parte</span><span><i class="none"></i>não marcada</span><span><i class="off"></i>sem a tarefa</span>' + (t.off ? '' : '<span><i class="none now"></i>hoje</span>') + '</div>';
+  const cards = taskCards(routines).map(r => {
+    const name = esc(r.kind === 'care' ? r.name : r.label);
+    return `<section class="card trk"><h3>${name}</h3><div class="tkg ${week ? 'w' : 'd'}"${week || days.length === DAY_SPAN ? '' : ` style="--n:${days.length}"`}>${grid(r)}</div></section>`;
+  }).join('');
+  // No dia a dia, "hoje" está escrito embaixo do quadrado; na semana, só a legenda o diz.
+  const key = [['full', 'feita'], ['part', 'em parte', ' style="--p:50%"'], ['none', 'não marcada'], ['off', 'sem a tarefa']]
+    .filter(([k]) => seen.has(k)).map(([k, say, st = '']) => `<span><i class="${k}"${st}></i>${say}</span>`).join('');
+  return cards + `<div class="trl tkl">${key}${week && !t.off ? '<span><i class="none now"></i>hoje</span>' : ''}</div>`;
 }
 
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
