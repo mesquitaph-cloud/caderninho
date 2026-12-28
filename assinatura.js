@@ -88,8 +88,8 @@ export function folhaHtml({ sit, ate, renova, quemAssinou, ativa, cancelada, ger
 /* ---------- onboarding: a última tela, depois da conta e de "Criar família" ---------- */
 // Três opções, uma embaixo da outra: Anual, Mensal e o plano gratuito; tocar num plano abre a compra da loja.
 // Sem compra neste aparelho, fica só o plano gratuito e a frase aprovada em 21/12, inteira.
-export const ofertaHtml = ({ plano: pl = 'anual', precos } = {}) => `<div class="asof"><h1>${TITULO}</h1>${oQueTem()}</div>`
-  + '<div class="asop">' + (precos ? planos(precos, pl, (v, on) => `aria-pressed="${on}" data-oferta="${v}"`) : '')
+export const ofertaHtml = ({ plano: pl = 'anual', precos } = {}) => `<div class="asof"><h1>${TITULO}</h1><div class="arm"><div class="nicho">${oQueTem()}</div></div></div>`
+  + '<div class="asop arm">' + (precos ? planos(precos, pl, (v, on) => `aria-pressed="${on}" data-oferta="${v}"`) : '')
   + '<button class="asp asgr" type="button" data-oferta="gratis">Começar no plano gratuito</button></div>'
   + '<p class="asrd asof2">Nos primeiros 30 dias, você tem acesso à janela de sono do seu bebê e a tudo que o app oferece.'
   + (precos ? '</p><p class="asrd asof2">Se assinar agora, a cobrança começa hoje. Renova sozinha até você cancelar.</p>'

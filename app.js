@@ -665,6 +665,11 @@ const pressed = (on, attrs, txt) => `<button type="button" class="opt${on ? ' on
 const dotsHtml = (steps, k) => { const i = steps.indexOf(k); return `<div class="onbsteps" role="progressbar" aria-label="Passo ${i + 1} de ${steps.length}" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${i + 1}">${steps.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>`; };
 const BACK_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const nightChips = () => `<div><div class="lbl" id="oNightLbl">A partir de que horas você quer que ${onbArt('a ', 'o ')}${onbNome()} durma à noite?</div><div class="nchips" role="group" aria-labelledby="oNightLbl">${ONB_STARTS.map(x => pressed(O.night === x, `data-night="${x}"`, x + 'h')).join('')}</div></div>`;
+// Quarto de criança (item 214, aprovado em 28/12): armários de madeira com um nicho por pergunta, e a capivara
+// sentada na prateleira.
+const armario = (...x) => `<div class="arm">${x.join('')}</div>`;
+const nichoQ = x => `<div class="nicho">${x}</div>`;
+const prateleira = capi => `<div class="prat">${capi}</div>`;
 function onbDraw() {
   const steps = onbStepsNow();
   if (!steps.includes(O.k)) O.k = steps[0];
@@ -677,12 +682,12 @@ function onbDraw() {
   // Voltar: não há na primeira tela de quem já tem conta (não tem para onde).
   const canBack = !O.skip && (i > 0 || onbFrom === 'profile' || !st.user);
   let h = `<div class="onbtop">${canBack ? `<button type="button" class="back" data-onb="back" aria-label="Voltar">${BACK_SVG}</button>` : '<span class="back"></span>'}${O.skip ? '<button type="button" class="link oinv" data-onb="paste">Tenho um convite</button>' : dotsHtml(steps, k)}</div>`;
-  const big = (key, opts) => `<div class="big">${opts.map(([v, txt, ic]) => `<button type="button" data-pick="${key}" data-v="${v}" aria-pressed="${O[key] === v}">${ic || ''}<span>${txt}</span></button>`).join('')}</div>`;
-  const capi = `<div class="onbcapi">${CAPI}</div>`;
+  const big = (key, opts) => `<div class="big arm">${opts.map(([v, txt, ic]) => `<button type="button" data-pick="${key}" data-v="${v}" aria-pressed="${O[key] === v}">${ic || ''}<span>${txt}</span></button>`).join('')}</div>`;
+  const capi = `<div class="onbcapi prat">${CAPI}</div>`;
   if (k === 'bebe') h += `<h1>Sobre o bebê</h1><form id="fOnb">`
-    + `<div><div class="lbl">Nome</div><input class="field" id="oName" maxlength="40" placeholder="Marina" required value="${esc(O.name)}" aria-label="Nome do bebê"></div>`
-    + `<div><div class="lbl">Nascimento</div><input class="field" id="oBirth" type="date" value="${esc(O.birth)}" aria-label="Nascimento"></div>`
-    + `<div class="pick2" role="group" aria-label="Menina ou menino">${pressed(O.sex === 'F', 'data-sex="F"', 'Menina')}${pressed(O.sex === 'M', 'data-sex="M"', 'Menino')}</div>`
+    + armario(nichoQ(`<div><div class="lbl">Nome</div><input class="field" id="oName" maxlength="40" placeholder="Marina" required value="${esc(O.name)}" aria-label="Nome do bebê"></div>`),
+      nichoQ(`<div><div class="lbl">Nascimento</div><input class="field" id="oBirth" type="date" value="${esc(O.birth)}" aria-label="Nascimento"></div>`),
+      nichoQ(`<div class="pick2" role="group" aria-label="Menina ou menino">${pressed(O.sex === 'F', 'data-sex="F"', 'Menina')}${pressed(O.sex === 'M', 'data-sex="M"', 'Menino')}</div>`))
     + '<p class="dim cn">A idade é o que calcula a janela de sono.</p>'
     + '<button class="save" type="submit">Continuar</button>'
     // Quem já tem conta e ainda não tem família pode entrar por convite (colar o link): era o "Como você vai começar?".
@@ -697,31 +702,30 @@ function onbDraw() {
     h += '<h1>Soneca: seu companheiro para a rotina do bebê</h1>'
       + '<p class="sub">Registre tarefas com outros cuidadores, veja a janela de sono e receba avisos de tarefas e remédios.</p>'
       + '<div class="whoblk"><p class="whol">Feito por um médico que também é pai</p>'
-      + '<div class="card whoc"><img src="/icons/dr-patrick.jpg" alt="Dr. Patrick Harris" width="64" height="64"><div><b>Dr. Patrick Harris</b><span>Médico de família</span><span>CRM-SP 192.379 · RQE 92.300</span></div></div></div>'
-      + '<div class="whoblk"><p class="whol">Como a janela de sono é calculada</p><div class="whohow">'
+      + armario('<div class="card whoc"><img src="/icons/dr-patrick.jpg" alt="Dr. Patrick Harris" width="64" height="64"><div><b>Dr. Patrick Harris</b><span>Médico de família</span><span>CRM-SP 192.379 · RQE 92.300</span></div></div>') + '</div>'
+      + '<div class="whoblk"><p class="whol">Como a janela de sono é calculada</p><div class="whohow arm">'
       + '<div class="card"><b>1 · A idade</b><span>Mostra a janela típica para a idade, de referências internacionais.</span></div>'
       + `<div class="card"><b>2 · O próprio bebê</b><span>Ajusta com os registros ${dele}, por metodologia própria.</span></div></div></div>`
       + '<button class="save" type="button" data-onb="next">Continuar</button>';
   }
-  if (k === 'gancho') h += `<div class="midin">${CAPI}<h1>Quer ajuda para acertar a hora das sonecas e da noite ${onbDe()}?</h1>`
+  if (k === 'gancho') h += `<div class="midin">${prateleira(CAPI)}<h1>Quer ajuda para acertar a hora das sonecas e da noite ${onbDe()}?</h1>`
     + `<p>O Soneca mostra quando ${onbPron()} pode estar com sono e avisa antes. Em um minuto você vê a primeira janela.</p></div>`
     + '<button class="save" type="button" data-onb="next">Sim, quero ajuda</button><button type="button" class="link" data-onb="next">Agora não</button>';
   if (k === 'agora') h += `<h1>${onbArt('A ', 'O ')}${onbNome()} está ${f.ac} ou dormindo agora?</h1>`
-    + `<div class="pick2">${pressed(O.sleep === 'wake', 'data-sleep="wake"', cap(f.ac))}${pressed(O.sleep === 'sleep', 'data-sleep="sleep"', 'Dormindo')}</div>`
+    + `<div class="pick2 arm">${pressed(O.sleep === 'wake', 'data-sleep="wake"', cap(f.ac))}${pressed(O.sleep === 'sleep', 'data-sleep="sleep"', 'Dormindo')}</div>`
     + '<p class="dim cn">É a partir daqui que o Soneca mostra a próxima janela de sono.</p>' + capi
     + '<button type="button" class="link" data-onb="skip">Pular</button>';
   if (k === 'acordada') {
     if (!O.at) O.at = hm(now);   // o campo já abre com a hora de agora (item 70)
     h += `<h1>Vamos achar a janela de sono ${onbDe()}</h1><form id="fOnb">`
-      + `<div><div class="lbl">Quando ${onbPron()} acordou da última soneca?</div><input class="field" id="oAt" type="time" value="${esc(O.at)}" aria-label="Hora em que acordou"></div>`
-      + `<div><div class="lbl" id="oNapLbl">Quanto tempo durou a última soneca?</div><div class="pick2" role="group" aria-labelledby="oNapLbl">${NAP_LENGTHS.map(([v, t]) => pressed(O.nap === v, `data-nap="${v}"`, t)).join('')}</div></div>`
-      + nightChips()
+      + armario(nichoQ(`<div><div class="lbl">Quando ${onbPron()} acordou da última soneca?</div><input class="field" id="oAt" type="time" value="${esc(O.at)}" aria-label="Hora em que acordou"></div>`),
+        nichoQ(`<div><div class="lbl" id="oNapLbl">Quanto tempo durou a última soneca?</div><div class="pick2" role="group" aria-labelledby="oNapLbl">${NAP_LENGTHS.map(([v, t]) => pressed(O.nap === v, `data-nap="${v}"`, t)).join('')}</div></div>`),
+        nichoQ(nightChips()))
       + `<button class="save" type="submit">Ver a janela ${onbDe()}</button><button type="button" class="link" data-onb="skip">Pular</button></form>`;
   }
   if (k === 'dormindo') h += `<h1>Desde que horas ${onbArt('a ', 'o ')}${onbNome()} está dormindo?</h1><form id="fOnb">`
-    + `<div><div class="lbl">Dormiu às</div><input class="field" id="oSat" type="time" value="${esc(O.sat)}" aria-label="Dormiu às"></div>`
-    + '<p class="dim">Sem resposta, o Soneca usa 30 minutos atrás.</p>'
-    + nightChips()
+    + armario(nichoQ(`<div><div class="lbl">Dormiu às</div><input class="field" id="oSat" type="time" value="${esc(O.sat)}" aria-label="Dormiu às"></div>`
+        + '<p class="dim">Sem resposta, o Soneca usa 30 minutos atrás.</p>'), nichoQ(nightChips()))
     + '<button class="save" type="submit">Continuar</button><button type="button" class="link" data-onb="skip">Pular</button></form>';
   if (k === 'janela') {
     const ref = wakeRef(O.birth || null, now), w = windowInfo(wakeStart(O.at, now), ref, now);
@@ -730,16 +734,16 @@ function onbDraw() {
       : winText(w.awake, w.ref, O.sex, null);
     const canAlert = !!medNotif && !!ref;
     h += `<h1>A janela de sono ${onbDe()}</h1>`
-      + `<div class="hw onbwin"><span class="hwt">${txt}</span>${ref ? rulerHtml(w.awake, ref) : ''}</div>`
-      + (ref ? `<p class="onbwarn">${esc(napWarnText(O.night))}</p>` : '')
-      + (canAlert ? `<div><div class="lbl strong" id="oAlertLbl">Quer ajuda para lembrar da janela de sono?</div><div class="pick2" role="group" aria-labelledby="oAlertLbl">${pressed(O.alert === true, 'data-alert="1"', 'Sim')}${pressed(O.alert === false, 'data-alert="0"', 'Agora não')}</div><p class="hint onbhint">Com "Sim", o celular avisa 15 minutos antes de cada janela.</p></div>` : '')
+      + `<div class="hw onbwin"><span class="hwt">${txt}</span><span class="shelf">${CAPI_AWAKE}${ref ? rulerHtml(w.awake, ref) : ''}</span></div>`
+      + armario(ref ? `<p class="onbwarn">${esc(napWarnText(O.night))}</p>` : '',
+        canAlert ? nichoQ(`<div><div class="lbl strong" id="oAlertLbl">Quer ajuda para lembrar da janela de sono?</div><div class="pick2" role="group" aria-labelledby="oAlertLbl">${pressed(O.alert === true, 'data-alert="1"', 'Sim')}${pressed(O.alert === false, 'data-alert="0"', 'Agora não')}</div><p class="hint onbhint">Com "Sim", o celular avisa 15 minutos antes de cada janela.</p></div>`) : '')
       + '<button class="save" type="button" data-onb="next">Continuar</button>';
   }
   if (k === 'dormindo2') {
     const t = sleepStart(O.sat, now);
-    h += `<div class="midin onbz">${CAPI_Z}<h1>${onbArt('A ', 'O ')}${onbNome()} está dormindo</h1>`
+    h += `<div class="midin onbz">${prateleira(CAPI_Z)}<h1>${onbArt('A ', 'O ')}${onbNome()} está dormindo</h1>`
       + `<p>Quando ${onbPron()} acordar, abra o Soneca e toque em <b>Acordou</b>. Aí o Soneca mostra a próxima janela de sono.</p>`
-      + `<div class="card onbslp"><b>Dormindo há ${dur(now - t)}</b><span>Anotado: dormiu às ${clk(t)}</span></div></div>`
+      + armario(`<div class="card onbslp"><b>Dormindo há ${dur(now - t)}</b><span>Anotado: dormiu às ${clk(t)}</span></div>`) + '</div>'
       + '<button class="save" type="button" data-onb="next">Continuar</button>';
   }
   if (k === 'quase') {
@@ -747,12 +751,12 @@ function onbDraw() {
     if (!O.pname) { const m = st.user?.user_metadata || {}; O.pname = (st.profile?.display_name || String(m.full_name || m.name || '')).trim().slice(0, 40); }
     if (!role && st.profile?.caregiver) { role = st.profile.caregiver; roleSide = st.profile.family_side || null; }
     h += '<h1>Quase pronto</h1><form id="fOnb">'
-      + `<div><div class="lbl">Seu nome</div><input class="field" id="oPname" maxlength="40" placeholder="Patrick" required value="${esc(O.pname)}" aria-label="Seu nome"></div>`
-      + '<div id="oKin">' + kinHtml() + '</div>'
-      + `<div><div class="lbl">Nome da família</div><input class="field" id="oFam" maxlength="60" placeholder="Família Mesquita" required value="${esc(O.fam)}" aria-label="Nome da família"></div>`
-      + '<div class="consent"><b>Dados do bebê e de saúde</b><p class="txt">O Soneca guarda o que você anotar sobre o bebê: rotina, incluindo amamentação e ordenha, e, se quiser, sintomas, temperatura, remédios e peso. Esses dados são de uma criança e de saúde, e só os membros da sua família os veem. Não vendemos, não usamos para publicidade e você apaga tudo quando quiser.</p>'
-      + `<label class="chk"><input type="checkbox" id="oOk">${CHK_BOX}<span>Sou pai, mãe ou responsável legal por este bebê e autorizo o Soneca a guardar esses dados, inclusive de amamentação, para o uso da minha família.</span></label></div>`
-      + statsCard('oStats')
+      + armario(nichoQ(`<div><div class="lbl">Seu nome</div><input class="field" id="oPname" maxlength="40" placeholder="Patrick" required value="${esc(O.pname)}" aria-label="Seu nome"></div>`),
+        nichoQ('<div id="oKin">' + kinHtml() + '</div>'),
+        nichoQ(`<div><div class="lbl">Nome da família</div><input class="field" id="oFam" maxlength="60" placeholder="Família Mesquita" required value="${esc(O.fam)}" aria-label="Nome da família"></div>`))
+      + armario('<div class="consent"><b>Dados do bebê e de saúde</b><p class="txt">O Soneca guarda o que você anotar sobre o bebê: rotina, incluindo amamentação e ordenha, e, se quiser, sintomas, temperatura, remédios e peso. Esses dados são de uma criança e de saúde, e só os membros da sua família os veem. Não vendemos, não usamos para publicidade e você apaga tudo quando quiser.</p>'
+      + `<label class="chk"><input type="checkbox" id="oOk">${CHK_BOX}<span>Sou pai, mãe ou responsável legal por este bebê e autorizo o Soneca a guardar esses dados, inclusive de amamentação, para o uso da minha família.</span></label></div>`,
+        statsCard('oStats'))
       + '<p class="err" id="errOnb" hidden></p><button class="save" type="submit">Criar família</button></form>';
   }
   $('scrOnb').innerHTML = h;

@@ -2431,3 +2431,60 @@ i.tb-crib{background:var(--c-crib)}i.tb-lap{background:var(--c-lap)}i.tb-nowhere
 
 .vc.vatr{display:table;margin-top:2px;background:none;box-shadow:inset 0 0 0 1.5px var(--danger);color:var(--danger);vertical-align:1px}
 .vdlg{background:var(--scrim)}.vdlg .rlink[data-v="del"]{color:var(--danger)}.vdlg .tbox{max-height:calc(100vh - 32px);overflow:auto}
+
+/* Item 214, onboarding no quarto de criança (aprovado em 28/12): as telas de entrada (q214) usam os armários, com um
+   nicho por pergunta, e a capivara sentada na prateleira. Botões na borda do armário (16 px), conteúdo na linha de 32. */
+.q214{position:relative;min-height:calc(100dvh - 72px)}   /* a altura toda, para as estrelas (estrelas.js) */
+[data-quarto] .q214 .arm{margin-bottom:10px}
+[data-quarto] .arm:not(:has(>:not([hidden]))){display:none}
+[data-quarto] .q214 .arm.big button{border:2px solid transparent;border-radius:20px;background:var(--surface)}
+[data-quarto] .q214 .arm.big button[aria-pressed="true"]{border-color:var(--ink);background:var(--surface2)}
+[data-quarto] .q214 .nicho{padding:12px 10px}
+[data-quarto] .q214 .nicho>*{margin-top:0}
+[data-quarto] .q214 .nicho .field{background:var(--surface2);border:0;width:100%}
+[data-quarto] .q214 .nicho .opt{background:var(--surface2);border:2px solid transparent}
+[data-quarto] .q214 .nicho .opt.on{background:var(--wood);border-color:var(--ink)}
+[data-quarto] .q214 .nicho form>.save{margin-inline:0}
+[data-quarto] .q214 .nicho .nchips{flex-wrap:nowrap;gap:6px}
+[data-quarto] .q214 .nicho .nchips .opt{flex:1;min-width:0;padding-inline:0}
+[data-quarto] .q214 .nicho .onbhint{margin-top:8px}
+[data-quarto] .q214 .nicho .kinblk{gap:6px}
+[data-quarto] .q214 .nicho .kinblk>.lbl{margin-bottom:0}
+[data-quarto] .q214 .nicho .kinblk>.pick4{margin-top:0}
+[data-quarto] .q214 .arm.pick2,[data-quarto] .q214 .arm.whohow{display:grid;grid-template-columns:1fr 1fr}
+[data-quarto] .q214 .arm.pick2>.opt{border:2px solid transparent;border-radius:20px;background:var(--surface);min-height:76px;font-size:18px}
+[data-quarto] .q214 .arm.pick2>.opt.on{border-color:var(--ink);background:var(--surface2)}
+[data-quarto] .q214 .arm .card{border:0;border-radius:20px}
+[data-quarto] .q214 .arm .whoc{flex-direction:row;align-items:center}
+[data-quarto] .q214 .arm .consent{border:0;border-radius:20px}
+[data-quarto] .q214 .arm .consent,[data-quarto] .q214 .arm .card{padding-inline:10px}
+[data-quarto] .q214 .arm .onbslp{background:var(--sleep);border-radius:20px}
+[data-quarto] .q214 .midin>.arm{margin-inline:0}
+[data-quarto] .q214 .arm .onbwarn{border-radius:20px;padding:12px}
+[data-quarto] .q214>.save,[data-quarto] .q214 form>.save{margin-inline:-8px}
+[data-quarto] .q214>.onbtop,[data-quarto] .q214 .onbtop .oinv{margin-right:-8px}
+[data-quarto] #scrWelcome .wskip{right:-16px}
+[data-quarto] #scrName>h1,[data-quarto] #scrPaste>h1,[data-quarto] #scrInvite>h1,[data-quarto] #scrLogin>h1.brand{padding-left:8px}
+/* a prateleira com a capivara */
+.prat{position:relative;display:flex;justify-content:center;align-self:stretch;margin:0 -8px 22px}
+.prat::before{content:"";position:absolute;left:0;right:0;top:calc(100% - 8px);height:14px;border-radius:7px;background:var(--wood)}
+.prat::after{content:"";position:absolute;left:28px;right:28px;top:calc(100% + 6px);height:12px;background:linear-gradient(var(--wood-dark),var(--wood-dark)) left/10px 100% no-repeat,linear-gradient(var(--wood-dark),var(--wood-dark)) right/10px 100% no-repeat;border-radius:0 0 5px 5px}
+.prat .capi{position:relative;z-index:1;margin-bottom:0}
+.prat .capi.big{width:150px}
+[data-quarto] .onbcapi.prat{margin-top:auto;padding:24px 0 0;margin-bottom:30px}
+[data-quarto] .lgflow .prat{margin-bottom:28px}
+[data-quarto] .lgflow .prat .capi{width:84px}
+/* a janela de sono é a prateleira, como no Diário */
+[data-quarto] .q214 .hw.onbwin{padding:0 8px;margin-bottom:8px}
+[data-quarto] .q214 .hw.onbwin .hwt{color:var(--ink);text-align:center}
+[data-quarto] .q214 .hw.onbwin .shelf{margin-top:46px}
+[data-quarto] .q214 .hw.onbwin .shelf .capi{width:84px}
+/* a oferta, depois de "Criar família" */
+[data-quarto] #scrOnb .asof{padding-inline:0}
+[data-quarto] #scrOnb .asof h1{padding-left:8px}
+[data-quarto] #scrOnb .asof .nicho{gap:16px;padding:16px 10px}
+[data-quarto] #scrOnb .asop.arm{margin:0 -8px 10px}
+[data-quarto] #scrOnb .asop.arm>.asp{background:var(--surface);border-radius:20px;padding-inline:10px}
+[data-quarto] #scrOnb .asop.arm>.asp:not(.on){box-shadow:none}
+[data-quarto] #scrOnb .asop.arm>.asp>.assl{left:10px}
+[data-quarto] #scrOnb .asop.arm:has(>.asp>.assl){padding-top:14px}
