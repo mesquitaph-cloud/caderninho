@@ -1648,6 +1648,7 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 .jwnum.after{margin-top:0}
 .jwnum b{font-weight:500;font-size:30px;line-height:1.15;white-space:nowrap}.jwnum span{font-size:14px}
 .jwnum.two+.jwnum.two{margin-top:8px}.cbox.jw .jwwhy{margin-top:16px}
+.cbox.jw .jwam{margin-top:16px;text-wrap:balance}   /* a soneca da manhã (item 163) */
 .cbox.jw p{color:var(--ink);font-size:15px;line-height:1.45;text-align:center}
 .cbox.jw .save{margin-top:16px}
 .fnew .field{flex:1;min-width:0}

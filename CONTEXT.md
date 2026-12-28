@@ -209,7 +209,8 @@ atrapalhar o sono da noite (sempre que faltam 2h ou menos; só antes de a noite 
 começo da faixa, só entre 6h e 18h. Só aparece com **Acompanhar o sono** ligado na família.
 **A janela vale a semana** (29/11, item 119): é revista no dia da semana em que o bebê nasceu; a primeira
 do próprio bebê entra no dia seguinte ao 5º dia anotado. **Aviso de janela nova**: popup quando ela muda,
-sem chave própria.
+sem chave própria. **Soneca da manhã mais longa** (item 163): frase no mesmo popup, uma vez por bebê em cada
+celular; não muda a janela.
 _Evite_: hora de dormir, hora ideal, previsão, sono atrasado, passou do ponto
 
 **Noite do bebê** (13/11, item 65):

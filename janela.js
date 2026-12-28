@@ -255,6 +255,22 @@ export function preNight(sleeps, rule, birth, now, feeds = []) {
   }
   return holds(diffs) ? ownWindow(lasts) : null;
 }
+// A soneca da manhã mais longa (item 163; texto aprovado em 17/12): nos 14 dias antes da revisão da semana, em 5
+// ou mais dias com soneca de manhã (começa antes das 12h) e de tarde, de até 4 h, a média da manhã passou a da
+// tarde em 30 min ou mais (holds, por dia). Só conta esse sentido e só avisa: a janela não muda. Devolve
+// [manhã, tarde] em ms, de 5 em 5 min, ou null. Conta o tempo dormindo, como nas Tendências (joinNaps).
+const AM_NAP_MAX = 4 * HOUR;
+export function morningNap(sleeps, rule, birth, now, feeds = []) {
+  if (!wakeRef(birth, now)) return null;
+  const d = reviewDay(birth, now), s = joinNaps(sleeps.filter(x => x[1] <= d), feeds, rule, d);
+  const am = [], pm = [];
+  for (let k = 1; k <= PRE_DAYS; k++) {
+    const naps = napsOf(s, rule, addDays(d, -k)).filter(([x, y]) => y - x <= AM_NAP_MAX);
+    const [morn, after] = [true, false].map(m => naps.filter(([x]) => (new Date(x).getHours() < 12) === m).map(n => n.asleep));
+    if (morn.length && after.length) { am.push(avg(morn)); pm.push(avg(after)); }
+  }
+  return holds(am.map((x, i) => x - pm[i])) ? [am, pm].map(l => r5(avg(l) / MIN) * MIN) : null;
+}
 // Acordou da última soneca do dia (item 164, passo 1): não cabe outra antes da hora de dormir de costume
 // (hora + janela do dia + soneca típica + janela do dia passa da mediana dos 14 dias).
 export function lastNap(sleeps, rule, ref, wake, now, feeds = []) {
@@ -356,26 +372,36 @@ export const NOV_ASK = 'Avisar no celular quando a janela de sono estiver chegan
 
 /* ---------- o aviso de janela nova (item 119, textos aprovados em 29/11) ---------- */
 const range = r => fmtDur(r[0]) + ' a ' + fmtDur(r[1]);
-// O celular guarda por bebê só a última janela mostrada: { r: [de, até], own, ever, n: antes da noite }. Devolve
-// { show: 'primeira' | 'nova' | 'antes' | null, save }. Sem nada guardado, só guarda (não há "antes" para comparar).
-// pre: a janela antes da noite (preNight), ou null.
-export function winChange(seen, w, pre = null) {
+// O celular guarda por bebê só a última janela mostrada: { r: [de, até], own, ever, n: antes da noite, am }. Devolve
+// { show: 'primeira' | 'nova' | 'antes' | 'manha' | null, save, am }. Sem nada guardado, a janela só é guardada (não
+// há "antes" para comparar). pre: a janela antes da noite (preNight), ou null. nap: o morningNap, ou null.
+// A soneca da manhã (item 163) é contada uma vez só por bebê neste celular (save.am): não volta se o padrão sumir
+// e reaparecer, nem quando os tempos mudam. am: true quando a frase entra neste popup; 'manha' é o popup só dela.
+export function winChange(seen, w, pre = null, nap = null) {
   const own = !!w.own, save = { r: [w.ref[0], w.ref[1]], own, ever: own || !!seen?.ever, n: pre && [pre[0], pre[1]] };
-  if (!seen) return { show: null, save };
-  if (pre && (!seen.n || seen.n[0] !== pre[0] || seen.n[1] !== pre[1] || seen.r?.[0] !== w.ref[0] || seen.r?.[1] !== w.ref[1])) return { show: 'antes', save };
-  if (own && !seen.ever) return { show: 'primeira', save };
-  return { show: seen.r && (seen.r[0] !== w.ref[0] || seen.r[1] !== w.ref[1]) ? 'nova' : null, save };
+  const am = !!nap && !seen?.am;
+  if (nap || seen?.am) save.am = true;
+  const moved = seen?.r && (seen.r[0] !== w.ref[0] || seen.r[1] !== w.ref[1]);
+  const show = !seen ? null
+    : pre && (!seen.n || seen.n[0] !== pre[0] || seen.n[1] !== pre[1] || seen.r?.[0] !== w.ref[0] || seen.r?.[1] !== w.ref[1]) ? 'antes'
+    : own && !seen.ever ? 'primeira'
+    : moved ? 'nova' : null;
+  return { show: show || (am ? 'manha' : null), save, am };
 }
-// O meio do popup. before: a faixa mostrada antes ([de, até]), só na janela recalculada.
-export function newWinHtml(kind, baby, ref, before, pre) {
+// O meio do popup. before: a faixa mostrada antes ([de, até]), só na janela recalculada. nap: os tempos do
+// morningNap quando a frase é novidade (item 163), ou null.
+export function newWinHtml(kind, baby, ref, before, pre, nap = null) {
   const f = forms(baby.sex), nm = esc(baby.name), first = kind === 'primeira';
+  const am = nap ? `De manhã, a soneca ${f.da} ${nm} costuma ser mais longa: ${fmtDur(nap[0])}, contra ${fmtDur(nap[1])} à tarde.` : '';
+  const tail = (am && `<p class="jwam">${am}</p>`) + '<button class="save" data-jw="ok">Entendi</button>';
+  if (kind === 'manha') return `<h3 id="jwT">${am}</h3><button class="save" data-jw="ok">Entendi</button>`;
   if (kind === 'antes') {   // texto 2, aprovado em 17/12
     const card = (label, r) => `<div class="jwnum two"><span>${label}</span><b>${range(r)}</b></div>`;
     const more = baby.sex ? `${f.art}${nm} fica mais tempo ${f.ac}` : `${nm} passa mais tempo sem dormir`;
     return `<div class="jwtop"><h3 id="jwT">${more} na última janela do dia</h3><button class="tri" data-jw="i" aria-label="${WHEN_TITLE}">i</button></div>`
       + card('Outras janelas', ref) + card('Última janela do dia', pre)
       + '<p class="jwwhy">Vem dos registros dos últimos 14 dias.</p>'
-      + '<button class="save" data-jw="ok">Entendi</button>';
+      + tail;
   }
   const title = first ? `Parabéns, com os registros de sono ${f.da} ${nm}, agora o Soneca conseguiu calcular a janela de sono ${f.dela}.`
     : `Nova janela de sono ${f.da} ${nm}`;
@@ -383,7 +409,7 @@ export function newWinHtml(kind, baby, ref, before, pre) {
     + (first ? '' : '<span class="jwlbl">Agora:</span>')
     + `<div class="jwnum${first ? '' : ' after'}"><b>${range(ref)}</b><span>${f.ac}</span></div>`
     + (!first && before ? `<p>Antes: ${range(before)}.</p>` : '')
-    + '<button class="save" data-jw="ok">Entendi</button>';
+    + tail;
 }
 export const WHEN_TITLE = 'Quando a janela muda?';
 export function whenHtml(baby) {
