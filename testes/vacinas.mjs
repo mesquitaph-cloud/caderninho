@@ -23,9 +23,9 @@ ok(!/em dia|pendente|recomendamos|normal|já deveria|tomou\?|<input|<select|data
 ok(!/capi/i.test(html), 'sem a capivara');
 ok((html.match(/class="vl"/g) || []).length === (html.match(/class="vok"/g) || []).length, 'cada linha tem o seu círculo');
 const chaves = linhas.map(l => l.k);
-ok(new Set(chaves).size === chaves.length && chaves.join() === ('bcg-0,hepb-0,vsr-0,penta-2,vip-2,rota-2,pneumo-2,menc-3,menb-3,penta-4,vip-4,rota-4,pneumo-4,menc-5,menb-5,'
+ok(new Set(chaves).size === chaves.length && chaves.join() === ('bcg-0,hepb-0,penta-2,vip-2,rota-2,pneumo-2,menc-3,menb-3,penta-4,vip-4,rota-4,pneumo-4,menc-5,menb-5,'
   + 'penta-6,vip-6,pneumo-6,rota-6,gripe-6,covid-6,fa-6,covid-7,covid-9,fa-9,pneumo-12,acwy-12,menb-12,scr-12,varicela-12,hepa-12,'
-  + 'dtp-15,vip-15,hib-15,scr-15,varicela-15,hepa-15,hepa-18,dtp-48,vip-48,varicela-48,fa-48,dengue-48,acwy-60,pneumo20-60'), 'chaves gravadas no banco, sem repetir e sem mudar');
+  + 'dtp-15,vip-15,hib-15,scr-15,varicela-15,hepa-15,hepa-18,dtp-48,vip-48,varicela-48,fa-48,dengue-48,acwy-60'), 'chaves gravadas no banco, sem repetir e sem mudar');
 
 const dose = (dose_key, lot = null) => ({ dose_key, given_on: '2026-12-01', lot });
 const marcada = vacinasHtml(baby('2026-08-20'), NOW, [dose('penta-4', 'AB<12'), dose('vip-4')]);
@@ -62,7 +62,7 @@ const L = k => linhas.find(l => l.k === k);
 ok(!atrasada(L('penta-2'), '2026-10-13', NOW) && atrasada(L('penta-2'), '2026-10-12', NOW), 'no 15º dia depois dos 2 meses ainda não; no 16º, sim');
 ok(!atrasada(L('bcg-0'), '2026-12-13', NOW) && atrasada(L('bcg-0'), '2026-12-12', NOW), 'ao nascer: a partir do 16º dia');
 ok(!atrasada(L('penta-4'), '2026-09-30', NOW) && !atrasada(L('penta-2'), null, NOW), 'antes da idade ou sem nascimento: nunca');
-ok(['vsr-0', 'rota-6', 'fa-6', 'hib-15', 'acwy-60', 'pneumo20-60'].every(k => !atrasada(L(k), '2018-01-01', NOW)), 'o que só vale em alguns casos nunca fica "atrasada"');
+ok(['rota-6', 'fa-6', 'hib-15', 'acwy-60'].every(k => !atrasada(L(k), '2018-01-01', NOW)), 'o que só vale em alguns casos nunca fica "atrasada"');
 ok(atrasada(L('rota-2'), '2026-03-01', NOW) && !atrasada(L('rota-2'), '2025-12-01', NOW) && !atrasada(L('rota-4'), '2024-12-01', NOW), 'rotavírus: depois do prazo a marca sai');
 ok(!atrasada(L('penta-2'), '2026-12-31', Date.parse('2027-03-15T12:00')) && atrasada(L('penta-2'), '2026-12-31', Date.parse('2027-03-16T12:00')), 'nascido no dia 31: 2 meses no fim de fevereiro');
 const quantas = (b, d = []) => (vacinasHtml(b, NOW, d).match(/>atrasada</g) || []).length;
@@ -73,3 +73,11 @@ ok(atrasada(L('varicela-15'), '2025-08-01', NOW) && !atrasada(L('varicela-15'), 
 ok(atrasada(L('hepa-15'), '2025-08-01', NOW) && !atrasada(L('hepa-15'), '2025-08-01', NOW, new Set(['hepa-12'])), 'hepatite A: idem');
 ok(atrasada(L('varicela-48'), '2020-01-01', NOW, new Set(['varicela-12'])) && !atrasada(L('varicela-48'), '2020-01-01', NOW, new Set(['varicela-12', 'varicela-15'])), 'catapora aos 4 anos: coberta só com as duas anteriores');
 ok(vacinasCard(baby('2026-08-08'), [], NOW).includes('class="vprox">4 meses<') && vacinasCard(baby('2026-08-20'), [], NOW).includes('Próximas · 4 meses'), 'cartão com atrasada: só a idade');
+
+// Dose já anotada antes (Patrick, 28/12): frase embaixo e fora de "Próximas".
+const trecho = (k, ks) => vacinasHtml(baby('2025-09-01'), NOW, ks.map(x => dose(x))).match(new RegExp(`data-vac="${k}".*?</li>`, 's'))[0];
+ok(['varicela-15', 'hepa-15'].every((k, i) => trecho(k, [['varicela-12', 'hepa-12'][i]]).includes('Anotada aos 12 meses<')), 'anotada aos 12: a frase aparece na linha de 15');
+ok(trecho('varicela-48', ['varicela-12', 'varicela-15']).includes('Anotada aos 12 e 15 meses<') && !trecho('varicela-48', ['varicela-12']).includes('Anotada') && !trecho('varicela-48', ['varicela-15']).includes('Anotada'), 'catapora de 4 anos: só com as duas');
+ok(!trecho('varicela-15', ['varicela-12', 'varicela-15']).includes('Anotada aos'), 'marcada a própria dose, vale a data dela');
+const k15 = proximas('2025-09-01', ['varicela-12', 'hepa-12'].map(k => dose(k)), NOW).l.map(l => l.k);
+ok(k15.includes('scr-15') && !k15.includes('varicela-15') && !k15.includes('hepa-15'), 'anotada antes: fora de "Próximas"');
