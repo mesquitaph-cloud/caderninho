@@ -5,7 +5,7 @@
 //   abriu             { logado }  primeira abertura deste aparelho com o app que grava eventos
 //   sessao            { logado }  abriu o app, no máximo uma vez por dia (dia do celular) por aparelho: é o que
 //                                 mostra quem volta em 24 h (item 174)
-//   tela              { passo }   cada passo da entrada, uma vez: boas_vindas, ja_tenho_conta, bebe, mama,
+//   tela              { passo }   cada passo da entrada, uma vez: boas_vindas, ja_tenho_conta, tenho_convite, pular, bebe, mama,
 //                                 quem, gancho, agora, sono, janela, login, quase
 //   entrar_toque      { metodo }  tocou em entrar: google, apple ou email
 //   codigo_enviado    {}          o código por e-mail saiu

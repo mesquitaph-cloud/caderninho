@@ -32,7 +32,7 @@ export const NAP_LENGTHS = [['30', 'Até 30 min'], ['60', '30 min a 1h'], ['120'
 export function blank(via = 'novo') {
   return { via, k: 'bebe', name: '', birth: '', sex: null, feed: null, milk: null, food: null,
     sleep: null, at: '', nap: null, sat: '', night: ONB_NIGHT_DEFAULT, alert: null,
-    pname: '', role: null, side: null, fam: '' };
+    pname: '', role: null, side: null, fam: '', skip: false };
 }
 
 // Guardar e ler. O que vai para o aparelho é só o que a pessoa respondeu (o aceite da tela final não vai:
@@ -82,7 +82,9 @@ export function entryRoute({ session, profile, terms, invite, families, saved })
 // Telas: bebe, mama, mamadeira (só mamadeira), comida (6 meses ou mais), quem (só para quem começou por
 // "Começar"), gancho, agora (acordada ou dormindo?), acordada e janela, ou dormindo e dormindo2, login (só sem
 // conta), quase. "Pular" em agora, acordada ou dormindo limpa a resposta de sono e cai direto no login.
+// skip (item 234): tocou em "Pular" nas Boas-vindas; sobra só o login e "Quase pronto", sem perguntas.
 export function onbSteps(O, { session = false, months = null } = {}) {
+  if (O.skip) return session ? ['quase'] : ['login', 'quase'];
   const s = ['bebe', 'mama'];
   if (O.feed === 'bottle' || O.feed === 'both') s.push('mamadeira');
   if (months !== null && months >= 6) s.push('comida');

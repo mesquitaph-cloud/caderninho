@@ -285,6 +285,61 @@ await caso('app-nativo-e-lembrete', async page => {
   ok(w === true, 'depois do login, a preferência do aviso é gravada no perfil');
 });
 
+// Item 234: "Pular" e "Tenho um convite" nas Boas-vindas.
+await caso('pular', async page => {
+  await abrir(page, 'onb-novo');
+  await esperaTela(page, 'scrWelcome'); await page.click('#wSkip');
+  await esperaTela(page, 'scrLogin');
+  ok(!(await vis(page, 'loginFlow')), 'Pular vai ao login de sempre (logo), sem perguntas');
+  await page.click('#loginBack'); await esperaTela(page, 'scrWelcome');
+  ok(await ls(page, 'cad-onb') === null, 'voltar desfaz o Pular');
+  await page.click('#wSkip'); await esperaTela(page, 'scrLogin');
+  await page.reload(); await esperaTela(page, 'scrLogin');
+  ok(await vis(page, 'loginTop'), 'reabriu no meio: volta ao login, com a seta');
+  await page.click('#googleBtn');
+  await esperaTela(page, 'scrOnb');
+  ok(await passo(page) === 'quase', 'depois de entrar: direto em "Quase pronto"');
+  ok(!(await page.locator('#scrOnb .back[data-onb], #scrOnb .onbsteps').count()), 'sem voltar e sem passos');
+  await page.click('.oinv'); await esperaTela(page, 'scrPaste');
+  await page.click('#backPaste'); await esperaTela(page, 'scrOnb');
+  await quasePronto(page, {});
+  ok((await page.evaluate(() => window.testeT.babies.length)) === 0, 'família criada sem bebê');
+});
+
+await caso('pular-mas-tinha-convite', async page => {
+  await abrir(page, 'onb-novo');
+  await esperaTela(page, 'scrWelcome'); await page.click('#wSkip');
+  await page.click('#googleBtn'); await esperaTela(page, 'scrOnb');
+  await page.click('.oinv'); await page.fill('#pasteIn', 'https://soneca.app.br/?convite=teste-convite');
+  await page.click('#fPaste .save'); await esperaTela(page, 'scrInvite');
+  await page.click('#skipInvite'); await esperaTela(page, 'scrOnb');
+  ok(await passo(page) === 'quase', '"Agora não" volta a "Quase pronto"');
+  await page.click('.oinv'); await page.fill('#pasteIn', 'https://soneca.app.br/?convite=teste-convite');
+  await page.click('#fPaste .save'); await esperaTela(page, 'scrInvite');
+  await page.check('#okInvite'); await page.click('#acceptInvite');
+  await esperaTela(page, 'scrMain');
+  ok(!(await escritas(page)).includes('rpc:create_family'), 'o convite não cria família');
+});
+
+await caso('tenho-um-convite', async page => {
+  await abrir(page, 'onb-novo');
+  await esperaTela(page, 'scrWelcome'); await page.click('#wInvite');
+  await esperaTela(page, 'scrPaste');
+  await page.fill('#pasteIn', 'link errado'); await page.click('#fPaste .save');
+  ok((await page.locator('#errPaste').innerText()).startsWith('Não achei um convite'), 'link inválido avisa');
+  await page.click('#backPaste'); await esperaTela(page, 'scrWelcome');
+  await page.click('#wInvite'); await page.fill('#pasteIn', 'https://soneca.app.br/?convite=teste-convite'); await page.click('#fPaste .save');
+  await esperaTela(page, 'scrLogin');
+  await page.click('#loginBack'); await esperaTela(page, 'scrPaste');
+  ok(await ls(page, 'cad-invite') === null, 'voltar do login descarta o convite colado');
+  await page.fill('#pasteIn', 'https://soneca.app.br/?convite=teste-convite'); await page.click('#fPaste .save');
+  await page.click('#googleBtn');
+  await esperaTela(page, 'scrName'); await page.fill('#nameIn', 'Pessoa Convidada'); await page.click('#fName .save');
+  await esperaTela(page, 'scrInvite'); await page.check('#okInvite'); await page.click('#acceptInvite');
+  await esperaTela(page, 'scrMain');
+  ok(!(await escritas(page)).includes('rpc:create_family'), 'entrou pela família, sem criar outra');
+});
+
 await browser.close(); srv.kill();
 console.log(falhas ? '\n' + falhas + ' falha(s).' : '\nTudo certo.');
 process.exit(falhas ? 1 : 0);

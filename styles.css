@@ -1422,6 +1422,10 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 /* Onboarding v02 (18/11): Boas-vindas, "Quem fez o Soneca", gancho do sono, janela de sono, "está dormindo" e o
    login no fim. Títulos centralizados; a capivara ocupa o espaço em branco quando a tela não tem outra. */
 .screen.mid,#scrOnb{min-height:calc(100dvh - 72px)}
+/* Item 234: o "Pular" das Boas-vindas e o "Tenho um convite" de "Quase pronto" na linha da seta de voltar. */
+#scrWelcome{position:relative}
+.wskip{position:absolute;top:12px;right:-8px}
+.onbtop .oinv{margin-left:auto;margin-right:-8px}
 .midin{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
 .midin .capi{width:120px;height:auto;stroke-width:2px;overflow:visible}
 .midin .capi.big{width:150px}

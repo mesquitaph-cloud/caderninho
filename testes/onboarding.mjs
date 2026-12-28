@@ -74,3 +74,14 @@ ok(minutosText(30 * 1000) === '1 minuto' && minutosText(80 * MIN) === '1h20', '1
 // 6. Aviso da soneca tardia: noite menos 3 h (regra provisória). Padrão da pergunta: 20h.
 ok(ONB_NIGHT_DEFAULT === 20 && napWarnHour(20) === 17 && napWarnHour(18) === 15, 'noite às 20h: depois das 17h (18h: 15h)');
 ok(napWarnText(20) === 'Tome cuidado com sonecas que comecem depois das 17h: podem atrapalhar o sono da noite.', 'texto do aviso, como na nota');
+
+// Item 234: "Pular" nas Boas-vindas. Sem perguntas: só o login e "Quase pronto".
+{
+  const P = { ...blank('novo'), k: 'login', skip: true };
+  ok(String(onbSteps(P, { session: false })) === 'login,quase', 'pular sem conta: login e Quase pronto');
+  ok(String(onbSteps(P, { session: true })) === 'quase', 'pular, já com conta: só Quase pronto');
+  ok(hasAnswers(P) && rota({ saved: P }) === 'resume', 'fechou no login depois de Pular: volta ao login');
+  ok(resumeStep(P, onbSteps(P, { session: true })) === 'quase', 'depois de entrar: Quase pronto');
+  let g; onbSave(P, (k, v) => { g = v; });
+  ok(onbLoad(() => g).skip === true, 'a marca do Pular fica guardada');
+}

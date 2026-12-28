@@ -182,12 +182,13 @@ async function loadFamilies() {
 /* ---------- login ---------- */
 let loginEmail = '';
 // A tela de login. No fim do onboarding (flow), com a seta de voltar, os passos e o título com o nome do
-// bebê; fora dele ("Já tenho conta", convite, conta apagada), o logo de sempre. fromWelcome: dá para voltar às Boas-vindas.
-function showLogin(flow, fromWelcome) {
+// bebê; fora dele ("Já tenho conta", "Pular", convite, conta apagada), o logo de sempre. back: para onde a seta
+// volta fora do onboarding; sem ele, não há seta.
+function showLogin(flow, back) {
   const inFlow = !!(flow && O);
   $('loginFlow').hidden = !inFlow; $('loginBrand').hidden = inFlow;
-  $('loginTop').hidden = !(inFlow || fromWelcome);
-  $('loginBack').onclick = inFlow ? () => onbGo(-1) : () => show('scrWelcome');
+  $('loginTop').hidden = !(inFlow || back);
+  $('loginBack').onclick = inFlow ? () => onbGo(-1) : back;
   if (inFlow) {
     $('loginH').textContent = 'Guarde a rotina ' + deName({ name: O.name, sex: O.sex });
     $('loginDots').innerHTML = dotsHtml(onbSteps(O, { session: false, months: monthsOld(O.birth, Date.now()) }), 'login');
@@ -485,10 +486,28 @@ $('scrName').addEventListener('click', e => {
   const b = e.target.closest('[data-role],[data-side],[data-more]');
   if (b && kinTap(b)) kinDraw($('kinSlot'));
 });
-// Boas-vindas: "Começar" abre as perguntas do bebê; "Já tenho conta" vai ao login.
+// Boas-vindas: "Começar" abre as perguntas do bebê; "Já tenho conta" vai ao login. "Tenho um convite" e
+// "Pular" são do item 234.
+const toWelcome = () => show('scrWelcome');
 $('wStart').onclick = () => onbStart('start', 'novo');
-$('wLogin').onclick = () => { umaVez('tela:ja_tenho_conta', 'tela', { passo: 'ja_tenho_conta' }); showLogin(false, true); };
-$('backPaste').onclick = () => { show('scrLoading'); startApp(); };
+$('wLogin').onclick = () => { umaVez('tela:ja_tenho_conta', 'tela', { passo: 'ja_tenho_conta' }); showLogin(false, toWelcome); };
+// "Tenho um convite": nas Boas-vindas e no "Quase pronto" de quem pulou.
+function openPaste() { err('errPaste'); $('pasteIn').value = ''; show('scrPaste'); $('pasteIn').focus(); }
+$('wInvite').onclick = () => { umaVez('tela:tenho_convite', 'tela', { passo: 'tenho_convite' }); openPaste(); };
+$('backPaste').onclick = () => {
+  if (!st.user) return toWelcome();
+  if (O?.skip) return show('scrOnb');
+  show('scrLoading'); startApp();
+};
+// "Pular": sem perguntas, direto ao login. A marca fica guardada para, depois de entrar (o Google sai da
+// página), quem não tem família cair em "Quase pronto". Voltar desfaz.
+$('wSkip').onclick = () => {
+  novSeen();
+  umaVez('tela:pular', 'tela', { passo: 'pular' });
+  onbFrom = 'start'; O = { ...blank('novo'), k: 'login', skip: true }; role = roleSide = null; roleMore = false;
+  onbDraw();
+};
+const skipLogin = () => showLogin(false, () => { onbClear(); O = null; toWelcome(); });
 
 /* ---------- aceites (015) ---------- */
 // A prova de cada aceite fica no banco (conta, tipo, versão, data e hora); ninguém edita nem apaga.
@@ -600,7 +619,10 @@ $('fPaste').addEventListener('submit', e => {
   const s = $('pasteIn').value.trim();
   const tok = (s.match(/[?&]convite=([\w-]+)/) || [])[1] || (/^[\w-]{20,}$/.test(s) ? s : null);
   if (!tok) return err('errPaste', 'Não achei um convite nesse link. Confira com quem te convidou.');
-  $('pasteIn').value = ''; lsSet('cad-invite', tok); showInvite(tok);
+  $('pasteIn').value = ''; lsSet('cad-invite', tok);
+  // Sem conta, o convite fica guardado e a pessoa entra primeiro, como no link; voltar o descarta.
+  if (!st.user) return showLogin(false, () => { lsSet('cad-invite', null); openPaste(); });
+  showInvite(tok);
 });
 
 /* ---------- criar família: uma pergunta por tela ---------- */
@@ -646,11 +668,11 @@ function onbDraw() {
   onbPut();
   const passo = onbFrom !== 'profile' && passoDe(k);
   if (passo) umaVez('tela:' + passo, 'tela', { passo });
-  if (k === 'login') return showLogin(true);
+  if (k === 'login') return O.skip ? skipLogin() : showLogin(true);
   const f = forms(O.sex), now = Date.now();
   // Voltar: não há na primeira tela de quem já tem conta (não tem para onde).
-  const canBack = i > 0 || onbFrom === 'profile' || !st.user;
-  let h = `<div class="onbtop">${canBack ? `<button type="button" class="back" data-onb="back" aria-label="Voltar">${BACK_SVG}</button>` : '<span class="back"></span>'}${dotsHtml(steps, k)}</div>`;
+  const canBack = !O.skip && (i > 0 || onbFrom === 'profile' || !st.user);
+  let h = `<div class="onbtop">${canBack ? `<button type="button" class="back" data-onb="back" aria-label="Voltar">${BACK_SVG}</button>` : '<span class="back"></span>'}${O.skip ? '<button type="button" class="link oinv" data-onb="paste">Tenho um convite</button>' : dotsHtml(steps, k)}</div>`;
   const big = (key, opts) => `<div class="big">${opts.map(([v, txt, ic]) => `<button type="button" data-pick="${key}" data-v="${v}" aria-pressed="${O[key] === v}">${ic || ''}<span>${txt}</span></button>`).join('')}</div>`;
   const capi = `<div class="onbcapi">${CAPI}</div>`;
   if (k === 'bebe') h += `<h1>Sobre o bebê</h1><form id="fOnb">`
@@ -753,7 +775,7 @@ $('scrOnb').addEventListener('click', async e => {
   if (kinTap(b)) { onbPut(); $('oKin').innerHTML = kinHtml(); return; }
   if (b.dataset.onb === 'back') return onbGo(-1);
   if (b.dataset.onb === 'next') return onbGo(1);
-  if (b.dataset.onb === 'paste') { err('errPaste'); show('scrPaste'); return $('pasteIn').focus(); }
+  if (b.dataset.onb === 'paste') return openPaste();
   if (b.dataset.onb === 'skip') { O.k = skipSleep(O, onbStepsNow()); return onbDraw(); }
   if (b.dataset.sex) { O.sex = O.sex === b.dataset.sex ? null : b.dataset.sex; return onbDraw(); }
   // Como mama, mamadeira e outros alimentos: um toque escolhe e passa para a próxima.
