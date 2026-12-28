@@ -2226,6 +2226,8 @@ body{overflow-x:hidden}
 [data-quarto] .trk .trd .tpick b{font-size:22px}
 /* Mamadas em tela estreita: "10,5 mamadas" nas duas colunas não cabe a 22 px */
 @media (max-width:374px){[data-quarto] .trk .trd .tpick.tcnt b{font-size:20px}}
+/* Mamadeira: "240 ml de leite materno" passa da coluna por 1 ou 2 px a 13 px */
+@media (max-width:374px){[data-quarto] .trk .trd .tpick.tml .tx{font-size:12px;white-space:nowrap}}
 [data-quarto] svg.trc .shelf-line{fill:var(--shelf)}
 [data-quarto] .arm>.tkl{background:var(--surface);border-radius:20px;padding:10px}
 

@@ -337,10 +337,9 @@ function feedItems(win, rows) {
     return o;
   }), { avg });
 }
-// O i de 3 cartões das mamadas (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
+// O i de 2 cartões das mamadas (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
 // interruptor. Os outros cartões de mamadas não têm i.
 const MAM_I = {
-  'm-ml': 'ml de mamadeira anotados por dia.',
   'm-mle': 'Média de ml por mamadeira anotada.',
   'm-int': 'Do começo de uma mamada ao começo da próxima.',
 };
@@ -371,6 +370,24 @@ function minCard({ t, its, week, card }) {
     + bars({ its: its.map(x => ({ ...x, min: x.minBr / HOUR })), series: [['min', 'tb-feed']], max, step: max > 4 ? 2 : 1, fmt: v => v + 'h', sel, week, name: 'Tempo no peito por dia', pick: 'psel', avg: avg / HOUR }));
 }
 
+// Cartão Mamadeira por dia (item 196): o total de ml por dia na média da tela à esquerda e o do dia tocado à
+// direita, com leite materno e fórmula embaixo quando o bebê toma os dois. Dia sem ml anotado conta como os
+// outros na média e, tocado, mostra "—".
+function mlCard({ t, its, week, card, split }) {
+  const { sel, cur, when } = picked(t, 'msel', its, week), avg = its.avg;
+  const parts = split ? [['mlMat', 'tb-feed', 'de leite materno', 'leite materno'], ['mlFor', 'tb-feed2', 'de fórmula', 'fórmula']] : [['ml', 'tb-feed2']];
+  // A fórmula é o que falta para o total quando não há mamadeira sem tipo: arredondadas sozinhas, as duas linhas
+  // podiam somar 1 ml a menos que o número de cima.
+  const lines = x => { const mat = Math.round(x.mlMat), known = Math.abs(x.mlMat + x.mlFor - x.ml) < .001;
+    return [mat + ' ml ' + parts[0][2], (known ? Math.round(x.ml) - mat : Math.round(x.mlFor)) + ' ml ' + parts[1][2]]; };
+  const box = (d, x, cls) => col(d, x.ml ? Math.round(x.ml) + ' ml' : '—', split && x.ml ? lines(x) : [], cls);
+  const right = cur ? box(when, cur, ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.ml)), 100);
+  return card('m-ml', 'Mamadeira por dia', pairBox(box('média por dia', avg), right, ' tml')
+    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 400 ? 200 : 100, fmt: String, sel, week, h: 120, name: 'Mamadeira por dia, em ml', pick: 'msel', avg: avg.ml })
+    + (split ? '<div class="trl">' + parts.map(([, cls, , leg]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>' : ''));
+}
+
 function mamCards({ t, win, evs, now, rule, milk }) {
   const week = t.mode === 'w', rows = feedRows(win.days, evs, now, rule, milk), past = rows.filter(r => !r.today);
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
@@ -388,15 +405,11 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   let h = '';
   h += countCard({ t, its, week, card, both });
   if (has('minBr')) h += minCard({ t, its, week, card });
-  // Mamadeira (ml)
   if (has('ml')) {
-    const mx = niceMax(top(x => x.ml), 100);
-    h += card('m-ml', 'Mamadeira (ml)', read(per, cur.ml ? Math.round(cur.ml) + ' ml' : '—', split ? `${Math.round(cur.mlMat)} ml de leite materno · ${Math.round(cur.mlFor)} ml de fórmula` : '')
-      + chart(split ? [['mlMat', 'tb-feed'], ['mlFor', 'tb-feed2']] : [['ml', 'tb-feed2']], 0, mx, mx > 400 ? 200 : 100, String, 'ml de mamadeira por dia')
-      + (split ? leg(['tb-feed', 'leite materno'], ['tb-feed2', 'fórmula']) : ''));
+    h += mlCard({ t, its, week, card, split });
     // ml por mamadeira
     const my = niceMax(top(x => x.mlEach), 50);
-    h += card('m-mle', 'ml por mamadeira', read(per, cur.mlEach ? Math.round(cur.mlEach) + ' ml' : '—')
+    h += card('m-mle', 'Cada mamadeira', read(per, cur.mlEach ? Math.round(cur.mlEach) + ' ml' : '—')
       + chart([['mlEach', 'tb-feed2']], 0, my, 50, String, 'ml por mamadeira'));
   }
   // Intervalo entre mamadas
