@@ -900,7 +900,7 @@ mesmos, porque o texto cita os itens pelo número.
     da tela (sem hoje) dividido pelo número de mamadeiras com ml, e não a média das médias dos dias; à direita, o
     dia ou a semana tocada (`t.esel`). Saiu o botão i. Linha tracejada na média. Dia sem mamadeira com ml não entra
     na conta (tocado, mostra "—"). Testes em `testes/tendencias-cada-mamadeira.mjs`.
-  - **Cartão Intervalo entre mamadas (item 196, 27/12):** duas partes, "De dia" e "Maior intervalo à noite", cada
+  - **Cartão Intervalo entre mamadas (item 196, 27/12):** duas partes, "De dia" e "Mais tempo sem mamar à noite" (título trocado em 28/12; antes "Maior intervalo à noite"), cada
     uma com "em média" à esquerda, o dia ou a semana tocada à direita e o seu gráfico; o toque num gráfico vale para
     os dois (`t.isel`). De dia: a média de todos os intervalos que começam de dia nos dias da tela, sem hoje (não a
     média das médias). À noite: a média do maior intervalo de cada noite, sem a noite em curso; noite sem intervalo
