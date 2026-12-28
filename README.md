@@ -861,6 +861,11 @@ mesmos, porque o texto cita os itens pelo número.
     despertares; à direita, a noite ou a semana tocada (`t.dsel`). Tempo acordado: do "acordou" de cada despertar
     ao próximo "dormiu" da mesma noite; sem despertar, a linha não aparece. Noite tocada em `--c-wakes-on`, linha
     tracejada na média, tracinho na base na noite com 0 despertares.
+  - **Cartão Mamadas (item 196, 27/12):** à esquerda, "média por dia" das mamadas (dias da tela com registro, sem
+    hoje, uma casa decimal); à direita, o dia ou a semana tocada (`t.csel`). Embaixo do número, peito e mamadeira
+    quando o bebê usa os dois, ou noite e dia quando usa um só. Linha tracejada na média; dia tocado em
+    `--c-feed-on` e `--c-feed2-on`. Cada parcela é arredondada sozinha e a soma pode diferir 0,1 do total. Os
+    outros cartões da guia continuam seguindo o dia tocado. Testes em `testes/tendencias-mamadas.mjs`.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).

@@ -235,7 +235,7 @@ function picked(t, key, its, week) {
   return { sel, cur, when: !cur ? '' : cur.today ? 'hoje, até agora' : week ? rangeTitle(cur.d, cur.e) : dLong(cur.d) };
 }
 const col = (d, n, lines, cls = '') => `<div><span class="td">${d}</span><b${cls}>${n}</b>${lines.map(x => `<span class="tx">${x}</span>`).join('')}</div>`;
-const pairBox = (left, right) => `<div class="trd" aria-live="polite"><div class="trpair tpick">${left}${right}</div></div>`;
+const pairBox = (left, right, cls = '') => `<div class="trd" aria-live="polite"><div class="trpair tpick${cls}">${left}${right}</div></div>`;
 // "13h 20min" (texto aprovado; o dur() do app escreve "13h20").
 const hmin = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + 'min' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'min'; };
 
@@ -322,9 +322,12 @@ export function feedRows(days, evs, now, rule, milk) {
   });
 }
 const FEED_SUM = ['n', 'nBr', 'nBo', 'nDay', 'nNight', 'minBr', 'ml', 'mlMat', 'mlFor', 'left', 'right'];
+// avg: a média por dia da tela (item 196), com os dias com registro e sem hoje, igual no dia a dia e na semana.
 function feedItems(win, rows) {
-  if (!win.weeks) return rows;
-  return win.weeks.map(w => {
+  const past = rows.filter(r => !r.today && r.any), avg = {};
+  for (const k of FEED_SUM) avg[k] = mean(past, r => r[k]);
+  if (!win.weeks) return Object.assign([...rows], { avg });
+  return Object.assign(win.weeks.map(w => {
     const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), o = { d: w.a, e: w.e, n: 0 };
     for (const k of FEED_SUM) o[k] = mean(rec, r => r[k]) || 0;
     const nMl = sum(rec, r => r.nMl);
@@ -332,7 +335,7 @@ function feedItems(win, rows) {
     o.ivDay = mean(rec.flatMap(r => r.gDay), x => x) || 0;
     o.ivNight = mean(rec.filter(r => r.gNight.length), r => r.ivNight) || 0;
     return o;
-  });
+  }), { avg });
 }
 // O i de 3 cartões das mamadas (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
 // interruptor. Os outros cartões de mamadas não têm i.
@@ -343,6 +346,20 @@ const MAM_I = {
 };
 const miBox = (k, title) => `<div class="trib"><div><b>${title}</b><p>${MAM_I[k]}</p></div></div>`;
 const unit = (n, one, many) => (n === 1 ? one : many);
+
+// Cartão Mamadas (item 196): a média da tela à esquerda e o dia tocado à direita, com a divisão embaixo do número:
+// peito e mamadeira quando o bebê usa os dois; noite e dia quando usa só um.
+function countCard({ t, its, week, card, both }) {
+  const { sel, cur, when } = picked(t, 'csel', its, week), avg = its.avg;
+  const parts = both ? [['nBr', 'tb-feed', 'no peito', 'peito'], ['nBo', 'tb-feed2', 'na mamadeira', 'mamadeira']]
+    : [['nNight', 'tb-feed', 'à noite'], ['nDay', 'tb-feed2', 'de dia']];
+  const box = (d, x, fmt, cls) => { const n = fmt(x.n); return col(d, n + ' ' + unit(n === '1' || n === '1,0' ? 1 : 2, 'mamada', 'mamadas'), parts.map(([k, , say]) => fmt(x[k]) + ' ' + say), cls); };
+  const right = cur ? box(when, cur, week ? dec : String, ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.n)), 4);
+  return card('m-cnt', 'Mamadas', pairBox(box('média por dia', avg, oneDec), right, ' tcnt')
+    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h: 120, name: 'Mamadas por dia', pick: 'csel', avg: avg.n })
+    + '<div class="trl">' + parts.map(([, cls, say, leg = say]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>');
+}
 
 function mamCards({ t, win, evs, now, rule, milk }) {
   const week = t.mode === 'w', rows = feedRows(win.days, evs, now, rule, milk), past = rows.filter(r => !r.today);
@@ -359,11 +376,7 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
   const top = k => Math.max(...its.map(k));
   let h = '';
-  // Mamadas
-  const nTot = cur.nBr + cur.nBo, nn = week ? dec(cur.n) : String(cur.n), nMax = niceMax(top(x => x.n), 4);
-  h += card('m-cnt', 'Mamadas', read(per, nn + ' ' + unit(nn, 'mamada', 'mamadas'), both ? `${num(cur.nBr)} no peito · ${num(cur.nBo)} na mamadeira` : `${num(cur.nNight)} à noite · ${num(cur.nDay)} de dia`)
-    + chart(both ? [['nBr', 'tb-feed'], ['nBo', 'tb-feed2']] : [['nNight', 'tb-feed'], ['nDay', 'tb-feed2']], 0, nMax, nMax > 8 ? 4 : 2, String, 'Mamadas por dia', 120)
-    + (both ? leg(['tb-feed', 'peito'], ['tb-feed2', 'mamadeira']) : leg(['tb-feed', 'à noite'], ['tb-feed2', 'de dia'])));
+  h += countCard({ t, its, week, card, both });
   // Tempo no peito
   if (has('minBr')) {
     const mx = niceMax(top(x => x.minBr / MIN), 60);
@@ -498,7 +511,7 @@ function taskCardsHtml({ t, evs, routines, start, end, today }) {
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
-// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, info }); o app guarda e troca.
+// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
 export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
