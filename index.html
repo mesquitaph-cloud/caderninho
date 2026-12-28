@@ -190,6 +190,7 @@
 <!-- Botões de registro, presos em cima das abas. A faixa do sono ou da mamada em andamento sai do botão
      dela (app.js, renderStrip); Outros abre uma linha com os outros registros logo acima. -->
 <div class="dock" id="dock" hidden><div class="din" id="din">
+  <span class="tray" id="tray" aria-hidden="true"></span>
   <div class="strip" id="strip"></div>
   <div class="btns" id="grid"></div>
 </div></div>
@@ -204,7 +205,7 @@
   <div class="in">
     <button data-tab="trends"><span class="ic"><span data-i="trends"></span></span>Tendências</button>
     <button data-tab="mb"><span class="ic"><span data-i="album"></span></span>Meu bebê</button>
-    <button data-tab="home"><span class="ic"><span data-i="diary"></span></span>Diário</button>
+    <button data-tab="home"><span class="liga" aria-hidden="true"><i class="l"></i><i class="r"></i></span><span class="ic"><span data-i="diary"></span></span>Diário</button>
     <button data-tab="family"><span class="ic"><span data-i="menu"></span></span>Família</button>
     <button data-tab="profile"><span class="ic"><span data-i="profile"></span></span>Perfil</button>
   </div>

@@ -58,16 +58,16 @@
    (data-quarto no index.html); o site, os guias e os termos seguem com as cores de cima. */
 :root[data-quarto]{
   --bg:#FFFAF3;--surface:#FFFFFF;--surface2:#F8EFE3;--ink:#4A3522;--muted:#7C6048;--line:#F0E6DA;
-  --wood:#E7CDAC;--shelf:#CDA67A;--wood-dark:#D2B28B;--bar:#F4E3CD;--bar-ink:#6F5239;--bar-ico:#4A3522;--chip:#F8EFE3;--star:#F3E6D0;--band-sleep:#8DB9E4;
+  --wood:#E7CDAC;--shelf:#CDA67A;--wood-dark:#D2B28B;--bar:#F4E3CD;--liga:#E7CDAC;--bar-ink:#6F5239;--bar-ico:#4A3522;--chip:#F8EFE3;--star:#F3E6D0;--band-sleep:#8DB9E4;
   --feed:#BDE5CF;--sleep:#BFDCF6;--diaper:#FFE3A8;--pump:#DDF3E6;--other-btn:#FFFAF3;--other-btn-ink:#5A4636;}
 @media (prefers-color-scheme:dark){:root[data-quarto]:not([data-theme="light"]){
   color-scheme:dark;--bg:#14172B;--surface:#1A1D33;--surface2:#2D3047;--ink:#E6E1DA;--muted:#A3A5BC;--line:#2A2D47;
-  --wood:#3F425B;--shelf:#62668A;--wood-dark:#2D3047;--bar:#20233A;--bar-ink:#B1B3C8;--bar-ico:#D6C48D;--chip:#1D2038;--star:#D6C48D;--band-sleep:#A9A2D6;
+  --wood:#3F425B;--shelf:#62668A;--wood-dark:#2D3047;--bar:#20233A;--liga:#5C607F;--bar-ink:#B1B3C8;--bar-ico:#D6C48D;--chip:#1D2038;--star:#D6C48D;--band-sleep:#A9A2D6;
   --feed:#28503D;--sleep:#443F6B;--diaper:#5E4B20;--pump:#24454C;--pump-ink:#A9DCE2;--other:#2B2F4A;--other-ink:#D5D8EA;--other-btn:#2B2F4A;--other-btn-ink:#D5D8EA;
   --c-sleep:#8E86C0;--c-nap:#B3ACD6;--c-diaper:#D0AC6C;--link:#E8B48F;--curve:#4D5070;--curve-mid:#8285A5;--band:#23264A;--scrim:rgba(6,7,18,.6);--crop-dim:rgba(20,23,43,.78);}}
 :root[data-quarto][data-theme="dark"]{
   color-scheme:dark;--bg:#14172B;--surface:#1A1D33;--surface2:#2D3047;--ink:#E6E1DA;--muted:#A3A5BC;--line:#2A2D47;
-  --wood:#3F425B;--shelf:#62668A;--wood-dark:#2D3047;--bar:#20233A;--bar-ink:#B1B3C8;--bar-ico:#D6C48D;--chip:#1D2038;--star:#D6C48D;--band-sleep:#A9A2D6;
+  --wood:#3F425B;--shelf:#62668A;--wood-dark:#2D3047;--bar:#20233A;--liga:#5C607F;--bar-ink:#B1B3C8;--bar-ico:#D6C48D;--chip:#1D2038;--star:#D6C48D;--band-sleep:#A9A2D6;
   --feed:#28503D;--sleep:#443F6B;--diaper:#5E4B20;--pump:#24454C;--pump-ink:#A9DCE2;--other:#2B2F4A;--other-ink:#D5D8EA;--other-btn:#2B2F4A;--other-btn-ink:#D5D8EA;
   --c-sleep:#8E86C0;--c-nap:#B3ACD6;--c-diaper:#D0AC6C;--link:#E8B48F;--curve:#4D5070;--curve-mid:#8285A5;--band:#23264A;--scrim:rgba(6,7,18,.6);--crop-dim:rgba(20,23,43,.78);}
 /* Ninar (item 121): azul claro de dia, lilás à noite */
@@ -2204,7 +2204,19 @@ body{overflow-x:hidden}
 
 /* Os botões de registro e a barra de baixo: uma peça só, com uma prateleira entre os dois */
 [data-quarto] .dock{background:var(--bar);border:0;border-radius:26px 26px 0 0;-webkit-backdrop-filter:none;backdrop-filter:none;padding:14px 16px 12px}
-[data-quarto] .din::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:4px;border-radius:2px;background:var(--shelf)}
+/* A aba Diário ligada aos botões (item 213): uma bandeja de madeira atrás da fileira (e da faixa, se houver), que
+   desce por um pescoço até a aba, com os mesmos cantos curvos da .neck. Fica no lugar da antiga prateleira. Ao abrir
+   o Diário ela sobe da aba (app.js, ligaTo). */
+[data-quarto] .tray{position:absolute;inset:-7px -7px -8px;z-index:-1;border-radius:24px;background:var(--liga);pointer-events:none}
+[data-quarto] .tray.ghost{position:fixed;inset:auto;z-index:4}
+[data-quarto] .tabbar [data-tab="home"]{position:relative;z-index:0}
+.liga{position:absolute;left:0;right:0;top:-12px;bottom:-2px;z-index:-1;border-radius:0 0 18px 18px;background:var(--liga);pointer-events:none;visibility:hidden}
+.liga::before{content:"";position:absolute;left:0;right:0;top:-1.5px;height:2px;background:var(--liga)}
+.liga i{position:absolute;top:0;width:10px;height:10px}
+.liga .l{left:-10px;background:radial-gradient(circle at 0 100%,transparent 9.5px,var(--liga) 10px)}
+.liga .r{right:-10px;background:radial-gradient(circle at 100% 100%,transparent 9.5px,var(--liga) 10px)}
+.tabbar [aria-current="page"] .liga{visibility:visible}
+body.pop-open .tray,body.pop-open .liga{opacity:0}
 [data-quarto] .rb{border-radius:18px}
 /* Item 228: o botão preso ao cartão fica com o alto reto (a regra acima o arredondava de novo e abria um degrau na
    emenda). Com o Outros aberto, o cartão some e o botão volta a ser arredondado. Tocado, não encolhe: soltaria do cartão. */
@@ -2224,6 +2236,7 @@ body{overflow-x:hidden}
 [data-quarto] .tabbar button{color:var(--bar-ink)}
 [data-quarto] .tabbar [aria-current="page"]{color:var(--ink)}
 [data-quarto] .tabbar [aria-current="page"] .ic{background:var(--wood);color:var(--bar-ico)}
+[data-quarto] .tabbar [data-tab="home"][aria-current="page"] .ic{background:none}
 
 /* Tendências */
 [data-quarto] #paneTrends .capi{display:none}
