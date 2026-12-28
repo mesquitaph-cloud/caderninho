@@ -58,6 +58,8 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot, phone, onPush, st
   // Um "Acordou" tocado na tela de bloqueio que o celular não conseguiu enviar: grava com o login do app,
   // a não ser que o sono já tenha um "Acordou" (o botão, outra pessoa ou a própria tela). true = resolvido.
   async function sendPending(s) {
+    if (s.moves?.length && !await sendMoves(s)) return false;
+    if (!s.woke) return true;
     if (s.lull) return sendLull(s);
     // Com a chave, vai pela mesma função do botão: ela enfileira os envios e não grava em dobro.
     if (s.key) {
@@ -73,6 +75,19 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot, phone, onPush, st
     if (done?.length) return true;
     const { error } = await sb.from('entries').insert({ family_id: s.family, baby_id: s.baby, kind: 'wake', at });
     return !error;
+  }
+
+  // "Coloquei no berço" e "Voltou para o colo" que o celular não conseguiu enviar (item 146): soma os toques
+  // aos que o sono já tem, sem repetir.
+  async function sendMoves(s) {
+    const { data, error } = await sb.from('entries').select('places').eq('id', s.sleep).limit(1);
+    if (error) return false;
+    if (!data?.length) return true;
+    const places = data[0].places || [];
+    const extra = s.moves.filter(m => !places.some(x => x.t === m.t));
+    if (!extra.length) return true;
+    const r = await sb.from('entries').update({ places: [...places, ...extra].sort((a, b) => a.t - b.t) }).eq('id', s.sleep);
+    return !r.error;
   }
 
   // "Voltar a ninar" que o celular não conseguiu enviar: começa a ninada com o login do app, a não ser que já
@@ -132,7 +147,7 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot, phone, onPush, st
     pushing = now.on;
     if (!now.on) return unregister();
     const cur = parse((await plugin.get())?.state);
-    const shown = cur && !cur.woke ? `${cur.baby}:${cur.sleep}:${cur.start}` : null;
+    const shown = cur && !cur.woke ? `${cur.baby}:${cur.sleep}:${cur.start}${cur.place === 'berco' ? ':b' : ''}` : null;
     const args = { p_device: phone.id, p_family: now.family, p_platform: r.platform, p_secret: phone.secret,
       p_token: r.token || null, p_activity: r.activity || null, p_shown: shown };
     // Com quem está logado: outra conta no mesmo celular cadastra de novo.
@@ -167,6 +182,14 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot, phone, onPush, st
   async function show() {
     const r = await plugin.get();
     let cur = parse(r?.state);
+    if (cur?.moves?.length && !cur.woke) {
+      // O botão ainda pode estar enviando.
+      if (Date.now() - cur.moves.at(-1).t < 15000) return;
+      if (!await sendMoves(cur)) return;
+      await snapshot()?.reload(cur.baby);
+      delete cur.moves;
+      await put(cur);
+    }
     if (cur?.woke) {
       // O botão ainda está enviando (o plugin avisa quando termina): não grava ao mesmo tempo que ele.
       if (cur.key && !cur.sent && !cur.failed && Date.now() - cur.woke < 15000) return;
@@ -195,7 +218,7 @@ export function sleepLock({ plugin, sb, url, apikey, snapshot, phone, onPush, st
       key = !error && typeof data === 'string' ? data : null;
     }
     // Sempre reenvia: se a pessoa fechou a Atividade ou a notificação, ela volta ao abrir o app.
-    await put({ sleep: sleep.id, baby: now.baby, family: now.family, start: sleep.start, key, url, apikey, ...(lull ? { lull: true } : {}), ...(same && cur.from ? { from: cur.from } : {}) });
+    await put({ sleep: sleep.id, baby: now.baby, family: now.family, start: sleep.start, key, url, apikey, ...(!lull && sleep.place ? { place: sleep.place } : {}), ...(lull ? { lull: true } : {}), ...(same && cur.from ? { from: cur.from } : {}) });
   }
 
   // Uma conversa por vez; um pedido durante outra roda mais uma no fim.

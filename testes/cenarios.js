@@ -853,6 +853,42 @@ if (CEN === 'antes' || CEN === 'app-antes') {
   }
 }
 
+// "berco" (item 146, rascunho): a Helena dorme agora desde 13:10; ?no=antes|berco|colo (o sono de agora),
+// ?marcado=todo|pouco|nada (quantos dos dias anteriores têm lugar anotado). Ninadas antes de parte dos sonos.
+if (CEN === 'berco') {
+  const P = new URLSearchParams(location.search), no = P.get('no') || sessionStorage.getItem('teste-no') || 'antes', marcado = P.get('marcado') || 'todo';
+  rmWhere(e => (e.kind === 'sleep' || e.kind === 'wake') && at(e) >= dia(0, 12, 0));
+  rmWhere(e => at(e) > NOW);
+  add(dia(0, 13, 10), 'sleep');
+  const sl = entries.filter(e => e.kind === 'sleep' && at(e) < dia(0, 13, 0)).sort((a, b) => at(a) - at(b));
+  const dias = marcado === 'todo' ? 40 : marcado === 'pouco' ? 2 : -1;
+  sl.forEach((e, i) => {
+    const d = Math.round((sod(NOW) - sod(at(e))) / DAY), w = entries.filter(x => x.kind === 'wake' && at(x) > at(e)).sort((a, b) => at(a) - at(b))[0];
+    if (i % 2 === 0) add(at(e) - [25, 18, 32, 15, 22][i % 5] * MIN, 'ninar', { duration_min: [25, 18, 32, 15, 22][i % 5], author_id: ME });
+    if (d > dias || !w || i % 7 === 3) return;   // um ou outro sono sem lugar
+    const lap = [10, 20, 35, 15, 45][i % 5], len = (at(w) - at(e)) / MIN;
+    e.places = len > lap + 10 ? [{ t: at(e) + lap * MIN, p: 'berco' }] : [{ t: at(e), p: 'colo' }];
+    e.lap_min = Math.round(Math.min(lap, len));
+  });
+  const cur = entries.find(e => e.kind === 'sleep' && at(e) === dia(0, 13, 10));
+  if (no === 'berco') cur.places = [{ t: dia(0, 13, 35), p: 'berco' }];
+  if (no === 'colo') cur.places = [{ t: dia(0, 13, 35), p: 'berco' }, { t: dia(0, 14, 5), p: 'colo' }];
+  const hoje = entries.filter(e => e.kind === 'sleep' && at(e) >= dia(0) && at(e) < dia(0, 13, 0)).sort((x, y) => at(y) - at(x));
+  const fim = e => entries.filter(x => x.kind === 'wake' && at(x) > at(e)).sort((x, y) => at(x) - at(y))[0];
+  const min = e => Math.round((at(fim(e)) - at(e)) / MIN);
+  if (P.get('lista')) {   // do mais novo ao mais antigo: antigo, todo colo, todo berço, com trocas
+    const [a1, a2, a3, a4] = hoje;
+    a1.places = undefined; a1.lap_min = 15;
+    a2.places = [{ t: at(a2), p: 'colo' }]; a2.lap_min = min(a2);
+    a3.places = [{ t: at(a3), p: 'berco' }]; a3.lap_min = null;
+    a4.places = [{ t: at(a4) + 20 * MIN, p: 'berco' }, { t: at(a4) + 50 * MIN, p: 'colo' }]; a4.lap_min = 20 + min(a4) - 50;
+  }
+  if (P.get('antigo')) { hoje[0].places = undefined; hoje[0].lap_min = 15; }
+  if (P.get('ninar') === '0') rmWhere(e => e.kind === 'ninar');
+  for (const e of entries) if (e.kind === 'sleep' && !e.places) e.places = null;   // a coluna do supabase/051
+  entries.sort((a, b) => at(a) - at(b));
+}
+
 // Perfil (prévia de 27/12): &eu=Nome troca o nome de quem abre (para testar nome comprido); &kin=avoa&lado=mae escolhe o
 // "Você é" (mae, pai, avoa, avo, tia, tio, prima, primo, baba, outro) e o lado (mae, pai); &familias=2 põe uma segunda família.
 {

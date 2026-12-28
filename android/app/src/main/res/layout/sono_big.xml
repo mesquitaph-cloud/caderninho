@@ -16,6 +16,10 @@
                 android:textColor="@color/sono_time" android:textSize="32sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"/>
         </LinearLayout>
     </LinearLayout>
-    <TextView android:id="@+id/sono_wake" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center"
-        android:background="@drawable/sono_botao" android:text="@string/sono_acordou" android:textColor="@color/sono_botao_texto" android:textSize="14sp" android:fontFamily="sans-serif-medium" android:layout_marginTop="8dp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:orientation="horizontal" android:layout_marginTop="8dp">
+        <TextView android:id="@+id/sono_place" android:layout_width="146dp" android:layout_height="match_parent" android:gravity="center" android:maxLines="1" android:visibility="gone"
+            android:background="@drawable/sono_botao_contorno" android:textColor="@color/sono_time" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:layout_marginEnd="8dp"/>
+        <TextView android:id="@+id/sono_wake" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center"
+            android:background="@drawable/sono_botao" android:text="@string/sono_acordou" android:textColor="@color/sono_botao_texto" android:textSize="14sp" android:fontFamily="sans-serif-medium"/>
+    </LinearLayout>
 </LinearLayout>

@@ -16,7 +16,7 @@
 //   guardado seguem a regra antiga (acima); os outros, a noite e as sonecas da regra nova.
 // Nesta versão Sono, Mamadas, Fraldas e Tarefas (item 59) têm conteúdo; Ordenha mostra "Em construção". O Peso saiu daqui
 // para a aba Meu bebê (item 89).
-import { HOUR, MIN, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, ICON, rangeTitle, sleepIntervals, LONG_SLEEP } from './util.js';
+import { HOUR, MIN, addDays, startOfDay, dur, esc, MESES, DIAS, CAPI, CAPI_PLAIN, ICON, rangeTitle, sleepIntervals, LONG_SLEEP, placeParts, placeSum, lullsOf } from './util.js';
 import { nights, nightName } from './noites.js';
 import { OLD_RULE, bounds, napsOf } from './noite.js';
 import { daySlots } from './tarefas.js';
@@ -160,8 +160,8 @@ const hit = (i, x, w, H, pick = '') => `<rect class="hit" ${pick ? `data-tin="${
 // pick (item 196): o dia tocado vem em cor mais forte, sem a moldura, hoje só mais
 // claro (item 231), e o toque avisa de qual cartão foi (pick é o campo de t que guarda o dia dele). avg: a linha da média.
 // zero: diz as colunas em que 0 é um número anotado, e não falta, e ganham um tracinho na base.
-function bars({ its, series, max, step, fmt, sel, week, h = 96, name, pick, avg = null, zero = () => false }) {
-  const H = h, cw = VW - L - R, ch = H - T - B, n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66));
+function bars({ its, series, max, step, fmt, sel, week, h = 96, name, pick, avg = null, zero = () => false, dates = true }) {
+  const H = dates ? h : h - B + 8, cw = VW - L - R, ch = H - T - (dates ? B : 8), n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66));
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${esc(name)}">`;
   for (let g = 0; g <= max; g += step) { const y = T + ch - ch * g / max; s += `<line class="gl" x1="${L}" x2="${VW - R}" y1="${f1(y)}" y2="${f1(y)}"/><text x="${L - 5}" y="${f1(y + 3)}" text-anchor="end">${fmt(g)}</text>`; }
   s += `<rect class="shelf-line" x="${L}" y="${T + ch}" width="${cw}" height="3" rx="1.5"/>`;   // a prateleira (item 214)
@@ -174,7 +174,7 @@ function bars({ its, series, max, step, fmt, sel, week, h = 96, name, pick, avg 
     }
     if ((it.today || zero(it)) && series.every(([k]) => !(it[k] > 0))) s += `<rect class="${series[0][1]}" x="${f1(x)}" y="${T + ch - 3}" width="${f1(bw)}" height="3" rx="1.5"/>`;   // hoje sem número, ou noite com 0 despertares: o traço no chão marca a coluna
     s += '</g>';
-    s += label(x + bw / 2, H, its, i, week, i === sel);
+    if (dates) s += label(x + bw / 2, H, its, i, week, i === sel);
     s += hit(i, L + slot * i, slot, H, pick);
   });
   if (avg) { const y = f1(T + ch - ch * avg / max); s += `<line class="tavg" x1="${L}" x2="${VW - R}" y1="${y}" y2="${y}"/>`; }
@@ -287,6 +287,48 @@ function longCard({ t, its, week, card }) {
   const max = niceMax(Math.max(...its.map(x => x.longest / HOUR)), 2);
   return card('long', 'Maior sono seguido', pairBox(left, right)
     + bars({ its: its.map(x => ({ ...x, longest: x.longest / HOUR })), series: [['longest', 'tb-night']], max, step: 2, fmt: v => v + 'h', sel, week, name: 'Maior sono seguido', pick: 'lsel', avg: avg === null ? null : avg / HOUR }));
+}
+
+// Item 146. Ninando, colo e berço. Dia de calendário (0h às 24h), como o Sono por dia: as partes do
+// sono somam o mesmo total; o ninando fica à parte.
+function placeRows(days, evs, now) {
+  const { out, open } = sleepIntervals(evs);
+  const sleeps = withOpen(out.filter(([x, y]) => y - x <= LONG_SLEEP), open, now);
+  const bySleep = new Map(evs.filter(e => e.kind === 'sleep').map(e => [e.t, e]));
+  const parts = sleeps.flatMap(([x, y]) => placeParts(bySleep.get(x), x, y));
+  const lulls = lullsOf(evs, now).map(l => [l.start, l.end]);
+  return days.map(d => {
+    const d1 = addDays(d, 1), cut = parts.map(([p, a, b]) => [p, Math.max(a, d), Math.min(b, d1)]).filter(([, a, b]) => b > a);
+    const colo = placeSum(cut, 'colo'), berco = placeSum(cut, 'berco');
+    return { d, colo, berco, sem: placeSum(cut, 'sem'), ninar: clip(lulls, d), marked: colo + berco > 0, slept: cut.length > 0 };
+  });
+}
+function placeAvg(rows) {
+  const marked = rows.filter(r => r.marked), base = marked.length ? marked : rows.filter(r => r.slept), lulled = rows.filter(r => r.ninar);
+  return { berco: mean(marked, r => r.berco), colo: mean(marked, r => r.colo), sem: mean(base, r => r.sem) || 0, ninar: mean(lulled, r => r.ninar) };
+}
+const PLACE_ROWS = [['ninar', 'ninando', 'tb-lull'], ['colo', 'colo', 'tb-lap'], ['berco', 'berço', 'tb-crib'], ['sem', 'não anotado', 'tb-nowhere']];
+function placeCol(when, x, cls = '', keys = null) {
+  const lines = PLACE_ROWS.filter(([k]) => (!keys || keys.includes(k)) && (k !== 'sem' || (x?.sem > 0 && x.marked !== false))).map(([k, n, c]) =>
+    `<span class="plr"><i class="${c}"></i><b${cls}>${x && x[k] !== null && (k === 'sem' || x[k] > 0 || k === 'ninar' || x.marked !== false) ? hmin(x[k]) : '—'}</b>${cls ? '' : ' ' + n}</span>`);
+  return `<div><span class="td">${when}</span>${lines.join('')}</div>`;
+}
+function placeCard({ t, win, its, week, card, evs, now }) {
+  const rows = placeRows(win.days, evs, now), t0 = startOfDay(now);
+  const data = week ? win.weeks.map(w => { const ds = rows.filter(r => r.d >= w.a && r.d <= w.e && r.d !== t0), a = placeAvg(ds);
+    return { d: w.a, e: w.e, berco: a.berco || 0, colo: a.colo || 0, sem: a.sem, ninar: a.ninar || 0, marked: ds.some(r => r.marked) }; })
+    : rows.map(r => ({ ...r, today: r.d === t0 }));
+  const { sel, cur, when } = picked(t, 'usel', data, week), avg = placeAvg(rows.filter(r => r.d !== t0));
+  const show = cur && (cur.marked ? cur : { ...cur, berco: null, colo: null });
+  const h = data.map(x => ({ ...x, colo: x.marked ? x.colo / HOUR : 0, berco: x.marked ? x.berco / HOUR : 0, sem: x.marked ? x.sem / HOUR : 0, ninar: x.ninar / MIN }));
+  const places = data.some(x => x.marked), lulls = data.some(x => x.ninar);
+  if (!places && !lulls) return '';
+  const step = niceMax(Math.max(...h.map(x => x.ninar)), 60);
+  const lullBars = bars({ its: h, series: [['ninar', 'tb-lull']], max: step, step, fmt: v => v ? v / 60 + 'h' : '0', sel, week, h: 64, name: 'Minutos ninando por dia', pick: 'usel' });
+  const keys = places ? null : ['ninar'];
+  return card('lugar', places ? 'Ninando, colo e berço' : 'Ninando', 'tb-night', `<div class="trd" aria-live="polite"><div class="trpair tpick">${placeCol('média por dia', avg, '', keys)}${cur ? placeCol(when, show, ' class="sel"', keys) : ''}</div></div>`
+    + (places ? bars({ its: h, series: [['colo', 'tb-lap'], ['berco', 'tb-crib'], ['sem', 'tb-nowhere']], max: niceMax(Math.max(...h.map(x => x.colo + x.berco + x.sem)), 6), step: 6, fmt: v => v + 'h', sel, week, h: 112, name: 'Sono no colo e no berço por dia', pick: 'usel', dates: false }) : '')
+    + lullBars, CAPI_ZZ);
 }
 
 /* ---------- Mamadas (item 59) ---------- */
@@ -574,7 +616,7 @@ function taskCardsHtml({ t, evs, routines, start, end, today }) {
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
-// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, psel, msel, esel, isel, bsel, fsel, info }); o app guarda e troca.
+// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, psel, usel, msel, esel, isel, bsel, fsel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
 export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
@@ -612,5 +654,6 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
   h += nightCard({ t, its, week, card });
   h += longCard({ t, its, week, card });
   h += napsCard({ t, its, week, card });
+  h += placeCard({ t, win, its, week, card: (k, title, cls, body) => `<section class="card trk"><h3>${title}</h3>${body}</section>`, evs, now });
   return h.slice(0, top) + arm(h.slice(top));
 }

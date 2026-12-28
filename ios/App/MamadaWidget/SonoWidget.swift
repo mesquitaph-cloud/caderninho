@@ -446,7 +446,20 @@ private struct SonoCartao: View {
                         .transition(parado ? AnyTransition.identity : AnyTransition.opacity.animation(.easeOut(duration: 0.25)))
                 }
             }
-            botao
+            HStack(spacing: 8) {
+                if s.fase == .dormindo, let lugar = s.place {
+                    let texto = lugar == "berco" ? "Voltou para o colo" : "Coloquei no berço"
+                    Button(intent: SonoLugarIntent()) {
+                        Text(texto).font(.footnote.weight(.medium)).foregroundStyle(ceu)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(width: 146).padding(.vertical, 11)
+                            .overlay(Capsule().stroke(ceu, lineWidth: 1))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+                botao
+            }
         }
         // O centro da onda é o centro do botão (21 acima da base).
         .background(alignment: .bottom) { Onda(passou: !lull, tamanho: 900).offset(y: 450 - 21) }

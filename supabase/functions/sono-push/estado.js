@@ -15,7 +15,7 @@ export function sleepState(rows, now) {
     if (e.kind === 'sleep') { if (!open || e.t - open.t > LONG_SLEEP) open = e; }
     else if (e.kind === 'wake') open = null;
   }
-  if (open && now - open.t <= LONG_SLEEP) return { sleep: open.id, start: open.t, lull: false };
+  if (open && now - open.t <= LONG_SLEEP) return { sleep: open.id, start: open.t, lull: false, ...('places' in open ? { place: open.places?.at(-1)?.p === 'berco' ? 'berco' : 'colo' } : {}) };
   for (let i = evs.length - 1; i >= 0; i--) {
     const e = evs[i];
     if (e.kind !== 'ninar' || e.duration_min != null) continue;
@@ -26,7 +26,7 @@ export function sleepState(rows, now) {
 }
 
 // A mesma assinatura que o app informa em "shown" (sono-bloqueio.js).
-export const signature = (baby, s) => `${baby}:${s.sleep}:${s.start}`;
+export const signature = (baby, s) => `${baby}:${s.sleep}:${s.start}${s.place === 'berco' ? ':b' : ''}`;
 const shownStart = shown => Number(shown.split(':')[2]) || 0;
 
 // O que fazer com um aparelho. "own": é quem fez a ação, e o próprio celular já cuida do cartão dele.

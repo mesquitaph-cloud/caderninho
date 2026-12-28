@@ -14,6 +14,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.View;
 import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
 import com.capacitorjs.plugins.localnotifications.TimedNotificationPublisher;
@@ -27,6 +28,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.Scanner;
 import java.util.TimeZone;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -46,6 +48,7 @@ final class Sono {
     static final String PREFS = "soneca_sono", KEY = "state", ACT_WAKE = "br.app.soneca.SONO_ACORDOU";
     static final String ACT_SLEPT = "br.app.soneca.NINAR_DORMIU", ACT_STOP = "br.app.soneca.NINAR_PARAR";
     static final String ACT_AGAIN = "br.app.soneca.VOLTAR_A_NINAR";
+    static final String ACT_PLACE = "br.app.soneca.SONO_LUGAR";
     private static final long AGAIN_FOR = 10000;
     private static final String CHANNEL = "sono_bloqueio";
     private static final int ID = 1216, JOB = 1216;
@@ -94,6 +97,8 @@ final class Sono {
         if (stateJson == null) return false;
         try {
             JSONObject next = new JSONObject(stateJson).put("url", cfg.optString("url")).put("apikey", cfg.optString("apikey"));
+            // Um toque do lugar daqui ainda por enviar vem antes do que chegou.
+            if (old != null && old.has("moves") && old.optString("sleep").equals(next.optString("sleep"))) return false;
             save(c, next);
             change(c, old, next, 0);
             return true;
@@ -371,7 +376,63 @@ final class Sono {
         v.setChronometer(R.id.sono_time, base, null, true);
         v.setOnClickPendingIntent(R.id.sono_wake, tap(c, lull ? ACT_SLEPT : ACT_WAKE, lull ? 13 : 12));
         if (lull) v.setOnClickPendingIntent(R.id.ninar_stop, tap(c, ACT_STOP, 14));
+        // Item 146: o botão do lugar, só no cartão aberto do sono e quando o app diz onde o bebê está.
+        if (layout == R.layout.sono_big) {
+            JSONObject t = load(c);
+            String place = t == null || t.isNull("place") ? "" : t.optString("place");
+            v.setViewVisibility(R.id.sono_place, place.isEmpty() ? View.GONE : View.VISIBLE);
+            if (!place.isEmpty()) {
+                v.setTextViewText(R.id.sono_place, c.getString("berco".equals(place) ? R.string.sono_colo : R.string.sono_berco));
+                v.setOnClickPendingIntent(R.id.sono_place, tap(c, ACT_PLACE, 16));
+            }
+        }
         return v;
+    }
+
+    // "Coloquei no berço" ou "Voltou para o colo": o cartão muda na hora; o toque fica guardado até o banco
+    // responder, e sem rede quem envia é o app.
+    static synchronized boolean tappedPlace(Context c) {
+        JSONObject t = load(c);
+        if (t == null || t.has("woke") || t.optBoolean("lull") || t.isNull("place")) { show(c, t); return false; }
+        try {
+            String next = "berco".equals(t.optString("place")) ? "colo" : "berco";
+            JSONArray moves = t.optJSONArray("moves");
+            if (moves == null) moves = new JSONArray();
+            moves.put(new JSONObject().put("t", System.currentTimeMillis()).put("p", next));
+            t.put("place", next).put("moves", moves);
+        } catch (JSONException e) { return false; }
+        save(c, t);
+        show(c, t);
+        return true;
+    }
+
+    static void sendPlaces(Context c) {
+        JSONObject t = load(c);
+        JSONArray moves = t == null ? null : t.optJSONArray("moves");
+        String key = t == null || t.isNull("key") ? "" : t.optString("key");
+        if (moves == null || key.isEmpty()) return;
+        JSONObject cfg = config(c);
+        String device = cfg == null || cfg.isNull("device") ? null : cfg.optString("device");
+        java.util.HashSet<Long> sent = new java.util.HashSet<>();
+        for (int i = 0; i < moves.length(); i++) {
+            JSONObject m = moves.optJSONObject(i);
+            try {
+                JSONObject json = new JSONObject().put("k", key).put("tapped_at", iso(m.optLong("t"))).put("p", m.optString("p"));
+                String r = rpc(t.optString("url"), t.optString("apikey"), "place_with_key", json, device);
+                if (r == null || !"ok".equals(r.replace("\"", ""))) break;
+                sent.add(m.optLong("t"));
+            } catch (JSONException e) { break; }
+        }
+        synchronized (Sono.class) {
+            JSONObject cur = load(c);
+            JSONArray now = cur == null ? null : cur.optJSONArray("moves");
+            if (now == null || !cur.optString("sleep").equals(t.optString("sleep"))) return;
+            JSONArray left = new JSONArray();
+            for (int i = 0; i < now.length(); i++) if (!sent.contains(now.optJSONObject(i).optLong("t"))) left.put(now.optJSONObject(i));
+            if (left.length() == 0) cur.remove("moves");
+            else try { cur.put("moves", left); } catch (JSONException e) { return; }
+            save(c, cur);
+        }
     }
 
     private static PendingIntent tap(Context c, String action, int code) {

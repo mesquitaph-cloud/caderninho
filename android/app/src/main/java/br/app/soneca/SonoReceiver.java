@@ -10,6 +10,16 @@ public class SonoReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent i) {
         String a = i.getAction();
+        if (Sono.ACT_PLACE.equals(a)) {
+            Context app = context.getApplicationContext();
+            if (!Sono.tappedPlace(app)) return;
+            SonoPlugin.changed();
+            PendingResult sending = goAsync();
+            new Thread(() -> {
+                try { Sono.sendPlaces(app); SonoPlugin.changed(); } finally { sending.finish(); }
+            }).start();
+            return;
+        }
         boolean again = Sono.ACT_AGAIN.equals(a);
         if (!again && !Sono.ACT_WAKE.equals(a) && !Sono.ACT_SLEPT.equals(a) && !Sono.ACT_STOP.equals(a)) return;
         Context c = context.getApplicationContext();

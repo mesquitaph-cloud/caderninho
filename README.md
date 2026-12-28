@@ -244,6 +244,17 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
   abrir o Soneca, que grava a ninada com a hora do toque.
 - Testes: `node testes/ninar.mjs` e `node testes/voltar-ninar-banco.mjs`.
 
+## Colo e berço (28/12, item 146, no código, falta publicar)
+
+- Com o bebê dormindo, "Coloquei no berço" e "Voltou para o colo" (faixa, tela de bloqueio e notificação),
+  quantas vezes for preciso; o app soma cada parte. Sem tocar, o sono conta no total, sem lugar anotado.
+- Sai o "Quanto tempo no colo" do sono novo e da edição; na edição, Colo | Berço vale para o sono todo
+  (item 34) e cada toque pode ser corrigido ou apagado. O `lap_min` antigo continua valendo como colo.
+- Tendências: cartão "Ninando, colo e berço". Gráficos do dia e da semana: o berço em azul próprio.
+- "Acordou" fica à direita nos cartões com dois botões. No sono novo, "Salvar" virou "Dormiu".
+- Banco: rodar `supabase/051_colo_e_berco.sql` **antes** de publicar e depois publicar a função `sono-push`.
+  Sem o 051 o botão não aparece. Os botões do cartão precisam de versão nova nas lojas.
+
 ## Ninar (29/11, item 121, no código, falta publicar)
 
 - `supabase/034_ninar.sql` já está no banco (conferido por consulta em 29/11).
