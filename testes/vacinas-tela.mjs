@@ -98,6 +98,37 @@ try {
     if (caso === 'semdata') { await page.locator('#sheet .x').click(); await page.waitForTimeout(400); await foto(page, 'meubebe-semdata'); }
     await ctx.close();
   }
+  // Marcar, guardar a data e o lote, editar e desmarcar (item 28); o cartão passa às próximas.
+  for (const [largura, scheme] of [[360, 'dark'], [360, 'light'], [390, 'dark']]) {
+    const nome = `${largura}-${scheme === 'dark' ? 'noite' : 'dia'}`;
+    const { ctx, page } = await abre({ largura, scheme });
+    const card = page.locator('#paneMb [data-act="mbVac"]');
+    ok((await card.innerText()).includes('Próximas · 4 meses') && !(await card.innerText()).includes('por idade'), `o cartão diz as próximas ${nome}`);
+    await foto(page, 'cartao-' + nome);
+    await card.click(); await page.waitForTimeout(600);
+    await page.locator('[data-vac="penta-4"] .vn b').click(); await page.waitForTimeout(250);
+    await foto(page, 'marcar-' + nome);
+    ok(await page.locator('#vacDia').inputValue() === new Date().toLocaleDateString('sv'), `a data já vem de hoje ${nome}`);
+    await page.locator('#vacLote').fill('AB1234');
+    await page.locator('.vdlg [data-v="ok"]').click(); await page.waitForTimeout(1500);
+    ok(await page.locator('.vdlg').count() === 0 && (await page.locator('#sheet .vdt').first().innerText()).includes('lote AB1234'), `salva a data e o lote ${nome}`);
+    await page.locator('[data-vac="vip-4"]').click(); await page.locator('.vdlg [data-v="ok"]').click(); await page.waitForTimeout(1500);
+    ok(await page.locator('#sheet .vdt').count() === 2, `o lote é opcional ${nome}`);
+    await foto(page, 'marcadas-' + nome);
+    await page.locator('#sheet .x').click(); await page.waitForTimeout(500);
+    ok(!(await card.innerText()).includes('Penta') && (await card.innerText()).includes('Rotavírus'), `o cartão tira o que foi marcado ${nome}`);
+    await foto(page, 'cartao-depois-' + nome);
+    await card.click(); await page.waitForTimeout(600);
+    await page.locator('[data-vac="penta-4"]').click(); await page.waitForTimeout(250);
+    ok(await page.locator('#vacLote').inputValue() === 'AB1234', `reabre com o que foi salvo ${nome}`);
+    await foto(page, 'editar-' + nome);
+    await page.locator('.vdlg [data-v="del"]').click(); await page.waitForTimeout(800);
+    ok(await page.locator('#sheet .vdt').count() === 1, `desmarcar tira a data ${nome}`);
+    await ctx.setOffline(true);
+    await page.locator('[data-vac="vip-4"]').click(); await page.locator('.vdlg [data-v="no"]').click();
+    ok(await page.locator('.vdlg').count() === 0 && await page.locator('#sheet .vdt').count() === 1, `Cancelar não muda nada ${nome}`);
+    await ctx.close();
+  }
   if (process.env.REPO_HOJE) {
     const { ctx, page } = await abre({ porta: 5229 });
     await foto(page, 'hoje-meubebe-390-noite');

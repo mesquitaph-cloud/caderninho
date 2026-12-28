@@ -51,6 +51,7 @@ const T = {
   medicines: [{ id: 'm-1', family_id: F, baby_id: B, name: 'Vitamina D', amount: '2 gotas', schedule: 'fixed', times: ['08:00:00'], every_hours: null, start_date: ymd(NOW - 30 * DAY), days: null, stopped_at: null, created_by: U.me, created_at: '2026-09-01T00:00:00Z' }],
   weights: [[0, 3250, 49], [14, 3600, 51], [33, 4450, 54], [62, 5400, 57.5], [90, 6150, 60]].map(([dd, g, cm], i) => ({ id: 'w' + i, family_id: F, baby_id: B, measured_on: ymd(NOW - (97 - dd) * DAY), grams: g, cm, note: null })),
   milestones: [{ id: 'ms1', family_id: F, baby_id: B, happened_on: ymd(NOW - 52 * DAY), title: 'Sorriu', note: null }, { id: 'ms2', family_id: F, baby_id: B, happened_on: ymd(NOW - 10 * DAY), title: 'Firmou a cabeça', note: null }],
+  vaccine_doses: [],
   questions: [{ id: 'q1', family_id: F, baby_id: B, body: 'Quando começar a introdução alimentar?', asked_on: null, answer: null, created_at: '2026-10-01T00:00:00Z' },
               { id: 'q2', family_id: F, baby_id: B, body: 'O sono da tarde está curto, é normal?', asked_on: null, answer: null, created_at: '2026-10-03T00:00:00Z' }],
   family_settings: [{ family_id: F, hidden_kinds: [] }],

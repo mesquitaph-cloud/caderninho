@@ -9,12 +9,14 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
-## Vacinas por idade (28/12, item 28, no código, falta conferir e publicar)
+## Vacinas (28/12, item 28, no código, falta conferir, rodar o SQL e publicar)
 
-Em Meu bebê, "Vacinas por idade": lista do nascimento aos 5 anos (até onde vai a curva de crescimento), só para consultar.
-Fontes: calendário do Ministério da Saúde (28/10/2026) e da SBP (2026/2027, 28/07/2026). Dados em `vacinas.js`.
-**Só publicar depois de o Patrick conferir linha a linha** (tabela no vault: `Vacinas - conferência das fontes 2026-12-28`).
-Quando um calendário mudar: ajustar `GRUPOS`, `FONTES` e `CONFERIDO` e rodar `node testes/vacinas.mjs`.
+Em Meu bebê, o cartão "Vacinas" diz as próximas pela idade e abre o calendário do nascimento aos 5 anos. A família pode
+marcar cada dose com a data e, se quiser, o lote. Sem aviso, lembrete, "atrasada" nem "em dia".
+Fontes: Ministério da Saúde (28/10/2026) e SBP (2026/2027, 28/07/2026). Dados em `vacinas.js`; as chaves das linhas
+ficam gravadas no banco e não mudam (`node testes/vacinas.mjs`).
+**Antes de publicar:** rodar `supabase/052_vacinas.sql`, conferir a Política de Privacidade (dado de saúde da criança) e o
+Patrick conferir a tabela no vault (`Vacinas - conferência das fontes 2026-12-28`).
 
 ## Aba Diário ligada aos botões de registro (28/12, item 213, no código, falta publicar)
 
