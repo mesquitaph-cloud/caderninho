@@ -745,6 +745,7 @@ svg.rp-days{display:block;width:100%;min-width:520px;height:auto}
 .cbox.nov ul{align-self:stretch;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
 .cbox.nov li{display:grid;grid-template-columns:8px 1fr;gap:8px;font-size:15px;line-height:1.45;color:var(--ink)}
 .cbox.nov .save{align-self:stretch;margin:0}
+.cbox.nov:focus{outline:none}
 /* Cartão "Tudo pronto": a última mamada (item 30) */
 .bv .bvside{background:none}.bv .bvside .opt{flex:1}
 .bv .err{margin:0}

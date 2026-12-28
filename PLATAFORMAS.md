@@ -13,6 +13,14 @@ vale para todas e o que cada uma precisa para chegar a quem usa.
 - **Banco (Supabase) e e-mails:** um só para todos. Mudança no banco vale na hora para os três, inclusive
   para o app que está na revisão da Apple.
 
+## Antes de compilar uma versão: o aviso de novidades (item 194)
+
+`npm run ios` e `npm run android` (os mesmos do Codemagic) **param** se a versão não tiver em
+`novidades.js` uma entrada com a data em que o Patrick aprovou o texto (`approved`). São no máximo 3
+tópicos de até 70 caracteres. Sem nada a contar: `{ none: 'motivo', approved: 'AAAA-MM-DD' }`.
+Cada plataforma confere a própria versão. Para testar no aparelho antes do texto aprovado:
+`npm run www` e depois `npx cap sync android` (não use isso para a versão da loja).
+
 ## Como cada um recebe a correção
 
 | | Quando a correção chega | O que precisa |
