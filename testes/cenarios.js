@@ -470,7 +470,7 @@ if (CEN === 'conta-nova' || CEN === 'app-conta-nova' || CEN.startsWith('onb-')) 
     const fid = 'f-nova', bid = 'b-nova', now = new Date().toISOString();
     T.families.push({ id: fid, name: family_name, creator_id: ME, created_at: now });
     T.family_members.push({ family_id: fid, user_id: ME, joined_at: now });
-    T.babies.push({ id: bid, family_id: fid, name: baby_name, birth_date: baby_birth, sex: null, created_at: now });
+    if (baby_name) T.babies.push({ id: bid, family_id: fid, name: baby_name, birth_date: baby_birth, sex: null, created_at: now });
     return { data: fid };
   };
   RPC.invite_info = ({ tok }) => tok === 'teste-convite' ? [{ creator_name: 'Carol', family_name: fam[0].name, is_valid: true }] : [];

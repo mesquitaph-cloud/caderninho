@@ -3,7 +3,7 @@
 -- 30 dias (troque o intervalo à vontade). Só entra quem instalou ou atualizou para a versão com eventos.
 --
 -- Fora deste funil, contados à parte na consulta 2: quem veio por convite e quem tocou em "Já tenho
--- conta" (fazem outro caminho). Revisores das lojas e celulares de teste entram na conta.
+-- conta", "Tenho um convite" ou "Pular" (fazem outro caminho). Revisores das lojas e celulares de teste entram na conta.
 --
 -- chegaram: aparelhos que foram pelo menos até o passo (quem pulou uma tela opcional conta nela);
 -- pararam_aqui: aparelhos cujo passo mais adiantado é este (no último, "registrou", são os que anotaram).
@@ -18,7 +18,7 @@ coorte as (
   where nome = 'abriu' and detalhes->>'logado' = 'false' and em >= now() - interval '30 days'),
 outro_caminho as (
   select aparelho from public.eventos
-  where nome = 'convite_aberto' or (nome = 'tela' and detalhes->>'passo' = 'ja_tenho_conta')),
+  where nome = 'convite_aberto' or (nome = 'tela' and detalhes->>'passo' in ('ja_tenho_conta', 'tenho_convite', 'pular'))),
 marcos as (
   select e.aparelho,
          case when e.nome = 'abriu' then 'abriu'
@@ -45,17 +45,18 @@ with coorte as (
   where nome = 'abriu' and detalhes->>'logado' = 'false' and em >= now() - interval '30 days'),
 caminho as (
   select e.aparelho,
-         bool_or(e.nome = 'convite_aberto') as convite,
+         bool_or(e.nome = 'convite_aberto' or (e.nome = 'tela' and e.detalhes->>'passo' = 'tenho_convite')) as convite,
+         bool_or(e.nome = 'tela' and e.detalhes->>'passo' = 'pular') as pulou,
          bool_or(e.nome = 'tela' and e.detalhes->>'passo' = 'ja_tenho_conta') as ja_tem,
          bool_or(e.nome = 'login') as entrou,
          bool_or(e.nome = 'primeiro_registro' and e.detalhes->>'origem' = 'app') as registrou
   from public.eventos e join coorte c using (aparelho)
   group by e.aparelho)
-select case when convite then 'convite' else 'já tenho conta' end as caminho,
+select case when convite then 'convite' when pulou then 'pulou' else 'já tenho conta' end as caminho,
        count(*) as aparelhos,
        count(*) filter (where entrou) as entraram,
        count(*) filter (where registrou) as registraram
-from caminho where convite or ja_tem
+from caminho where convite or ja_tem or pulou
 group by 1 order by 1;
 
 -- 3. Quem chegou ao login e não entrou: o que tentou
