@@ -27,13 +27,12 @@ export const NOVIDADES = {
       'Agora avisa se o padrão de sono do bebê muda ao longo do dia.',
     ],
   },
-  // RASCUNHO, aguarda o Patrick: só ele preenche o approved.
   '1.0.8': {
-    approved: null,
+    approved: '2026-12-28',
     items: [
+      'O Soneca está de cara nova.',
       'Marque quando o bebê vai do colo para o\u00a0berço.',
-      'Depois do Acordou, um botão para voltar a ninar.',
-      'A aba Família agora se chama Time\u00a0&\u00a0Tarefas.',
+      'Vacinas: veja as próximas e marque as já tomadas.',
     ],
   },
 };

@@ -18,9 +18,10 @@ vai dentro do app: depois de publicada a versão, não dá mais para mudar).
 1. Listar o que entrou no `main` desde a versão anterior, pelo histórico e não de memória:
    `git log origin/main --first-parent --since=<approved da entrada anterior> --format="%ad %s %b" --date=short`.
    Conferir na nota da versão anterior no vault (`02 Areas/Soneca/Versões/`) o que já foi publicado.
-2. Sugerir até 3 linhas (até 70 caracteres cada) e dizer o que ficou de fora e por quê. Primeiro, o que a
-   família passa a poder fazer; depois, o que mudou de lugar ou de nome. Ficam de fora consertos e o que se
-   percebe só de olhar. Se não houver nada, sugerir "nada a contar" com o motivo.
+2. Sugerir até 3 linhas (até 70 caracteres cada) e dizer o que ficou de fora e por quê. Só entra o que é
+   novo de verdade: função nova ou visual refeito. Ficam de fora melhorias de tela que já existia, botão
+   que aparece na hora certa, aba que mudou de nome ou de lugar, e consertos. Se não houver nada, sugerir
+   "nada a contar" com o motivo.
 3. Gravar em `novidades.js` com `approved: null`, capturar o popup (`FOTOS=pasta node
    testes/novidades-tela.mjs`), passar no `patrick-check` e mostrar ao Patrick.
 4. Só depois do sim dele, palavra por palavra, escrever a data em `approved`. Nunca preencher por conta própria.
