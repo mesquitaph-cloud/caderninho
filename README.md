@@ -831,7 +831,11 @@ mesmos, porque o texto cita os itens pelo número.
   parte; contorno = não marcada ("Hoje não" também); ponto = antes de a tarefa existir. Dia a dia: 14 dias numa
   fileira; semana a semana: 12 semanas, uma por fileira, de segunda a domingo. Hoje não entra; sem dias seguidos
   nem porcentagem; remédios fora. O i tem uma frase, sem interruptor. Pomada na troca de fralda: feita se houve
-  alguma no dia. Código em `tendencias.js` (`taskDay`, `taskCardsHtml`); testes em `testes/tarefas.mjs`; cenário
+  alguma no dia.
+  **Guia Tarefas no item 196:** no dia a dia, a data vai embaixo de cada quadrado, como nos gráficos; hoje entra, com
+  contorno tracejado e "hoje" escrito (item 231). A legenda só traz os estados que aparecem ("hoje" nela, só na
+  semana) e o i saiu.
+  Código em `tendencias.js` (`taskDay`, `taskCardsHtml`); testes em `testes/tarefas.mjs`; cenário
   `tendencias-tarefas` em `testes/cenarios.js`.
 
 - **60 · Janela de sono** (Patrick, 13/11; 1ª etapa, só a faixa da idade, no `main` pelo #94 em 13/11; 2ª

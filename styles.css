@@ -1914,7 +1914,8 @@ svg .m-lull{fill:var(--ninar)}
 
 /* Tendências, guia Tarefas (item 59): um quadrado por dia. Cheio no caramelo da marca; em parte, o mesmo caramelo mais claro; sem a tarefa, um ponto. */
 .tkg{display:grid}
-.tkg.d{grid-template-columns:repeat(var(--n,14),1fr);gap:4px}
+.tkg.d{grid-template-columns:repeat(var(--n,14),minmax(0,1fr));gap:4px}
+.tkg.d span{justify-self:center;display:flex;flex-direction:column;align-items:center;font-size:11px;line-height:1.2;color:var(--muted);white-space:nowrap}.tkg.d small{font-size:10px}
 .tkg.w{grid-template-columns:40px repeat(7,1fr);gap:4px;align-items:center}
 .tkg.w i{aspect-ratio:auto;height:24px;border-radius:7px}
 .tkg.w span{font-size:11px;color:var(--muted);text-align:center;white-space:nowrap}.tkg.w span.wk{text-align:left}
