@@ -2324,8 +2324,8 @@ html[data-quarto]{touch-action:pan-y}[data-quarto] .sheet,[data-quarto] .sheet .
 
 /* RASCUNHO item 146: colo e berço */
 :root{--c-crib:#2F6FB0;--c-lap:#C47A3D;}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-crib:#7FB0EC;--c-lap:#E0A868;}}
-:root[data-theme="dark"]{--c-crib:#7FB0EC;--c-lap:#E0A868;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-crib:#7D93DA;--c-lap:#E0A868;}}
+:root[data-theme="dark"]{--c-crib:#7D93DA;--c-lap:#E0A868;}
 svg .m-crib{fill:var(--c-crib)}svg rect.tb-crib{fill:var(--c-crib)}svg rect.tb-lap{fill:var(--c-lap)}svg rect.tb-nowhere{fill:var(--curve-mid);opacity:.55}svg rect.tb-lull{fill:var(--ninar)}
 i.tb-crib{background:var(--c-crib)}i.tb-lap{background:var(--c-lap)}i.tb-nowhere{background:var(--curve-mid);opacity:.55}i.tb-lull{background:var(--ninar)}
 .trd .trpair .plr{flex-direction:row;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);line-height:1.6;white-space:nowrap}
