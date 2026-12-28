@@ -1352,13 +1352,16 @@ function render() {
   if ($('scrMain').hidden) return;
   if (st.tab !== 'home') pullOff();
   for (const k in PANES) $(PANES[k]).hidden = k !== st.tab;
-  $('dock').hidden = st.tab !== 'home'; if (st.tab !== 'home') closePop();
+  if (st.tab !== 'home') closePop();
+  const from = ligaFrom();   // medida antes de os botões sumirem
+  $('dock').hidden = st.tab !== 'home';
   document.querySelectorAll('#tabbar [data-tab]').forEach(x => x.dataset.tab === st.tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   if (st.tab === 'family') drawFamilyPane(); else if (st.tab === 'profile') drawProfilePane();
   else if (st.tab === 'trends') drawTrendsPane();
   else if (st.tab === 'mb') drawMbPane();
   cartaoPopup();   // antes das outras janelas (item 169)
   renderHome(); renderBv(); medAlertsLater(); taskAlertsLater(); badgeLater(); winSyncLater(); sono?.later(); dockSize(); winMsgs();
+  ligaTo(st.tab === 'home', from);   // depois de a faixa estar desenhada
   checkExtras();
 }
 // Trocar de aba: começa do alto. Tocar na aba aberta volta para o alto dela. "anchor" leva até uma seção.
@@ -2592,6 +2595,38 @@ async function closeStrip() {
     const step = now => { const t = Math.min(1, (now - t0) / ms); draw(t); t < 1 ? requestAnimationFrame(step) : res(); }; requestAnimationFrame(step); });
   svg.remove(); din.classList.remove('pre', 'on'); $('strip').innerHTML = '';
   stripK = null; stripBusy = false; render();
+}
+/* ---------- a aba Diário ligada aos botões (item 213) ---------- */
+// Ao entrar no Diário, a cor sobe da aba e abre a bandeja em círculo, como a faixa do sono, por trás dos botões, que já
+// estão lá. Ao sair, a tela nova entra na hora e só a cor (uma cópia) desce de volta para a aba.
+let ligaWas = null, ligaAnims = [], ligaGhost = null;
+const ligaFrom = () => ligaWas && st.tab !== 'home' && !$('dock').hidden ? $('tray').getBoundingClientRect() : null;
+function ligaTo(on, from) {
+  const was = ligaWas; ligaWas = on;
+  if (was === null || was === on) return;   // primeira tela ou redesenho: nada se mexe
+  ligaAnims.forEach(a => a.cancel()); ligaAnims = []; ligaGhost?.remove(); ligaGhost = null;
+  if (reduceMotion()) return;
+  const tab = document.querySelector('#tabbar [data-tab="home"]'), liga = tab.querySelector('.liga');
+  const t = tab.getBoundingClientRect(), cx = t.left + t.width / 2, cy = $('tabbar').getBoundingClientRect().top;
+  const circ = (q, r) => `circle(${r}px at ${cx - q.left}px ${cy - q.top}px)`;
+  const far = q => Math.hypot(Math.max(cx - q.left, q.right - cx), cy - q.top) + 4;
+  // o pescoço cresce de baixo para cima; as margens negativas deixam as curvinhas dos lados de fora do corte
+  const neck = [{ clipPath: 'inset(100% -10px 0px -10px)', visibility: 'visible' }, { clipPath: 'inset(-2px -10px 0px -10px)', visibility: 'visible' }];
+  const ease = 'cubic-bezier(.4,0,.2,1)';
+  const go = (el, kf, duration, delay = 0, easing = ease) => ligaAnims.push(el.animate(kf, { duration, delay, easing, fill: 'backwards' }));
+  if (on) {
+    const q = $('tray').getBoundingClientRect();
+    go(liga, neck, 150);
+    go($('tray'), [{ clipPath: circ(q, 0) }, { clipPath: circ(q, far(q)) }], 340, 90);
+  } else if (from) {
+    const g = ligaGhost = document.createElement('span');
+    g.className = 'tray ghost'; g.setAttribute('aria-hidden', 'true');
+    Object.assign(g.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+    document.body.append(g);
+    const a = g.animate([{ clipPath: circ(from, far(from)), opacity: .7 }, { clipPath: circ(from, 0), opacity: 0 }], { duration: 220, easing: 'ease-out', fill: 'forwards' });
+    ligaAnims.push(a); a.finished.then(() => g.remove(), () => {});
+    go(liga, [neck[1], neck[0]], 140, 120);
+  }
 }
 // A altura das abas e dos botões, para a tela rolar até o fim sem nada escondido atrás deles.
 function dockSize() {

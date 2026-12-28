@@ -9,6 +9,10 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 - **Login:** e-mail + código de 6 dígitos (modelos "Confirm sign up" e "Magic link" usam `{{ .Token }}`).
   Entrar com Google (site e app) e com a Apple (só no app do iPhone), ligados em `config.js`.
 
+## Aba Diário ligada aos botões de registro (28/12, item 213, no código, falta publicar)
+
+No Diário, uma bandeja de madeira (`.tray`, atrás da fileira e da faixa) desce até a aba (`.liga`), com os cantos curvos da `.neck`; substitui a prateleira entre os botões e a barra e a pílula da aba Diário. A animação (`ligaTo`, no `app.js`) roda só na troca de aba e não roda com Reduzir Movimento. Com Outros aberto, o fundo some.
+
 ## Animações do sono na notificação do Android (24/12, item 129, no código, falta compilar e testar)
 
 - As mesmas do iPhone (PR #302), no cartão aberto: "Cor do sono" (Ninando → Dormindo, com o "Acordou" abrindo
@@ -900,7 +904,7 @@ mesmos, porque o texto cita os itens pelo número.
     da tela (sem hoje) dividido pelo número de mamadeiras com ml, e não a média das médias dos dias; à direita, o
     dia ou a semana tocada (`t.esel`). Saiu o botão i. Linha tracejada na média. Dia sem mamadeira com ml não entra
     na conta (tocado, mostra "—"). Testes em `testes/tendencias-cada-mamadeira.mjs`.
-  - **Cartão Intervalo entre mamadas (item 196, 27/12):** duas partes, "De dia" e "Maior intervalo à noite", cada
+  - **Cartão Intervalo entre mamadas (item 196, 27/12):** duas partes, "De dia" e "Mais tempo sem mamar à noite" (título trocado em 28/12; antes "Maior intervalo à noite"), cada
     uma com "em média" à esquerda, o dia ou a semana tocada à direita e o seu gráfico; o toque num gráfico vale para
     os dois (`t.isel`). De dia: a média de todos os intervalos que começam de dia nos dias da tela, sem hoje (não a
     média das médias). À noite: a média do maior intervalo de cada noite, sem a noite em curso; noite sem intervalo

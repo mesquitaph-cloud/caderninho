@@ -402,7 +402,7 @@ function mleCard({ t, its, week, card }) {
     + bars({ its, series: [['mlEach', 'tb-feed2']], max, step: max > 200 ? 100 : 50, fmt: String, sel, week, h: 120, name: 'Média ml por mamadeira', pick: 'esel', avg }));
 }
 
-// Cartão Intervalo entre mamadas (item 196): duas partes, de dia e o maior intervalo à noite, cada uma com a média
+// Cartão Intervalo entre mamadas (item 196): duas partes, de dia e o mais tempo sem mamar à noite, cada uma com a média
 // da tela à esquerda, o dia tocado à direita e o seu gráfico. O toque em qualquer um dos gráficos vale para os dois.
 function gapCard({ t, its, week, card }) {
   const { sel, cur, when } = picked(t, 'isel', its, week), avg = its.avg;
@@ -414,7 +414,7 @@ function gapCard({ t, its, week, card }) {
       + bars({ its: its.map(x => ({ ...x, [k]: x[k] / HOUR })), series: [[k, cls]], max, step: max > 4 ? 2 : 1, fmt: v => v + 'h', sel, week, name, pick: 'isel', avg: avg[k] / HOUR });
   };
   return card('m-int', 'Intervalo entre mamadas', part('ivDay', 'tb-feed2', 'De dia', 'Intervalo de dia entre mamadas')
-    + part('ivNight', 'tb-feed', 'Maior intervalo à noite', 'Maior intervalo à noite'));
+    + part('ivNight', 'tb-feed', 'Mais tempo sem mamar à noite', 'Mais tempo sem mamar à noite'));
 }
 
 // Cartão Lado do peito (item 196): quantas mamadas em cada lado, uma linha para cada, na média da tela à esquerda e
