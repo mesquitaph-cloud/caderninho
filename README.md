@@ -335,6 +335,9 @@ https://claude.ai/artifact/3fGq5sAq2j4kAzViFjb2Lf).
   antes de publicar.**
 - Como mama e já come outros alimentos mudam em Editar bebê. Dúvidas: a resposta se escreve embaixo de cada uma;
   respondidas vão para "Orientações do pediatra".
+- A bolinha quer dizer "já perguntei" (item 237): grava em `asked_on` e a dúvida passa para Orientações na
+  próxima vez que a tela é aberta. O relatório leva todas as não perguntadas; orientação vai só se marcada no
+  botão "Levar no relatório". Teste: `node testes/duvidas.mjs`.
 - Falta: os marcos ficaram sem entrada no app (item 89); os avisos que dizem "Família > Sono" precisam de texto novo.
 
 ## Ajustar foto (09/12, item 153)
