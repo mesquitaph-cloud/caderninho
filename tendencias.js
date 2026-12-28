@@ -215,7 +215,7 @@ function defs(k, de, c) {
   return {
     sono: 'Todo o sono de cada dia, das 0h às 24h, com a parte da noite e a das sonecas separadas. Um sono que passa da meia-noite é dividido entre os dois dias. O dia de hoje conta até agora.',
     desp: `Despertar é acordar e voltar a dormir durante a noite ${de} (${s} às ${e}), depois do primeiro sono. Acordar de uma soneca não conta.`,
-    faixa: `A família escolhe o começo e o fim da noite de cada bebê. A ${de} vai das ${s} às ${e}. Para mudar, toque em Noite do bebê, na aba Família.`,
+    faixa: `A família escolhe o começo e o fim da noite de cada bebê. A ${de} vai das ${s} às ${e}. Para mudar, toque em Noite do bebê, na aba Time\u00a0&\u00a0Tarefas.`,
     long: '<b>Vale qualquer sono</b>, da noite ou soneca. Conta no dia em que a noite começa.',
     naps: `Soneca é cada sono fora da noite ${de}, entre ${e} e ${s}.`,
   }[k];

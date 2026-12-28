@@ -31,7 +31,7 @@ Pai · Mãe · Avó · Outros ("Outros" abre o resto); no Perfil, a lista comple
 tia, tio, prima e primo vem "De que lado da família?" (Lado da mãe ou Lado do pai), guardado à parte em
 `profiles.family_side`; o lado vale por pessoa, não por bebê. Opcional ("Pode pular. Muda depois.") e de
 cada pessoa (quem entra por convite responde por si), não da família. É o mesmo campo no Perfil › Sobre você
-e em Família › Nossa família › Membros (toque em "Você"); nessa lista os outros membros aparecem com o
+e em Time & Tarefas › Nossa família › Membros (toque em "Você"); nessa lista os outros membros aparecem com o
 parentesco ("Avó, lado da mãe") e só cada um muda o próprio. Ao trocar para um parentesco sem lado, o app
 manda o lado vazio junto (o banco recusa a combinação errada).
 _Evite_: papel, tipo de usuário, relação
@@ -224,7 +224,7 @@ fixa, e o aviso da janela de sono continua só entre 6h e 18h.
 _Evite_: hora ideal de dormir, horário certo, rotina recomendada
 
 **Acompanhar o sono** (13/11, item 65):
-O interruptor da família toda (aba Família, Nossa família › Sono; no onboarding v02 não há mais pergunta
+O interruptor da família toda (aba Time & Tarefas, Nossa família › Sono; no onboarding v02 não há mais pergunta
 própria: fica ligado). Liga e desliga só a **janela de sono**: a faixa no cartão do bebê e o aviso no
 celular (que também depende do Sim de cada pessoa). Desligado, a noite do bebê continua à vista, editável
 e usada em Tendências e nos resumos. Ligado por padrão.
@@ -281,7 +281,7 @@ _Evite_: administração, aplicação
 **Remédios e horários**:
 A tela onde a família programa os remédios de um bebê e vê as doses de hoje, cada uma com caixinha.
 Abre pelo botão Remédio, por "Ver todas", no cartão de remédios da tela inicial (que mostra só as
-doses a uma hora do horário ou atrasadas sem marcar), e pela linha Remédios, em Família › Rotina.
+doses a uma hora do horário ou atrasadas sem marcar), e pela linha Remédios, em Time & Tarefas › Rotina.
 _Evite_: farmácia, receituário
 
 ## Abas
@@ -294,7 +294,7 @@ _Evite_: menu, navegação, rodapé
 **Diário** (antes "Hoje", até 13/11):
 A aba dos registros do dia a dia, no centro da barra de baixo e a que abre com o app: os botões da
 tela inicial, o cartão de remédios, a linha do tempo, o painel da semana e o resumo do mês (Dia | Semana
-| Mês). No alto, o nome e a idade do bebê levam à aba Família.
+| Mês). No alto, o nome e a idade do bebê levam à aba Time & Tarefas.
 _Evite_: home, início, painel, Hoje (nome antigo; "Hoje" continua sendo o dia de hoje)
 
 **Tendências** (13/11):
@@ -326,7 +326,7 @@ linha edita ou apaga. As curvas só mostram a linha e o ponto: o app não diz se
 de nada.
 _Evite_: normal, abaixo ou acima da curva, aba Peso (aba é a da barra de baixo)
 
-**Aba Família** (item 75, 17/11; antes eram duas abas, a do bebê e a Família):
+**Aba Time & Tarefas** (item 75, 17/11; chamava-se Família até o item 235; antes eram duas abas, a do bebê e a Família):
 Tudo o que é do bebê e da família aberta, numa aba só, nesta ordem. No alto, o nome e a idade do bebê (com
 dois bebês, a escolha fica aqui), os três números (último peso, remédios, marcos) e a fileira de atalhos
 que fica presa enquanto a tela rola: Rotina, Dados do bebê, Família. **Rotina de [nome]**: as linhas
@@ -392,7 +392,7 @@ _Evite_: marco esperado, atraso, desenvolvimento normal
 ## Consulta com o pediatra
 
 **Relatório para pediatra**:
-A folha que a família leva à consulta, emitida pelo botão "Emitir relatório para pediatra", em Família ›
+A folha que a família leva à consulta, emitida pelo botão "Emitir relatório para pediatra", em Time & Tarefas ›
 Rotina › Relatório e dúvidas. Junta o peso (em gráfico) e os marcos desde o nascimento e, do período escolhido (7, 14 ou 30
 dias, ou desde o último peso de consulta), a média por dia da rotina, os dias lado a lado, os
 sintomas e vômitos, as doses de remédio e as dúvidas que faltam perguntar. Sai em PDF pelo imprimir
@@ -401,7 +401,7 @@ registrado; não avalia o bebê nem compara com outros bebês.
 _Evite_: laudo, prontuário, ficha, exame (e "relatório" para o painel da semana e os resumos)
 
 **Dúvida**:
-O que a família quer perguntar na próxima consulta, anotado em Família › Rotina › Relatório e dúvidas quando lembra. Não mostra
+O que a família quer perguntar na próxima consulta, anotado em Time & Tarefas › Rotina › Relatório e dúvidas quando lembra. Não mostra
 quem anotou. Enquanto ninguém marca que perguntou, vai no relatório para pediatra.
 _Evite_: pergunta médica, consulta online, orientação
 
