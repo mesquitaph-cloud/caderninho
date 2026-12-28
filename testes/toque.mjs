@@ -111,6 +111,13 @@ try {
     ok(n === (reducedMotion === 'reduce' ? 1 : 0), `Salvar, movimento ${reducedMotion}: ${n} véu`);
     await ctx.close();
   }
+  for (const reducedMotion of ['no-preference', 'reduce']) {   // o "Acordou" da faixa também tem o seu check
+    const { ctx, page, cdp } = await abre({ reducedMotion });
+    await toca(cdp, page.locator('#strip [data-strip="wake"]')); await page.waitForTimeout(100);
+    const n = (await veus(page)).length;
+    ok(n === (reducedMotion === 'reduce' ? 1 : 0), `Acordou, movimento ${reducedMotion}: ${n} véu`);
+    await ctx.close();
+  }
   // Ação lenta e falha. Com movimento reduzido o Salvar não tem o check, então é o círculo que aparece.
   for (const reducedMotion of ['reduce', 'no-preference']) for (const falha of [false, true]) {
     const { ctx, page, cdp } = await abre({ reducedMotion });

@@ -12,7 +12,8 @@ const ESPERA = 60, MINIMO = 180, SOME = 120, MEXEU = 8, DEMORA = 400;
 // Botão que salva já tem o seu efeito (o check do confirmSave, marcado pelo .sgi): o véu dobraria. Com
 // movimento reduzido não há check, e ele volta. "Registrar um momento" só abre o formulário.
 const parado = matchMedia('(prefers-reduced-motion: reduce)');
-const jaConfirma = el => !parado.matches && !!el.querySelector('.sgi') && el.dataset.act !== 'mbNew';
+// O "Acordou" da faixa só ganha o .sgi no clique (wakeStrip), por isso entra pelo nome.
+const jaConfirma = el => !parado.matches && el.dataset.act !== 'mbNew' && (!!el.querySelector('.sgi') || el.matches('[data-strip="wake"]'));
 
 function alvo(t) {
   const el = t instanceof Element ? t.closest(TOCAVEL) : null;
