@@ -18,7 +18,7 @@ import { avisoMarco, avisoEscolher, avisoHtml, avisoKey } from './aviso83.js';
 import { OPINIAO_MAX, OPINIAO_TEXTO, opiniaoKey, opiniaoLer, opiniaoMostrar, opiniaoVista, opiniaoHtml } from './opiniao.js';
 import { convite35Key, convite35Ler, convite35Mostrar, convite35Fechar, convite35Encerrado, convite35Html } from './convite35.js';
 import { monthsOld, wakeRef, winText, rulerHtml, winNotice, forms, WAKE_MAX, weekWin, nearNight, nightOf, counterHtml, asleepNearNight, NAP_ASLEEP_TEXT,
-         novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml, preNight, lastNap } from './janela.js';
+         novTitle, novText, NOV_ASK, winTurn, winChange, newWinHtml, WHEN_TITLE, whenHtml, INFO_TITLE, infoHtml, preNight, lastNap, morningNap } from './janela.js';
 import { remAsk, remSeen, remPlan } from './lembrete.js';
 import { taskTimes, sameTask, daySlots } from './tarefas.js';
 import { OLD_RULE, STARTS, ENDS, ONB_STARTS, NEW_NIGHT_START, NIGHT_END, nightRule, nightNow, nightSave, nightText, deName, nightTitle } from './noite.js';
@@ -1720,7 +1720,7 @@ function winSeen(b) {
 }
 let jw = null;   // o popup de janela nova aberto
 function jwDraw() {
-  $('ask').innerHTML = `<div class="cbox jw" role="dialog" aria-modal="true" aria-labelledby="jwT">${newWinHtml(jw.kind, jw.b, jw.ref, jw.before, jw.pre)}</div>`;
+  $('ask').innerHTML = `<div class="cbox jw" role="dialog" aria-modal="true" aria-labelledby="jwT">${newWinHtml(jw.kind, jw.b, jw.ref, jw.before, jw.pre, jw.am)}</div>`;
   $('ask').hidden = false; $('ask').querySelector('.save').focus();
 }
 function winMsgs() {
@@ -1732,18 +1732,21 @@ function winMsgs() {
   const sleeps = sleepIntervals(sortedEntries()).out, bw = winOf(b, sleeps, Date.now());
   if (!bw.ref) return;
   const nk = 'cad-nov60-' + u.id, me = st.members.find(m => m.user_id === u.id);
-  const seen = winSeen(b), c = winChange(seen, bw, preOf(b, sleeps, Date.now(), bw));
+  // A soneca da manhã (item 163) também só vale para quem tem a janela própria.
+  const am = bw.own ? morningNap(sleeps, ruleOf(b), b.birth_date, Date.now(), feedTimes()) : null;
+  const seen = winSeen(b), c = winChange(seen, bw, preOf(b, sleeps, Date.now(), bw), am);
   if (lsGet(nk) == null) {
     lsSet(nk, '1');
     if (Date.parse(me?.joined_at) < NOV_DESDE) {
-      lsSet(seenKey(b), JSON.stringify(c.save));
+      // A novidade toma o lugar do popup: a soneca da manhã fica para a próxima vez.
+      lsSet(seenKey(b), JSON.stringify({ ...c.save, am: seen?.am }));
       S = { mode: 'nov60', b, title: novTitle(b), text: novText(b, bw.own), ask: !!medNotif && !winOn() };
       return openPanel(novHtml());
     }
   }
   lsSet(seenKey(b), JSON.stringify(c.save));
   if (!c.show) return;
-  jw = { kind: c.show, b, ref: c.save.r, before: seen.r, pre: c.save.n };
+  jw = { kind: c.show, b, ref: c.save.r, before: seen?.r, pre: c.save.n, am: c.am ? am : null };
   jwDraw();
 }
 $('ask').addEventListener('click', e => {

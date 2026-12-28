@@ -1,7 +1,7 @@
 // Testes da janela de sono do próprio bebê (item 60, 2ª etapa, e contador do item 73; regra aprovada pelo
 // Patrick em 16/11, prévia 13: https://claude.ai/artifact/3q6Hzf8QKppDALfn8DBthA). Sem navegador nem banco:
 // `node --no-warnings testes/janela.mjs`. Sai com erro (código 1) se algum caso falhar.
-import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, joinNaps, nearNight, nightOf, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT, preNight, lastNap } from '../janela.js';
+import { ownWindow, winTurn, babyWin, dayWindows, mergeShort, joinNaps, nearNight, nightOf, winNotice, winText, counterHtml, novTitle, novText, weekWin, reviewDay, winChange, newWinHtml, whenHtml, fmtDur, infoHtml, INFO_TITLE, asleepNearNight, NAP_LATE_TEXT, NAP_ASLEEP_TEXT, preNight, lastNap, morningNap } from '../janela.js';
 import { nightRule } from '../noite.js';
 import { addDays, localDate, HOUR, MIN } from '../util.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
@@ -271,4 +271,51 @@ ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(2
   const bb = { name: 'Helena', sex: 'F' }, wake = at(0, 16, 15);
   const n = winNotice(wake, { ref: pre, nap: HOUR, mid: pre.med, pre: true }, bb, rule);
   ok(n && n.at === wake + pre[0] - 5 * MIN, 'aviso: 5 min antes da última janela, mesmo perto da noite');
+}
+
+// A soneca da manhã mais longa (item 163). Uma soneca às 9h e outra às 14h, com um tempinho diferente por dia.
+{
+  const rule = nightRule({ night: [{ from: localDate(addDays(T, -60)), start: 19, end: 7 }] });
+  const nasc = localDate(addDays(T, -125)), at = (k, h, m = 0) => addDays(T, -k) + h * HOUR + m * MIN;
+  const dias = (n, manha, tarde) => Array.from({ length: n }, (_, i) => n - i).flatMap(k =>
+    [[at(k, 9), at(k, 9, manha + (k % 3) * 5)], [at(k, 14), at(k, 14, tarde + (k % 2) * 5)]]);
+  const conta = s => morningNap(s, rule, nasc, T + 8 * HOUR);
+  const R = reviewDay(nasc, T + 8 * HOUR), folga = Math.round((T - R) / (24 * HOUR));
+  const nap = conta(dias(21, 115, 45));
+  ok(nap && nap.map(fmtDur).join() === '2h,50 min', `manhã: padrão presente (${nap && nap.map(fmtDur).join(' x ')})`);
+  ok(!conta(dias(21, 60, 60)), 'manhã: igual à tarde, sem padrão');
+  ok(!conta(dias(21, 45, 115)), 'manhã: tarde mais longa, sem aviso');
+  ok(!conta(dias(21, 75, 55)), 'manhã: diferença menor que 30 min');
+  ok(!conta(dias(folga + 4, 115, 45)), 'manhã: 4 dias antes da revisão não bastam');
+  ok(conta(dias(folga + 5, 115, 45)), 'manhã: com 5 dias já vale');
+  ok(!conta(dias(21, 250, 45)), 'manhã: soneca de mais de 4 h não entra');
+  ok(!morningNap(dias(21, 115, 45), rule, localDate(addDays(T, -400)), T + 8 * HOUR), 'manhã: 12 meses ou mais, nada');
+  const irregular = Array.from({ length: 14 }, (_, i) => 14 - i).flatMap(k => [[at(k, 9), at(k, 9, k % 2 ? 200 : 20)], [at(k, 14), at(k, 14, 70)]]);
+  ok(!conta(irregular), 'manhã: diferença que varia demais de um dia para o outro não passa no teste');
+
+  const w = { ref: M([70, 115]), own: true }, nova = { ref: M([80, 130]), own: true };
+  const antigo = { r: M([70, 115]), own: true, ever: true, n: null };   // dados salvos pela versão anterior
+  ok(winChange(antigo, w).show === null && !winChange(antigo, w).save.am, 'manhã: dados antigos sem padrão, nada muda');
+  const a = winChange(antigo, w, null, nap);
+  ok(a.show === 'manha' && a.am && a.save.am, 'manhã: dados antigos com o padrão, abre uma vez só para ele');
+  const b = winChange(a.save, w, null, nap);
+  ok(b.show === null && !b.am && b.save.am, 'manhã: padrão que continua não reabre');
+  ok(winChange(a.save, w, null, M([150, 40])).show === null, 'manhã: tempos diferentes não reabrem');
+  const sumiu = winChange(b.save, w, null, null);
+  ok(sumiu.save.am && winChange(sumiu.save, w, null, nap).show === null, 'manhã: sumiu e voltou, não repete');
+  const c = winChange(antigo, nova, null, nap);
+  ok(c.show === 'nova' && c.am, 'manhã: com janela nova, a frase entra no mesmo popup');
+  const d = winChange(b.save, nova, null, nap);
+  ok(d.show === 'nova' && !d.am, 'manhã: janela nova depois, sem repetir a frase');
+  ok(winChange(null, w, null, nap).show === 'manha' && winChange(null, w).show === null, 'manhã: celular sem nada guardado');
+  ok(winChange({ r: null, own: false, ever: false }, w, null, nap).show === 'primeira', 'manhã: primeira janela e padrão juntos');
+
+  const bb = { name: 'Helena', sex: 'F' }, frase = 'De manhã, a soneca da Helena costuma ser mais longa: 2h, contra 50 min à tarde.';
+  const limpa = h => h.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+  ok(limpa(newWinHtml('manha', bb, w.ref, null, null, nap)) === `|${frase}|Entendi|`, 'manhã: popup só da soneca, texto aprovado');
+  ok(newWinHtml('nova', bb, nova.ref, w.ref, null, nap).includes(frase), 'manhã: frase na janela nova');
+  ok(newWinHtml('antes', bb, w.ref, null, M([130, 175]), nap).includes(frase), 'manhã: frase na última janela');
+  ok(!newWinHtml('nova', bb, nova.ref, w.ref, null).includes('De manhã'), 'manhã: sem padrão, sem frase');
+  ok(newWinHtml('manha', { name: 'Caio', sex: 'M' }, w.ref, null, null, nap).includes('a soneca do Caio'), 'manhã: masculino');
+  ok(newWinHtml('manha', { name: 'Alex', sex: null }, w.ref, null, null, nap).includes('a soneca do/a Alex'), 'manhã: sem sexo anotado');
 }

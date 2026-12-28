@@ -1005,6 +1005,12 @@ mesmos, porque o texto cita os itens pelo número.
   passa da idade para a do bebê: "A janela de sono da Ana mudou" · "Agora ela vem dos registros dela: 30
   min a 1h20 acordada. Antes, era a referência para a idade."; se o bebê já tem os dados quando a pessoa
   vê a novidade, a novidade fica no lugar dela.
+- **163 · Soneca da manhã mais longa** (Patrick, 13/12; texto aprovado em 17/12). Frase no popup do item 119:
+  "De manhã, a soneca da Helena costuma ser mais longa: 2h, contra 50 min à tarde." Regra (`morningNap` em
+  `janela.js`): 14 dias antes da revisão da semana, 5 ou mais com soneca de manhã (começa antes das 12h) e de
+  tarde, de até 4 h; diferença por dia de 30 min ou mais (teste t, p < 0,05). Só quem tem a janela própria.
+  Dita uma vez por bebê em cada celular (`am` em `cad-janela-vista-<bebê>`). Não muda a janela; nada em
+  Tendências. Capturar: `?cenario=janela&manha=1`.
 - **119 · Janela de sono muda uma vez por semana, com aviso** (Patrick, 29/11; prévia v04 e textos aprovados
   no quadro "Jornada - Janela de sono", https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v). Substitui, no
   item 60, a conta refeita a cada tela, e no item 73, a mensagem da troca de faixa. A janela é revista no

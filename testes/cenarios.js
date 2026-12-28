@@ -524,6 +524,18 @@ if (CEN === 'janela' || CEN === 'app-janela') {
   if (dias) rmWhere(e => at(e) < sod(NOW) - (+dias - 1) * DAY && (e.kind === 'sleep' || e.kind === 'wake'));
   if (noite) kid.night = [{ from: ymd(NOW - 30 * DAY), start: +noite, end: 6 }];
   T.profiles.find(p => p.id === U.me).sleep_alert = CEN === 'app-janela';
+  // Item 163: ?manha=1 põe 21 dias com a soneca da manhã de 2h e as da tarde de 50 min; ?manha=noite, também a
+  // última janela do dia mais longa (dorme às 20h).
+  if (q.get('manha')) sessionStorage.setItem('teste-manha', q.get('manha'));
+  const manha = sessionStorage.getItem('teste-manha');
+  if (manha) {
+    rmWhere(e => at(e) < NOW - 6 * 36e5 && (e.kind === 'sleep' || e.kind === 'wake'));
+    const cama = manha === 'noite' ? 20 : 19, j = d => (d % 3 - 1) * 5;
+    for (let d = 21; d >= 1; d--) {
+      add(dia(d + 1, cama), 'sleep'); add(dia(d, 7), 'wake');
+      for (const [h, m, dur] of [[8, 20, 120], [12, 10, 50], [14, 10, 50], [16, 30, 50]]) { add(dia(d, h, m), 'sleep'); add(dia(d, h, m + dur + (h < 12 ? j(d) : 0)), 'wake'); }
+    }
+  }
   // Prévia do i curto (item 101): ?nome=Bia troca o nome; ?propria=1 põe 14 dias de sonecas que dão 1h a 1h45.
   for (const k of ['nome', 'propria']) if (q.get(k)) sessionStorage.setItem('teste-' + k, q.get(k));
   if (sessionStorage.getItem('teste-nome')) { kid.name = sessionStorage.getItem('teste-nome'); kid.sex = 'F'; }
