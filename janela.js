@@ -396,15 +396,18 @@ export function whenHtml(baby) {
 // Prévia: https://claude.ai/artifact/HBS2L8nNLWrFv4zhna7P1v (seção "i curto"). bw: o weekWin; baby:
 // { name, sex }; months: a idade em meses (monthsOld). Devolve o HTML do meio da folha; o título, o
 // interruptor e o "Entendi" ficam com o app.js.
+// last (item 209): o app já reconheceu a última janela do dia diferente das outras (preNight); só então a folha
+// explica a mudança, antes e depois da última soneca. Sem o padrão a janela não muda, e a frase não entra.
 export const INFO_TITLE = 'Janela de sono';
-export function infoHtml(bw, baby, months, pre = null) {
+export function infoHtml(bw, baby, months, pre = null, last = !!pre) {
   const f = forms(baby.sex), nm = esc(baby.name), a = f.art.toLowerCase() + nm, da = f.da + ' ' + nm;
   const n = Math.max(1, NEED_DAYS - bw.valid), idade = months === 1 ? '1 mês' : months + ' meses';
   const ref = pre || bw.ref;
   const nota = pre ? 'Vem dos registros dos últimos 14 dias.'
     : bw.own ? `Vem das sonecas ${da} nos últimos 7 dias e muda conforme ${f.dela.slice(1)} cresce.`
     : `Referência para ${idade} (Cleveland Clinic). ` + (n === 1 ? 'Falta 1 dia' : 'Faltam ' + n + ' dias') + ` de sonecas anotadas para vir dos registros ${da}.`;
-  return `<p>Quanto tempo ${a} costuma ficar ${f.ac} entre um sono e outro, durante o dia.</p>`
+  return `<p>Quanto tempo ${a} costuma ficar ${f.ac} entre um sono e outro, durante o dia.`
+    + (last ? ` A última janela do dia costuma ser mais longa que as outras.` : '') + '</p>'
     + `<div class="wtoday"><b>Hoje: ${fmtDur(ref[0])} a ${fmtDur(ref[1])} ${f.ac}</b><span class="wsm">${nota}</span></div>`
     + `<p>É uma estimativa. Os sinais de sono ${da} valem mais que o relógio.</p>`;
 }

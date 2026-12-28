@@ -1615,7 +1615,7 @@ const preOf = (b, sleeps, now, bw) => bw.own ? preNight(sleeps, ruleOf(b), b.bir
 // soneca, a última do dia (pre).
 function shownWin(b, sleeps, wake, now) {
   const bw = winOf(b, sleeps, now), pre = preOf(b, sleeps, now, bw);
-  return pre && lastNap(sleeps, ruleOf(b), bw.ref, wake, now, feedTimes()) ? { ...bw, ref: pre, pre: true } : bw;
+  return pre && lastNap(sleeps, ruleOf(b), bw.ref, wake, now, feedTimes()) ? { ...bw, ref: pre, pre: true, last: true } : { ...bw, last: !!pre };
 }
 // Item 95: soneca em andamento perto da noite, a frase no pé da faixa "Dormindo há" (janela.js).
 const napWarn = (open, now, sleeps) => {
@@ -1653,7 +1653,7 @@ $('sleepWin').addEventListener('click', e => {
   const evs = sortedEntries(), { out, open } = sleepIntervals(evs);
   const w = lastWake(kinds => evs.findLast(x => kinds.includes(x.kind)) || null, liveOpen(open, now), now);
   const shown = w ? shownWin(b, out, w.t, now) : bw;
-  openPanel(`<div class="grab"></div><h3>${INFO_TITLE}</h3><div class="winfo">` + infoHtml(bw, b, monthsOld(b.birth_date, now), shown.pre ? shown.ref : null)
+  openPanel(`<div class="grab"></div><h3>${INFO_TITLE}</h3><div class="winfo">` + infoHtml(bw, b, monthsOld(b.birth_date, now), shown.pre ? shown.ref : null, shown.last)
     + '</div><button class="save" data-act="close">Entendi</button>');
 });
 // O aviso no celular: quem disse Sim no onboarding, e só com "Acompanhar o sono" ligado na família (item 65). Fica no perfil da pessoa

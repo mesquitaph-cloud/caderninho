@@ -268,6 +268,16 @@ ok(!dorme(em(17, 55), em(19, 0)) && !dorme(em(19, 5), em(19, 10)) && !dorme(em(2
   const helena = newWinHtml('antes', { name: 'Helena', sex: 'F' }, w.ref, null, pre);
   ok(helena.includes('A Helena fica mais tempo acordada na última janela do dia') && helena.includes('Outras janelas') && helena.includes('2h10 a 2h55'), 'popup: texto 2');
   ok(newWinHtml('antes', { name: 'Alex', sex: null }, w.ref, null, pre).includes('Alex passa mais tempo sem dormir na última janela do dia'), 'popup: sem sexo anotado');
+  // Item 209: a frase do i só aparece para quem tem a última janela diferente, antes e depois da última soneca.
+  const frase = 'A última janela do dia costuma ser mais longa que as outras.';
+  const own = weekWin(com, rule, nasc, now), lena = { name: 'Helena', sex: 'F' };
+  ok(own.own && infoHtml(own, lena, 4, null, !!pre).includes('durante o dia. ' + frase + '</p>'), 'i: com última janela própria, antes da última soneca');
+  const depois = infoHtml(own, lena, 4, pre);
+  ok(depois.includes(frase) && depois.includes('Vem dos registros dos últimos 14 dias.'), 'i: com última janela própria, depois da última soneca');
+  const igual = weekWin(sem, rule, nasc, now);
+  ok(igual.own && !infoHtml(igual, lena, 4, null, !!preNight(sem, rule, nasc, now)).includes('mais longa que as outras'), 'i: sem última janela própria, sem a frase');
+  const poucos = com.filter(x => x[0] >= at(3, 0)), novo = weekWin(poucos, rule, nasc, now);
+  ok(!novo.own && !preNight(poucos, rule, nasc, now) && !infoHtml(novo, lena, 4).includes('mais longa que as outras'), 'i: poucos dias anotados, sem a frase');
   const bb = { name: 'Helena', sex: 'F' }, wake = at(0, 16, 15);
   const n = winNotice(wake, { ref: pre, nap: HOUR, mid: pre.med, pre: true }, bb, rule);
   ok(n && n.at === wake + pre[0] - 5 * MIN, 'aviso: 5 min antes da última janela, mesmo perto da noite');
