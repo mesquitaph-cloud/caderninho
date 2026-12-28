@@ -1270,15 +1270,13 @@ body.pull-back .ptr svg{transition:opacity .2s}
 .tri::before{content:"";position:absolute;inset:-9px;border-radius:50%}
 .tri[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .trib{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border-radius:14px;padding:10px 12px;margin-top:-2px}
-.trib svg{flex:none;width:44px;height:36px}
 .trib div{display:flex;flex-direction:column;gap:6px;min-width:0}
 .trib p{margin:0;font-size:13px;line-height:1.4}
 .trib b{font-weight:500}
-.trib .fewr{opacity:.35}
 .trd{background:var(--surface2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .trd .td,.trd .tx{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .trd b{font-family:var(--display);font-weight:500;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
-/* Cartões Sono por dia e Sonecas (item 196): o dia tocado, no quadro e na barra, e a linha da média */
+/* Cartões Sono por dia, Sonecas e Maior sono seguido (item 196): o dia tocado, no quadro e na barra, e a linha da média */
 .trd .tpick b{font-size:22px;white-space:nowrap}
 .trd b.sel{color:var(--c-nap-on)}.trd b.selw{color:var(--c-wakes)}
 @media (max-width:374px){.trd .tpick>div:has(.selw) .td{font-size:12px;white-space:nowrap}}
@@ -1288,14 +1286,12 @@ svg.trc .on .tb-nap{fill:var(--c-nap-on)}
 svg.trc .on .tb-wake{fill:var(--c-wakes-on)}
 svg.trc .tavg{stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3;opacity:.6;pointer-events:none}
 .trpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trpair>div{display:flex;flex-direction:column;gap:2px}
-.trd .tf{font-size:12px;color:var(--muted)}
 svg.trc{width:100%;height:auto;display:block;overflow:visible}
 svg.trc text{font-family:var(--body);font-size:9.5px;fill:var(--muted)}
 svg.trc text.on{fill:var(--ink)}
 svg.trc text.mo{font-size:8.5px}
 svg.trc .gl{stroke:var(--line);stroke-width:1}
 svg.trc .hit{fill:transparent;cursor:pointer}
-svg.trc .few{opacity:.35}
 /* Hoje (item 62): a coluna a mais, só contorno tracejado e preenchimento fraco: o dia ainda não terminou */
 svg.trc .today rect{fill-opacity:.2;stroke:var(--ink);stroke-opacity:.6;stroke-width:1;stroke-dasharray:3 2}
 svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2}
