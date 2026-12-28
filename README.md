@@ -829,8 +829,8 @@ mesmos, porque o texto cita os itens pelo número.
   a "v04"; ramo `claude/tendencias-tarefas-59`, sem mudança no banco):** um cartão por tarefa programada (a guia só
   aparece se houver; "quando precisar" não conta) e um quadrado por dia: cheio = feita; mais claro = feita em
   parte; contorno = não marcada ("Hoje não" também); ponto = antes de a tarefa existir. Dia a dia: 14 dias numa
-  fileira; semana a semana: 12 semanas, uma por fileira, de segunda a domingo. Hoje não entra; sem dias seguidos
-  nem porcentagem; remédios fora. O i tem uma frase, sem interruptor. Pomada na troca de fralda: feita se houve
+  fileira; semana a semana: 12 semanas, uma por fileira, de segunda a domingo. Sem dias seguidos
+  nem porcentagem; remédios fora. Pomada na troca de fralda: feita se houve
   alguma no dia.
   **Guia Tarefas no item 196:** no dia a dia, a data vai embaixo de cada quadrado, como nos gráficos; hoje entra, com
   contorno tracejado e "hoje" escrito (item 231). A legenda só traz os estados que aparecem ("hoje" nela, só na
