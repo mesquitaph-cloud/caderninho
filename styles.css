@@ -2247,6 +2247,16 @@ body{overflow-x:hidden}
 [data-quarto] .arm>.seg3 button[aria-pressed="true"]{background:var(--wood);box-shadow:none}
 [data-quarto] .kins .opt{background:var(--surface2)}
 [data-quarto] .kins .opt.on{background:var(--wood)}
+/* Perfil (prévia de 27/12): o nome é o título, na mesma linha do conteúdo (32); "Você é" abre uma lista em 2 colunas */
+[data-quarto] #paneProfile>button.ptitle{padding:4px 14px;margin:-4px -6px 0}
+[data-quarto] #paneProfile .li .pv{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:15px;font-weight:500;text-align:right}
+[data-quarto] #paneProfile .li .pv .aschv{padding:0;color:var(--link);transition:transform .15s}
+[data-quarto] #paneProfile .li>.go.aschv{padding:0}
+[data-quarto] .kins.kg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+[data-quarto] .sheet .kins.kg+.lbl{margin:16px 0 8px}
+[data-quarto] .kins.kg .opt{min-height:48px;padding:10px 8px;text-align:center}
+[data-quarto] .kins.kg .opt:active,[data-quarto] #paneProfile .li.tg:active,[data-quarto] #paneProfile .ghost:active{transform:scale(.97)}
+[data-quarto] #paneProfile .sec>.danger-btn{margin-inline:-2px}
 
 /* As estrelas (estrelas.js, itens 214 e 229): só à noite, atrás das faixas presas, sem atrapalhar o toque. A camada é
    do tamanho do #scrMain e corta o que sobra, para nunca criar rolagem. */

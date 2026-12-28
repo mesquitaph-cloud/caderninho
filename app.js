@@ -52,7 +52,7 @@ const KEEP_DAYS = 60;
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
 // todos veem a tela de aceite de novo na próxima abertura.
 const TERMS_VERSION = '1.8', TERMS_SINCE = '03/01/2027';
-const PRIVACY_EMAIL = 'drpatrickharrisdemesquita@gmail.com';
+const PRIVACY_EMAIL = 'patrick@soneca.app.br';
 
 const st = {
   user: null, profile: null,
@@ -5119,15 +5119,16 @@ async function saveKin(c, sd) {
 function renameSheet() {
   S = { mode: 'rename' };
   openPanel(head('Seu nome') + `<div><div class="lbl">Como você quer aparecer para a família?</div><input class="field" id="rName" maxlength="40" value="${esc(st.profile.display_name)}"></div>
-    <div class="err" id="rErr" hidden></div><button class="save" data-act="saveName">Salvar</button>`);
+    <div class="err" id="rErr" hidden></div><button class="save sgo" data-act="saveName"><span class="sgi">Salvar</span></button>`);
 }
 async function saveName(btn) {
   const display_name = $('rName').value.trim();
   if (!display_name) return err('rErr', 'Escreva como você quer aparecer.');
-  busy(btn, true);
+  busy(btn, true); const conf = confirmSave(btn, CHECK);
   const { error } = await sb.from('profiles').update({ display_name }).eq('id', st.user.id);
   busy(btn, false);
-  if (error) return err('rErr', errMsg(error));
+  if (error) { conf?.cancel(); return err('rErr', errMsg(error)); }
+  await conf?.done;
   st.profile.display_name = display_name; st.names[st.user.id] = display_name;
   closeSheet(); toast('Salvo');
 }
@@ -5460,26 +5461,48 @@ async function setAllNotif(on) {
   if (!on) { remLater(); return cancelAllNotif(); }
   winSync(); medAlertsSync(); taskAlertsSync(); remLater();
 }
+// "Você é" no Perfil: uma linha com a resposta; tocar abre a folha com a lista em duas colunas, e escolher fecha
+// (parente com lado espera o lado). Em Família › Membros continua o kinEditor.
+function kinRow() {
+  const [c, sd] = myKin();
+  return `<button class="li tg" data-act="pkinOpen" aria-haspopup="dialog"><span>Você é</span><span class="pv">${esc(kinText(c, sd))}<span class="go aschv" aria-hidden="true">›</span></span></button>`;
+}
+function kinTapSheet(a, v) {
+  const [c, sd] = myKin();
+  if (a === 'pside') { saveKin(c, sd === v ? null : v); return closeSheet(); }
+  const same = c === v, fica = !same && KIN_SIDED.has(v) && !sd;
+  saveKin(same ? null : v, same ? null : sd); return fica ? kinSheet() : closeSheet();
+}
+function kinSheet() {
+  const [c, sd] = myKin();
+  S = { mode: 'kin' };
+  let h = head('Você é') + `<div class="kins kg" role="group" aria-label="Você é">${kinBtns(KINS, c, 'kin').replace(/data-kin=/g, 'data-act="pkin" data-val=')}</div>`;
+  if (KIN_SIDED.has(c)) h += `<div class="lbl">De que lado da família?</div><div class="kins kg" role="group" aria-label="De que lado da família?">${kinBtns(SIDES, sd, 'side').replace(/data-side=/g, 'data-act="pside" data-val=')}</div>`;
+  openPanel(h);
+}
 function drawProfilePane() {
   const theme = lsGet('cad-theme') || '';
   // Ordem (item 75, aprovada em 17/11): Sobre você · Notificações · Aparência · Minhas famílias · Ajuda ·
   // Privacidade · Conta. O bloco das notificações é reorganizado na etapa 5.
-  let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
-  h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
-  if (asSit()) h += `<button class="li tg" id="profAssina" data-act="assina"><span>Assinatura<small class="tsub">${linhaPerfil(asSit(), acesso?.termina_em)}</small></span><span class="go aschv" aria-hidden="true">›</span></button>`;
+  // Prévia do Perfil (27/12): o nome é o título e se toca para mudar; "Você é" é uma linha que abre a lista; sem os
+  // textos que explicam o óbvio. A assinatura fica na mesma estante, logo abaixo.
+  let h = `<button class="ptitle" data-act="rename" aria-label="Mudar o nome"><h2>${esc(st.profile.display_name)}<span class="pen" aria-hidden="true">${ICON.edit}</span></h2></button>`;
+  h += `<div class="sec">${kinRow()}`
+    + (asSit() ? `<button class="li tg" id="profAssina" data-act="assina"><span>Assinatura<small class="tsub">${linhaPerfil(asSit(), acesso?.termina_em)}</small></span><span class="go aschv" aria-hidden="true">›</span></button>` : '')
+    + '</div>';
   if (medNotif) h += notifBlock();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
-      ? `<div class="li"><span>${esc(x.name)} <small>Aberta agora</small></span></div>`
+      ? `<div class="li"><span>${esc(x.name)}${st.families.length > 1 ? ' <small>Aberta agora</small>' : ''}</span></div>`
       : `<div class="li"><span>${esc(x.name)}</span><button data-act="switchFam" data-val="${esc(x.id)}">Abrir</button></div>`).join('')
     + '<button class="ghost" data-act="newFam">Criar uma família nova</button></div>';
   h += '<div class="sec"><h4>Ajuda</h4><button class="li tg" data-act="feedback"><span>Sugestões e problemas</span><span class="go">Escrever</span></button>'
     // Item 23: a linha fica sempre aqui, só no app. O link abre a loja (o celular tira do app).
-    + (NATIVE ? `<a class="li" href="${STORE_URL}"><span>Avaliar o Soneca na ${STORE_NAME}</span><span class="go">Avaliar</span></a><p class="dim">${esc(RATE_TEXT)}</p>` : '')
+    + (NATIVE ? `<a class="li" href="${STORE_URL}"><span>Avaliar o Soneca na ${STORE_NAME}</span><span class="go">Avaliar</span></a>` : '')
     + '<div class="nicho"><div class="lbl">Indicar o Soneca</div>'
     + `<div class="invite">${esc(new URL(LINK_BASE).host)}</div>`
     + `<div class="row2">${navigator.share ? '<button class="ghost" data-act="shareApp">Compartilhar</button>' : ''}<button class="ghost" data-act="copyApp">Copiar texto</button></div>`
-    + '<div class="lbl">Para outra família com bebê. Quem abrir cria a própria família e não vê os registros desta.</div></div></div>';
+    + '</div></div>';
   const mail = subject => `mailto:${PRIVACY_EMAIL}?subject=${encodeURIComponent(subject)}`;
   const ok = st.consents.filter(c => c.kind === 'terms').pop();
   h += '<div class="sec"><h4>Privacidade</h4>' +
@@ -5491,7 +5514,7 @@ function drawProfilePane() {
     `<p class="dim">Pedidos sobre seus dados: ${esc(PRIVACY_EMAIL)}. Respondemos em até 15 dias.` +
     (ok ? ` Você aceitou a versão ${esc(ok.version)} em ${new Date(ok.created_at).toLocaleDateString('pt-BR')}.` : '') + '</p></div>';
   h += '<div class="sec"><h4>Conta</h4><button class="ghost" data-act="logout">Desconectar deste celular</button>';
-  h += '<button class="danger-btn" data-act="delAccount">Apagar minha conta</button><p class="dim">Pede um segundo toque</p></div>';
+  h += '<button class="danger-btn" data-act="delAccount">Apagar minha conta</button></div>';
   $('paneProfile').innerHTML = h;
   armarios($('paneProfile'));
 }
@@ -5503,7 +5526,7 @@ function armarios(pane) {
     if (el.matches('.li')) { el.before(arm); arm.append(el); continue; }
     const kids = [...el.children].filter(x => x.tagName !== 'H4');
     const cut = kids.findIndex(x => x.matches('.danger-btn'));
-    el.querySelector('h4').after(arm);
+    const h4 = el.querySelector('h4'); if (h4) h4.after(arm); else el.prepend(arm);
     arm.append(...(cut < 0 ? kids : kids.slice(0, cut)));
   }
 }
@@ -5697,6 +5720,7 @@ async function paneAction(a, v, btn) {
   if (a === 'kin') { const [c, sd] = myKin(); return saveKin(c === v ? null : v, c === v ? null : sd); }
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
+  if (a === 'pkinOpen') return kinSheet();
   if (a === 'theme') return setTheme(v);
   if (a === 'ninarSw') { lsSet(NINAR_NOTIF_KEY, ninarNotifOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
@@ -6126,6 +6150,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (a === 'saveBaby') return saveBaby(b);
   if (a === 'askDelBaby') return askDelBaby();
   if (a === 'saveName') return saveName(b);
+  if (S.mode === 'kin') return a === 'pkin' || a === 'pside' ? kinTapSheet(a, v) : undefined;
   if (S.mode === 'assina' && a !== 'close') return assinaAction(a, v);
   if (S.mode === 'feedback') return feedbackAction(a, v, b);
   if (S.mode === 'account') return accountAction(a);

@@ -852,3 +852,15 @@ if (CEN === 'antes' || CEN === 'app-antes') {
   };
   }
 }
+
+// Perfil (prévia de 27/12): &eu=Nome troca o nome de quem abre (para testar nome comprido); &kin=avoa&lado=mae escolhe o
+// "Você é" (mae, pai, avoa, avo, tia, tio, prima, primo, baba, outro) e o lado (mae, pai); &familias=2 põe uma segunda família.
+{
+  const Q = new URLSearchParams(location.search), me = T.profiles.find(p => p.id === ME);
+  if (Q.get('eu')) me.display_name = Q.get('eu');
+  if (Q.get('kin')) { me.caregiver = Q.get('kin'); me.family_side = Q.get('lado') || null; }
+  if (Q.get('familias') === '2') {
+    T.families.push({ id: 'f-2', name: 'Família da Vó Lúcia', creator_id: U.v, created_at: '2026-08-01T00:00:00Z' });
+    T.family_members.push({ family_id: 'f-2', user_id: ME, joined_at: '2026-08-02T00:00:00Z' }, { family_id: 'f-2', user_id: U.v, joined_at: '2026-08-01T00:00:00Z' });
+  }
+}
