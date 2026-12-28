@@ -1437,8 +1437,18 @@ async function ninarStart(btn) {
 
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
+// Virou o dia: quem estava em "hoje" continua em hoje (sem isto, o Diário ficava preso no dia de ontem).
+let shownDay = startOfDay(Date.now());
+function followDay(today) {
+  if (today === shownDay) return;
+  if (st.viewDay === shownDay) st.viewDay = today;
+  if (st.weekEnd === shownDay) st.weekEnd = today;
+  if (st.month === monthStart(shownDay, 0)) st.month = 0;
+  shownDay = today;
+}
 function renderHome() {
   const evs = sortedEntries(), now = Date.now(), b = st.baby;
+  followDay(startOfDay(now));
   $('babyBtn').innerHTML = babyIdent(b);
 
   const tabs = $('babyTabs');
@@ -4186,10 +4196,11 @@ async function badgeSync() {
 }
 
 // Tocar no aviso abre a dose. Com o app ainda abrindo, espera a família carregar.
-let alertTap = null;
+let alertTap = null, linkAt = 0;
 medNotif?.addListener('localNotificationActionPerformed', a => {
   const x = a.notification?.extra;
   alertTap = x?.dose ? x : null;
+  if (x?.dose || x?.go) linkAt = Date.now();   // o aviso tocado ganha da volta para hoje (item 216)
   if (alertTap) openAlertDose(); else if (x?.go) { remTap = x; openRemTap(); }
 });
 async function openAlertDose() {
@@ -6471,6 +6482,16 @@ $('rpPrint').onclick = printReport;
 // Uma olhada rápida em outro app (menos de 1 minuto) não recarrega: o canal ao vivo segue valendo.
 const RELOAD_AFTER = MIN;
 let hiddenAt = 0;
+// Item 216: depois de 4 horas ou mais fora, o app que ficou na memória volta ao Diário, no Dia de hoje, no
+// alto. Fica onde está se a pessoa deixou algo aberto ou pela metade, ou se um aviso tocado a leva a outra tela.
+const HOME_AFTER = 4 * HOUR;
+const leftOpen = () => $('scrMain').hidden || S || viewer || cropOpen() || ftGet() || !$('ask').hidden || !$('rpView').hidden || !$('pop').hidden
+  || [...document.querySelectorAll('input:not([type=checkbox], [type=radio]), textarea')].some(el => el.offsetParent && el.value !== el.defaultValue);
+function backToToday() {
+  if (linkAt >= hiddenAt || leftOpen()) return;
+  st.view = 'day'; st.viewDay = st.weekEnd = startOfDay(Date.now()); st.month = 0;
+  if (st.tab !== 'home') goTab('home'); else { window.scrollTo(0, 0); render(); }
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; return; }
   logOpen();
@@ -6480,6 +6501,7 @@ document.addEventListener('visibilitychange', () => {
   // pedem os registros e usam a mesma carga.
   staleEntries();
   sono?.resume();
+  if (hiddenAt && Date.now() - hiddenAt >= HOME_AFTER) backToToday();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();
   extras.stale(); extrasDue = true;
   if (st.family) loadAcesso(st.family.id).then(render);   // o corte ou a assinatura podem ter mudado

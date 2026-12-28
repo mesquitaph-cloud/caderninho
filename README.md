@@ -133,6 +133,15 @@ Aparece ao completar 7 dias com registro e de novo 30 dias depois. Regra e texto
 - **Swift, Java, SQL e a função ainda não foram compilados nem testados.** Teste: `node --no-warnings
   testes/push126.mjs`; no computador, `?cenario=app-sono` (`window.chegarPush()`).
 
+## Voltar para o dia de hoje (27/12, item 216, no código, falta publicar)
+
+Sem texto, opção nem banco novos. Testes em `testes/volta-hoje.mjs`.
+
+- Depois de **4 h ou mais** fora, o app que ficou na memória volta ao Diário, visão Dia, hoje, no alto.
+- **Fica onde estava** com folha, popup, relatório, foto, fileira "Outros", texto digitado ou cronômetro da
+  mamada abertos, fora da tela principal (entrada, onboarding) ou quando um aviso tocado abre outra tela.
+- **Virada do dia:** quem estava em "Hoje" passa a ver o dia novo, com qualquer tempo fora.
+
 ## Menos chamadas ao banco (15/12, item 184, etapa 1, no código, falta publicar)
 
 Só o app mudou: sem tela, texto nem banco novos. Motivo: o plano Free estourou o limite de logs.
