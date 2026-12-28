@@ -42,6 +42,14 @@ Q.prototype.then = function (ok, ko) {
   return Promise.resolve({ data: null, error: { message: 'teste' } }).then(ok, ko);
 };
 
+// window.testeGravaLenta = 3000 atrasa a gravação dos registros; window.testeGravaFalha = true faz ela dar erro.
+const thenGrava = Q.prototype.then;
+Q.prototype.then = function (ok, ko) {
+  if (this.t !== 'entries' || this.op !== 'insert' || !(window.testeGravaLenta || window.testeGravaFalha)) return thenGrava.call(this, ok, ko);
+  return new Promise(r => setTimeout(r, window.testeGravaLenta || 0)).then(() => window.testeGravaFalha
+    ? Promise.resolve({ data: null, error: { message: 'teste' } }).then(ok, ko) : thenGrava.call(this, ok, ko));
+};
+
 // "nascimento": a rotina vai até o dia em que a Helena nasceu (97 dias), para a aba Mês voltar até
 // julho. "sem-nascimento": o mesmo, sem a data de nascimento anotada (a aba Mês volta até o cadastro).
 if (CEN === 'nascimento' || CEN === 'sem-nascimento' || CEN === 'retro-150') {
@@ -470,7 +478,7 @@ if (CEN === 'conta-nova' || CEN === 'app-conta-nova' || CEN.startsWith('onb-')) 
     const fid = 'f-nova', bid = 'b-nova', now = new Date().toISOString();
     T.families.push({ id: fid, name: family_name, creator_id: ME, created_at: now });
     T.family_members.push({ family_id: fid, user_id: ME, joined_at: now });
-    T.babies.push({ id: bid, family_id: fid, name: baby_name, birth_date: baby_birth, sex: null, created_at: now });
+    if (baby_name) T.babies.push({ id: bid, family_id: fid, name: baby_name, birth_date: baby_birth, sex: null, created_at: now });
     return { data: fid };
   };
   RPC.invite_info = ({ tok }) => tok === 'teste-convite' ? [{ creator_name: 'Carol', family_name: fam[0].name, is_valid: true }] : [];
@@ -571,7 +579,7 @@ if (CEN === 'aviso83') {
 // "noite82" (item 82, 22/11): o cartão da rotina da noite. O relógio vai para ?hora=HH:MM (padrão 17:10, uma
 // hora antes da noite das 18h); ?inicio=H muda o começo da noite do bebê (16 a 23); ?semnome=1 tira o nome do
 // bebê; ?banho=1 deixa a tarefa Banho às 17:00 na rotina da família; ?feitos=1 já traz os 4 passos anotados
-// (item 123: o cartão não aparece); ?passos=1 põe Banho e Massagem na rotina da noite (item 122). Sem cartões
+// (item 123: o cartão não aparece); ?passos=1 põe Banho e Massagem na rotina da noite (item 122); ?acordado=1 garante o bebê acordado. Sem cartões
 // de boas-vindas.
 if (CEN === 'noite82') {
   const P = new URLSearchParams(location.search);
@@ -589,6 +597,7 @@ if (CEN === 'noite82') {
     for (const note of ['Levar o bebê para um ambiente com menos estímulos', 'Diminuir as luzes', 'Fazer menos barulho']) add(t, 'care', { note });
   }
   T.routines = T.routines || [];
+  if (new URLSearchParams(location.search).get('acordado')) add(Math.min(NOW, Date.now()) - 5 * MIN, 'wake');
   if (g('banho')) T.routines.push({ id: 'r-b', family_id: kid.family_id, baby_id: kid.id, kind: 'bath', name: null, schedule: 'fixed', times: ['17:00:00'], per_day: null, items: null, stopped_at: null, created_by: U.me, created_at: '2026-09-01T00:00:00Z' });
   if (g('passos')) for (const [id, kind] of [['r-n1', 'bath'], ['r-n2', 'massage']]) T.routines.push({ id, family_id: kid.family_id, baby_id: kid.id, kind, name: null, schedule: 'need', times: null, per_day: null, items: null, night: true, stopped_at: null, created_by: U.me, created_at: '2026-09-01T00:00:00Z' });
 }
@@ -877,4 +886,16 @@ if (CEN === 'berco') {
   if (P.get('antigo')) { hoje[0].places = undefined; hoje[0].lap_min = 15; }
   if (P.get('ninar') === '0') rmWhere(e => e.kind === 'ninar');
   entries.sort((a, b) => at(a) - at(b));
+}
+
+// Perfil (prévia de 27/12): &eu=Nome troca o nome de quem abre (para testar nome comprido); &kin=avoa&lado=mae escolhe o
+// "Você é" (mae, pai, avoa, avo, tia, tio, prima, primo, baba, outro) e o lado (mae, pai); &familias=2 põe uma segunda família.
+{
+  const Q = new URLSearchParams(location.search), me = T.profiles.find(p => p.id === ME);
+  if (Q.get('eu')) me.display_name = Q.get('eu');
+  if (Q.get('kin')) { me.caregiver = Q.get('kin'); me.family_side = Q.get('lado') || null; }
+  if (Q.get('familias') === '2') {
+    T.families.push({ id: 'f-2', name: 'Família da Vó Lúcia', creator_id: U.v, created_at: '2026-08-01T00:00:00Z' });
+    T.family_members.push({ family_id: 'f-2', user_id: ME, joined_at: '2026-08-02T00:00:00Z' }, { family_id: 'f-2', user_id: U.v, joined_at: '2026-08-01T00:00:00Z' });
+  }
 }

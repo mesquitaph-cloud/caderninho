@@ -12,7 +12,7 @@
   --badge-day:inline;--badge-night:none;
   /* Botões de entrar: cores exigidas pela Apple (preto de dia, branco de noite) e pelo Google (sempre claro) */
   --apple-bg:#000000;--apple-ink:#FFFFFF;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
-  --c-sleep:#5E97CF;--c-nap:#9CC8F0;--c-nap-on:#2864A0;--c-sleep-on:#143658;--c-wakes:#1F4E80;--c-wakes-on:#0B213A;--c-feed:#2E7350;--c-feed2:#9ED9B8;--c-diaper:#B8860B;--c-pump:#2E7350;--c-poo:#5E3A1E;--c-both:#D9822B;--on-amark:#FFF3E6;--poo-ink:#6B4423;--poo-bg:#F3E3D3;--on-poo:#FFF3E6;--c-med:#A8423C;--c-weight:#B8693A;--c-vomit:#A8423C;--c-care:#9A5328;--food:#F5CDB0;--food-ink:#76401E;--c-food:#9A5328;
+  --c-sleep:#5E97CF;--c-nap:#9CC8F0;--c-nap-on:#2864A0;--c-sleep-on:#143658;--c-wakes:#1F4E80;--c-wakes-on:#0B213A;--c-feed:#2E7350;--c-feed2:#9ED9B8;--c-feed-on:#123D27;--c-feed2-on:#52B384;--c-diaper:#B8860B;--c-diaper-on:#7A5600;--c-poo-on:#32190A;--c-both-on:#B04E08;--c-pump:#2E7350;--c-poo:#5E3A1E;--c-both:#D9822B;--on-amark:#FFF3E6;--poo-ink:#6B4423;--poo-bg:#F3E3D3;--on-poo:#FFF3E6;--c-med:#A8423C;--c-weight:#B8693A;--c-vomit:#A8423C;--c-care:#9A5328;--food:#F5CDB0;--food-ink:#76401E;--c-food:#9A5328;
   /* Curvas da OMS no gráfico de crescimento */
   --curve:#CDB79E;--curve-mid:#A88B6E;--band:#F6EBDC;
   --scrim:rgba(74,53,34,.38);
@@ -34,7 +34,7 @@
   --vomit:#703540;--vomit-ink:#F4BEBA;--other:#3B4A53;--other-ink:#D5DCE0;--pump:#244B3E;--pump-ink:#A6DDC4;--med:#703540;--med-ink:#F4BEBA;--care:#7D4F23;--care-ink:#F5D3BA;
   --hi:#68521E;--hi-ink:#F2D49A;--mascot:#E6CDB5;--hat:#FFC400;--hat-hi:#FFD54A;--hat-ink:#9A6B00;--gorro:#C25450;--gorro-ink:#EBA39B;--gorro-pelo:#EFE6DB;--gorro-pelo-ink:#BFB1A1;--badge-day:none;--badge-night:inline;
   --apple-bg:#FFFFFF;--apple-ink:#000000;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
-  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-nap-on:#AE9CF5;--c-sleep-on:#7C66E0;--c-wakes:#A79BE0;--c-wakes-on:#7C66E0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
+  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-nap-on:#AE9CF5;--c-sleep-on:#7C66E0;--c-wakes:#A79BE0;--c-wakes-on:#7C66E0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-feed-on:#55DBA4;--c-feed2-on:#1F9466;--c-diaper:#E6B96A;--c-diaper-on:#FFD680;--c-poo-on:#AC6C3C;--c-both-on:#F5873A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
   --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);--crop-dim:rgba(17,27,33,.78);
   --rt-wall:#14172B;--rt-niche:#1A1D33;--rt-wood:#3F425B;--rt-frame:#2D3047;--rt-ink:#E6E1DA;--rt-mute:#A3A5BC;--rt-twine:#DCC6B0;--rt-tape:#62668A;
@@ -46,7 +46,7 @@
   --vomit:#703540;--vomit-ink:#F4BEBA;--other:#3B4A53;--other-ink:#D5DCE0;--pump:#244B3E;--pump-ink:#A6DDC4;--med:#703540;--med-ink:#F4BEBA;--care:#7D4F23;--care-ink:#F5D3BA;
   --hi:#68521E;--hi-ink:#F2D49A;--mascot:#E6CDB5;--hat:#FFC400;--hat-hi:#FFD54A;--hat-ink:#9A6B00;--gorro:#C25450;--gorro-ink:#EBA39B;--gorro-pelo:#EFE6DB;--gorro-pelo-ink:#BFB1A1;--badge-day:none;--badge-night:inline;
   --apple-bg:#FFFFFF;--apple-ink:#000000;--google-bg:#FFFFFF;--google-ink:#1F1F1F;--google-line:#DADCE0;
-  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-nap-on:#AE9CF5;--c-sleep-on:#7C66E0;--c-wakes:#A79BE0;--c-wakes-on:#7C66E0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-diaper:#E6B96A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
+  --c-sleep:#A79BE0;--c-nap:#D2CBF7;--c-nap-on:#AE9CF5;--c-sleep-on:#7C66E0;--c-wakes:#A79BE0;--c-wakes-on:#7C66E0;--c-feed:#6FB596;--c-feed2:#3E7F65;--c-feed-on:#55DBA4;--c-feed2-on:#1F9466;--c-diaper:#E6B96A;--c-diaper-on:#FFD680;--c-poo-on:#AC6C3C;--c-both-on:#F5873A;--c-pump:#6FB596;--c-poo:#7A4E2C;--c-both:#C77740;--poo-ink:#D9A47C;--poo-bg:#3A2E3A;--on-poo:#111B21;--c-med:#D98C88;--c-weight:#C98B62;--c-vomit:#D98C88;--c-care:#C98B62;--food:#7D4F23;--food-ink:#F5D3BA;--c-food:#C98B62;
   --curve:#4A5A64;--curve-mid:#7D8E98;--band:#18252C;
   --accent:#C98B62;--focus:#C98B62;--on-accent:#111B21;--link:#E6B48E;--danger:#F2B8B5;--on-danger:#111B21;--scrim:rgba(5,9,11,.6);--crop-dim:rgba(17,27,33,.78);
   --rt-wall:#14172B;--rt-niche:#1A1D33;--rt-wood:#3F425B;--rt-frame:#2D3047;--rt-ink:#E6E1DA;--rt-mute:#A3A5BC;--rt-twine:#DCC6B0;--rt-tape:#62668A;
@@ -1270,34 +1270,47 @@ body.pull-back .ptr svg{transition:opacity .2s}
 .tri::before{content:"";position:absolute;inset:-9px;border-radius:50%}
 .tri[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .trib{display:flex;gap:12px;align-items:flex-start;background:var(--surface2);border-radius:14px;padding:10px 12px;margin-top:-2px}
-.trib svg{flex:none;width:44px;height:36px}
 .trib div{display:flex;flex-direction:column;gap:6px;min-width:0}
 .trib p{margin:0;font-size:13px;line-height:1.4}
 .trib b{font-weight:500}
-.trib .fewr{opacity:.35}
 .trd{background:var(--surface2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
 .trd .td,.trd .tx{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .trd b{font-family:var(--display);font-weight:500;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}
-/* Cartões Sono por dia e Sonecas (item 196): o dia tocado, no quadro e na barra, e a linha da média */
+/* Cartões Sono por dia, Sonecas e Maior sono seguido (item 196): o dia tocado, no quadro e na barra, e a linha da média */
 .trd .tpick b{font-size:22px;white-space:nowrap}
-.trd b.sel{color:var(--c-nap-on)}.trd b.selw{color:var(--c-wakes)}
-@media (max-width:374px){.trd .tpick>div:has(.selw) .td{font-size:12px;white-space:nowrap}}
+.trd b.sel{color:var(--c-nap-on)}.trd b.selw{color:var(--c-wakes)}.trd b.selm{color:var(--c-feed)}.trd b.self{color:var(--c-diaper-on)}
+/* Fraldas (item 196): o total em cima e a divisão embaixo, com a cor de cada tipo ao lado do nome */
+.trd .tfr .tnt{grid-template-columns:auto auto;justify-content:start;column-gap:8px;margin-top:2px}
+.tfr .tx i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.tfr .tv{font-size:15px;font-variant-numeric:tabular-nums}
+/* Intervalo entre mamadas (item 196): as duas partes, de dia e à noite */
+.tsec{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:500}
+.tsec i{width:10px;height:10px;border-radius:3px}
+.tsec+.trd{margin-top:-7px}
+/* Lado do peito (item 196): "esquerdo" é mais largo que "dormiu" e "acordou" */
+.trd .tlado .tnt{grid-template-columns:56px 1fr}
+svg.trc+.tsec{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+/* A noite (item 196): "dormiu" e "acordou" numa coluna estreita, as horas alinhadas nas duas colunas */
+.tnt{display:grid;grid-template-columns:52px 1fr;column-gap:6px;align-items:baseline}
+@media (max-width:374px){.trd .tpick>div:has(.selw,.tnt .sel) .td{font-size:12px;line-height:calc(13px * 1.45);white-space:nowrap}}
 svg.trc .today[data-lite] rect{fill-opacity:.35;stroke:none}
 svg.trc .on .tb-night{fill:var(--c-sleep-on)}
 svg.trc .on .tb-nap{fill:var(--c-nap-on)}
 svg.trc .on .tb-wake{fill:var(--c-wakes-on)}
+svg.trc .on .tb-feed{fill:var(--c-feed-on)}
+svg.trc .on .tb-feed2{fill:var(--c-feed2-on)}
+svg.trc .on .tb-pee{fill:var(--c-diaper-on)}
+svg.trc .on .tb-poo{fill:var(--c-poo-on)}
+svg.trc .on .tb-both{fill:var(--c-both-on)}
 svg.trc .tavg{stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3;opacity:.6;pointer-events:none}
 .trpair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.trpair>div{display:flex;flex-direction:column;gap:2px}
-.trd .tf{font-size:12px;color:var(--muted)}
 svg.trc{width:100%;height:auto;display:block;overflow:visible}
 svg.trc text{font-family:var(--body);font-size:9.5px;fill:var(--muted)}
 svg.trc text.on{fill:var(--ink)}
 svg.trc text.mo{font-size:8.5px}
 svg.trc .gl{stroke:var(--line);stroke-width:1}
 svg.trc .hit{fill:transparent;cursor:pointer}
-svg.trc .few{opacity:.35}
-/* Hoje (item 62): a coluna a mais, só contorno tracejado e preenchimento fraco: o dia ainda não terminou */
-svg.trc .today rect{fill-opacity:.2;stroke:var(--ink);stroke-opacity:.6;stroke-width:1;stroke-dasharray:3 2}
+/* A moldura do dia escolhido no Alerta marrom. */
 svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2}
 .tb-night{fill:var(--c-sleep);background:var(--c-sleep)}
 .tb-nap{fill:var(--c-nap);background:var(--c-nap)}
@@ -1426,6 +1439,10 @@ svg.trc .trsel{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 2
 /* Onboarding v02 (18/11): Boas-vindas, "Quem fez o Soneca", gancho do sono, janela de sono, "está dormindo" e o
    login no fim. Títulos centralizados; a capivara ocupa o espaço em branco quando a tela não tem outra. */
 .screen.mid,#scrOnb{min-height:calc(100dvh - 72px)}
+/* Item 234: o "Pular" das Boas-vindas e o "Tenho um convite" de "Quase pronto" na linha da seta de voltar. */
+#scrWelcome{position:relative}
+.wskip{position:absolute;top:12px;right:-8px}
+.onbtop .oinv{margin-left:auto;margin-right:-8px}
 .midin{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
 .midin .capi{width:120px;height:auto;stroke-width:2px;overflow:visible}
 .midin .capi.big{width:150px}
@@ -2220,6 +2237,10 @@ body{overflow-x:hidden}
 [data-quarto] .trk .trd{background:none;padding:0;border-radius:0}
 [data-quarto] .trk .trd b{font-size:28px}
 [data-quarto] .trk .trd .tpick b{font-size:22px}
+/* Mamadas em tela estreita: "10,5 mamadas" nas duas colunas não cabe a 22 px */
+@media (max-width:374px){[data-quarto] .trk .trd .tpick.tcnt b{font-size:20px}}
+/* Mamadeira: "240 ml de leite materno" passa da coluna por 1 ou 2 px a 13 px */
+@media (max-width:374px){[data-quarto] .trk .trd .tpick.tml .tx{font-size:12px;white-space:nowrap}}
 [data-quarto] svg.trc .shelf-line{fill:var(--shelf)}
 [data-quarto] .arm>.tkl{background:var(--surface);border-radius:20px;padding:10px}
 
@@ -2247,6 +2268,16 @@ body{overflow-x:hidden}
 [data-quarto] .arm>.seg3 button[aria-pressed="true"]{background:var(--wood);box-shadow:none}
 [data-quarto] .kins .opt{background:var(--surface2)}
 [data-quarto] .kins .opt.on{background:var(--wood)}
+/* Perfil (prévia de 27/12): o nome é o título, na mesma linha do conteúdo (32); "Você é" abre uma lista em 2 colunas */
+[data-quarto] #paneProfile>button.ptitle{padding:4px 14px;margin:-4px -6px 0}
+[data-quarto] #paneProfile .li .pv{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:15px;font-weight:500;text-align:right}
+[data-quarto] #paneProfile .li .pv .aschv{padding:0;color:var(--link);transition:transform .15s}
+[data-quarto] #paneProfile .li>.go.aschv{padding:0}
+[data-quarto] .kins.kg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+[data-quarto] .sheet .kins.kg+.lbl{margin:16px 0 8px}
+[data-quarto] .kins.kg .opt{min-height:48px;padding:10px 8px;text-align:center}
+[data-quarto] .kins.kg .opt:active,[data-quarto] #paneProfile .li.tg:active,[data-quarto] #paneProfile .ghost:active{transform:scale(.97)}
+[data-quarto] #paneProfile .sec>.danger-btn{margin-inline:-2px}
 
 /* As estrelas (estrelas.js, itens 214 e 229): só à noite, atrás das faixas presas, sem atrapalhar o toque. A camada é
    do tamanho do #scrMain e corta o que sobra, para nunca criar rolagem. */

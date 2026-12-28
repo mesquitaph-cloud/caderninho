@@ -37,12 +37,17 @@ manda o lado vazio junto (o banco recusa a combinação errada).
 _Evite_: papel, tipo de usuário, relação
 
 **Onboarding** (13/11; v02 em 18/11, itens 78 a 80):
-As telas de quem acabou de entrar, uma pergunta por tela: Boas-vindas ("Começar" ou "Já tenho conta"), sobre o
+As telas de quem acabou de entrar, uma pergunta por tela: Boas-vindas ("Começar", "Tenho um convite", "Já tenho conta" ou "Pular"), sobre o
 bebê, como mama, o que vai na mamadeira, outros alimentos, **Quem fez o Soneca**, o gancho do sono, "acordada
 ou dormindo agora?", a janela de sono (ou "está dormindo"), o **login** e **Quase pronto** (nome, "Você é",
 nome da família e o aceite dos dados do bebê). O login vem no fim: até "Criar família" nada é gravado no
 banco e não existe conta anônima. A idade só decide quais perguntas aparecem, nunca o que a família deve fazer.
 _Evite_: cadastro, tutorial, configuração inicial
+
+**Pular** (27/12, item 234):
+"Pular" nas Boas-vindas leva direto ao login, sem as perguntas. Quem entra sem família vai a "Quase pronto"
+(sem bebê, cadastrado depois no app), com "Tenho um convite" no alto. É diferente do "Pular" das telas de
+sono, que só deixa a pergunta do sono sem resposta.
 
 **Respostas guardadas** (18/11):
 As respostas do onboarding antes de "Criar família": ficam só no aparelho (chave `cad-onb`), por etapa, e

@@ -10,11 +10,8 @@
 //   report.js) e a noite que começa em d (os sonos que começam entre 18h e 6h, inteiros). A noite, a hora
 //   de dormir e os despertares saem de nights(), de noites.js, os mesmos de "Como foram as noites".
 //   Maior sono seguido: o sono mais longo que começou no dia, como no painel da semana.
-//   Barra mais clara: falta registro, nunca número baixo. Sono e sonecas: dia com menos de FEW_DAY
-//   registros de dormiu e acordou; semana com menos de FEW_WEEK dias anotados. Despertares, a noite e
-//   maior sono: noite não anotada do começo ao fim (sem hora de dormir, sem o acordou de manhã ou com um
-//   buraco de mais de GAP sem sono anotado entre a hora de dormir e as 6h); semana com menos de FEW_WEEK
-//   noites assim. Os cortes são provisórios.
+//   Só hoje tem a barra mais clara. Dia ou noite anotado pela metade conta como os outros, sem aviso
+//   (regra de 19/12; Patrick, 27/12).
 //   Desde o item 65 (13/11), cada bebê tem a sua noite (noite.js): os dias de antes do primeiro horário
 //   guardado seguem a regra antiga (acima); os outros, a noite e as sonecas da regra nova.
 // Nesta versão Sono, Mamadas, Fraldas e Tarefas (item 59) têm conteúdo; Ordenha mostra "Em construção". O Peso saiu daqui
@@ -26,7 +23,7 @@ import { daySlots } from './tarefas.js';
 import { joinNaps } from './janela.js';
 
 export const DAY_SPAN = 14, WEEKS = 12;
-const FEW_DAY = 4, FEW_WEEK = 4, GAP = 3 * HOUR, EMPTY_DAYS = 3;
+const EMPTY_DAYS = 3;
 const sum = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
 const mean = (xs, f) => xs.length ? sum(xs, f) / xs.length : null;
 
@@ -80,7 +77,6 @@ export function dayRows(days, evs, now, rule) {
   if (!days.length) return [];
   const { out, open } = sleepIntervals(evs), ivs = out.filter(([x, y]) => y - x <= LONG_SLEEP);
   const nmap = new Map(nights(days[0], addDays(days.at(-1), 1), evs, out, now, rule).map(n => [n.d, n]));
-  const marks = evs.filter(e => e.kind === 'sleep' || e.kind === 'wake');
   const joined = joinNaps(ivs, evs.filter(e => e.kind === 'feed').map(e => e.t), rule, now);   // o despertar no meio da soneca (item 111)
   return days.map(d => {
     const d1 = addDays(d, 1), { day0, w0, w1 } = bounds(rule, d);
@@ -88,22 +84,14 @@ export function dayRows(days, evs, now, rule) {
     const all = withOpen(ivs, open, now), day = clip(all, d), dayNap = clip(napsOf(all, rule, d), d);   // do dia de calendário, o que é soneca e o que é noite
     const n = nmap.get(d) || null, ns = n ? n.ns : [];
     const started = ivs.filter(([x]) => x >= day0 && x < bounds(rule, d1).day0);   // o dia e a noite que começa nele
-    // A noite foi anotada do começo ao fim?
-    let whole = !!(n && n.hasBed);
-    if (whole && open !== null && open >= w0 && open < w1) whole = false;        // falta o acordou
-    if (whole && out.some(([x, y]) => x >= w0 && x < w1 && y - x > LONG_SLEEP)) whole = false;
-    if (whole) {
-      let cur = n.t0;
-      for (const [x, y] of ns) { if (x < n.t0) continue; if (x - cur > GAP) { whole = false; break; } cur = Math.max(cur, y); }
-      if (whole && w1 - cur > GAP) whole = false;
-    }
+    // A noite de d ainda está em curso: antes do fim dela, ou com o sono aberto que começou no dia.
+    const running = now < w1 || (open !== null && now - open <= LONG_SLEEP && open >= day0 && open < bounds(rule, d1).day0);
     const last = ns.length ? ns.at(-1)[1] : null;
     return {
       d, any: evs.some(e => e.t >= d && e.t < d1),
-      few: marks.filter(e => e.t >= d && e.t < d1).length < FEW_DAY,
       day, dayNap, dayNight: day - dayNap,
       nap: sum(naps, n => n.asleep), naps: naps.length,
-      night: sum(ns, ([x, y]) => y - x), hasNight: ns.length > 0, whole,
+      night: sum(ns, ([x, y]) => y - x), hasNight: ns.length > 0, running,
       desp: n ? n.wakes.length : 0,
       awake: n ? sum(n.wakes, w => w.awake) : 0,            // tempo acordado nos despertares, do acordou ao próximo dormiu
       wk: n ? n.wakes.map(w => w.at - d) : [],                 // cada despertar, na hora do acordou, desde 0h de d
@@ -117,28 +105,34 @@ export function dayRows(days, evs, now, rule) {
 // Cada barra: um dia ou a média de uma semana.
 function items(win, evs, now, rule) {
   const rows = dayRows(win.days, evs, now, rule);
-  const item = (r, few, nfew) => ({ ...r, total: r.day, napEach: r.naps ? r.nap / r.naps : 0, awakeEach: r.desp ? r.awake / r.desp : 0, sFew: few, nFew: nfew });
+  const item = r => ({ ...r, total: r.day, napEach: r.naps ? r.nap / r.naps : 0, awakeEach: r.desp ? r.awake / r.desp : 0 });
   const t0 = startOfDay(now);
   // A média por dia da tela (cartões Sono por dia e Sonecas, item 196): os dias com registro, sem hoje; a duração da soneca é a média de todas elas.
   const past = rows.filter(r => r.d !== t0 && r.any), pn = sum(past, r => r.naps);
   const avg = { total: mean(past, r => r.day), dayNight: mean(past, r => r.dayNight), dayNap: mean(past, r => r.dayNap), naps: mean(past, r => r.naps), napEach: pn ? sum(past, r => r.nap) / pn : 0 };
+  // Maior sono seguido (item 196): os dias com sono anotado; a noite ainda em curso fica fora.
+  const done = r => r.longest && !r.running;
+  avg.longest = mean(past.filter(done), r => r.longest);
   // Despertares (item 196): todas as noites com sono anotado entram, mesmo pela metade; só a de hoje fica fora.
   // O tempo acordado é a média de todos os despertares dessas noites.
   const nts = rows.filter(r => r.d !== t0 && r.hasNight), wn = sum(nts, r => r.desp);
   Object.assign(avg, { desp: mean(nts, r => r.desp), awakeEach: wn ? sum(nts, r => r.awake) / wn : 0 });
-  if (!win.weeks) return Object.assign(rows.map(r => r.d === t0 ? { ...item(r, true, true), today: true } : item(r, r.few, !r.whole)), { avg });
+  // A noite (item 196): a hora de dormir e a de acordar das mesmas noites; a ainda em curso fica fora. bed conta
+  // desde 0h do dia da noite e wake desde 0h do seguinte, então 23h50 e 0h10 dão 0h00, sem conta de relógio.
+  const hours = (xs, k) => mean(xs.filter(r => r[k] !== null && !r.running), r => r[k]);
+  Object.assign(avg, { bed: hours(nts, 'bed'), wake: hours(nts, 'wake') });
+  if (!win.weeks) return Object.assign(rows.map(r => r.d === t0 ? { ...item(r), today: true } : item(r)), { avg });
   return Object.assign(win.weeks.map(w => {
     const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), nl = ds.filter(r => r.hasNight);
-    const beds = nl.filter(r => r.bed !== null), wakes = nl.filter(r => r.wake !== null), long = ds.filter(r => r.longest);
-    const ok = ds.filter(r => !r.few).length, okN = ds.filter(r => r.whole).length, naps = sum(rec, r => r.naps), wakeN = sum(nl, r => r.desp);
+    const long = ds.filter(done);
+    const naps = sum(rec, r => r.naps), wakeN = sum(nl, r => r.desp);
     return {
-      d: w.a, e: w.e, n: ds.length, ok, okN,
+      d: w.a, e: w.e,
       night: mean(rec, r => r.night) || 0, nap: mean(rec, r => r.nap) || 0, dayNap: mean(rec, r => r.dayNap) || 0, dayNight: mean(rec, r => r.dayNight) || 0, total: mean(rec, r => r.day) || 0,
       naps: mean(rec, r => r.naps) || 0, napEach: naps ? sum(rec, r => r.nap) / naps : 0,
       desp: mean(nl, r => r.desp) || 0, hasNight: nl.length > 0, awakeEach: wakeN ? sum(nl, r => r.awake) / wakeN : 0,
-      bed: mean(beds, r => r.bed), wake: mean(wakes, r => r.wake),
+      bed: hours(nl, 'bed'), wake: hours(nl, 'wake'),
       longest: mean(long, r => r.longest) || 0,
-      sFew: ok < FEW_WEEK, nFew: okN < FEW_WEEK,
     };
   }), { avg });
 }
@@ -154,7 +148,6 @@ const niceMax = (v, step) => Math.max(step, Math.ceil(v / step) * step);
 
 /* ---------- gráficos ---------- */
 const VW = 300, L = 28, R = 4, T = 8, B = 28;
-const selBox = (x, bw, ch) => `<rect class="trsel" x="${f1(x - 2)}" y="${T - 2}" width="${f1(bw + 4)}" height="${ch + 4}" rx="4"/>`;
 // Toda coluna leva a data. O mês vem embaixo do dia na primeira e quando muda (12 colunas de semana não
 // cabem com "17/11" lado a lado a 375 px).
 const label = (x, H, its, i, week, on) => {
@@ -164,51 +157,50 @@ const label = (x, H, its, i, week, on) => {
 };
 const hit = (i, x, w, H, pick = '') => `<rect class="hit" ${pick ? `data-tin="${i}" data-k="${pick}"` : `data-ti="${i}"`} x="${f1(x)}" y="0" width="${f1(w)}" height="${H}"/>`;
 // Barras, empilhadas quando há mais de uma série (a primeira embaixo).
-// lite (Mamadas e Fraldas, item 231): hoje só mais claro, como nos cartões do item 196.
-// pick (cartões Sono por dia e Sonecas, item 196): o dia tocado vem em cor mais forte, sem a moldura, hoje só mais
-// claro, e o toque avisa de qual cartão foi (pick é o campo de t que guarda o dia dele). avg: a linha da média.
+// pick (item 196): o dia tocado vem em cor mais forte, sem a moldura, hoje só mais
+// claro (item 231), e o toque avisa de qual cartão foi (pick é o campo de t que guarda o dia dele). avg: a linha da média.
 // zero: diz as colunas em que 0 é um número anotado, e não falta, e ganham um tracinho na base.
-function bars({ its, series, max, step, fmt, sel, week, h = 96, name, few, pick = '', lite = !!pick, avg = null, zero = () => false, dates = true }) {
+function bars({ its, series, max, step, fmt, sel, week, h = 96, name, pick, avg = null, zero = () => false, dates = true }) {
   const H = dates ? h : h - B + 8, cw = VW - L - R, ch = H - T - (dates ? B : 8), n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66));
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="${esc(name)}">`;
   for (let g = 0; g <= max; g += step) { const y = T + ch - ch * g / max; s += `<line class="gl" x1="${L}" x2="${VW - R}" y1="${f1(y)}" y2="${f1(y)}"/><text x="${L - 5}" y="${f1(y + 3)}" text-anchor="end">${fmt(g)}</text>`; }
   s += `<rect class="shelf-line" x="${L}" y="${T + ch}" width="${cw}" height="3" rx="1.5"/>`;   // a prateleira (item 214)
   its.forEach((it, i) => {
     const x = L + slot * i + (slot - bw) / 2; let acc = 0;
-    s += `<g${pick && i === sel ? ' class="on"' : it.today ? ` class="today"${lite ? ' data-lite' : ''}` : few(it) ? ' class="few"' : ''}>`;
+    s += `<g${i === sel ? ' class="on"' : it.today ? ' class="today" data-lite' : ''}>`;
     for (const [k, cls] of series) {
       const v = it[k] || 0, y = T + ch - ch * (acc + v) / max; acc += v;
       if (v > 0) s += `<rect class="${cls}" x="${f1(x)}" y="${f1(y)}" width="${f1(bw)}" height="${f1(ch * v / max)}" rx="${f1(Math.min(3, bw / 3))}"/>`;
     }
     if ((it.today || zero(it)) && series.every(([k]) => !(it[k] > 0))) s += `<rect class="${series[0][1]}" x="${f1(x)}" y="${T + ch - 3}" width="${f1(bw)}" height="3" rx="1.5"/>`;   // hoje sem número, ou noite com 0 despertares: o traço no chão marca a coluna
     s += '</g>';
-    if (i === sel && !pick) s += selBox(x, bw, ch);
     if (dates) s += label(x + bw / 2, H, its, i, week, i === sel);
     s += hit(i, L + slot * i, slot, H, pick);
   });
   if (avg) { const y = f1(T + ch - ch * avg / max); s += `<line class="tavg" x1="${L}" x2="${VW - R}" y1="${y}" y2="${y}"/>`; }
   return s + '</svg>';
 }
-// A noite: uma faixa da hora de dormir até a de acordar, com os despertares marcados (no dia a dia).
+// A noite: uma faixa da hora de dormir até a de acordar, com os despertares marcados (no dia a dia). A noite
+// tocada vem em cor mais forte, sem a moldura; hoje, mais claro.
 function band({ its, sel, week }) {
   const H = 160, cw = VW - L - R, ch = H - T - B, n = its.length, slot = cw / n, bw = Math.max(3, Math.min(14, slot * .55));
   const vals = its.flatMap(it => it.bed !== null && it.wake !== null ? [it.bed / HOUR, 24 + it.wake / HOUR] : []);
   const y0 = vals.length ? Math.min(18, Math.floor(Math.min(...vals) / 3) * 3) : 18;
   const y1 = vals.length ? Math.max(33, Math.ceil(Math.max(...vals) / 3) * 3) : 33;
   const Y = hh => T + ch * (hh - y0) / (y1 - y0);
+  const mark = (it, i) => i === sel ? ' class="on"' : it.today ? ' class="today" data-lite' : '';
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="Da hora de dormir até a de acordar">`;
   for (let hh = y0; hh <= y1; hh += 3) s += `<line class="gl" x1="${L}" x2="${VW - R}" y1="${f1(Y(hh))}" y2="${f1(Y(hh))}"/><text x="${L - 5}" y="${f1(Y(hh) + 3)}" text-anchor="end">${hh % 24}h</text>`;
   its.forEach((it, i) => {
     const x = L + slot * i + (slot - bw) / 2;
     if (it.bed !== null && it.wake !== null) {
       const a = Y(it.bed / HOUR), b = Y(24 + it.wake / HOUR), wk = week ? [] : it.wk;
-      s += `<g${it.today ? ' class="today"' : it.nFew ? ' class="few"' : ''}><rect class="tb-night" x="${f1(x)}" y="${f1(a)}" width="${f1(bw)}" height="${f1(Math.max(1, b - a))}" rx="${f1(bw / 2)}"/>`;
+      s += `<g${mark(it, i)}><rect class="tb-night" x="${f1(x)}" y="${f1(a)}" width="${f1(bw)}" height="${f1(Math.max(1, b - a))}" rx="${f1(bw / 2)}"/>`;
       if (bw >= 6) for (const t of wk) s += `<circle class="tb-dot" cx="${f1(x + bw / 2)}" cy="${f1(Y(t / HOUR))}" r="1.8"/>`;
       s += '</g>';
-    } else if (it.today) s += `<g class="today"><rect class="tb-night" x="${f1(x)}" y="${f1(T + ch - 3)}" width="${f1(bw)}" height="3" rx="1.5"/></g>`;
-    if (i === sel) s += selBox(x, bw, ch);
+    } else if (it.today) s += `<g${mark(it, i)}><rect class="tb-night" x="${f1(x)}" y="${f1(T + ch - 3)}" width="${f1(bw)}" height="3" rx="1.5"/></g>`;
     s += label(x + bw / 2, H, its, i, week, i === sel);
-    s += hit(i, L + slot * i, slot, H);
+    s += hit(i, L + slot * i, slot, H, 'asel');
   });
   return s + '</svg>';
 }
@@ -224,25 +216,12 @@ function defs(k, de, c) {
     sono: 'Todo o sono de cada dia, das 0h às 24h, com a parte da noite e a das sonecas separadas. Um sono que passa da meia-noite é dividido entre os dois dias. O dia de hoje conta até agora.',
     desp: `Despertar é acordar e voltar a dormir durante a noite ${de} (${s} às ${e}), depois do primeiro sono. Acordar de uma soneca não conta.`,
     faixa: `A família escolhe o começo e o fim da noite de cada bebê. A ${de} vai das ${s} às ${e}. Para mudar, toque em Noite do bebê, na aba Família.`,
-    long: '<b>Vale qualquer sono</b>, da noite ou soneca. Quase sempre é o da noite. Conta no dia em que a noite começa.',
+    long: '<b>Vale qualquer sono</b>, da noite ou soneca. Conta no dia em que a noite começa.',
     naps: `Soneca é cada sono fora da noite ${de}, entre ${e} e ${s}.`,
   }[k];
 }
-const NIGHT_KEYS = ['faixa', 'long'];
-function lightText(k, week) {
-  if (NIGHT_KEYS.includes(k)) {
-    const what = week ? 'uma semana com menos de 4 noites anotadas do começo ao fim' : 'uma noite em que o sono não foi anotado do começo ao fim';
-    return 'A barra mais clara é ' + what + '. O número pode não mostrar a noite inteira.';
-  }
-  return 'A barra mais clara é ' + (week ? 'uma semana com menos de 4 dias anotados' : 'um dia com poucos registros') + '. O número pode ser menor do que o que aconteceu, porque nem tudo foi anotado.';
-}
 const infoBtn = (k, open) => `<button class="tri" data-tinfo="${k}" aria-expanded="${open}" aria-label="O que este gráfico mostra">i</button>`;
-const infoBox = (k, cls, week, night) => k === 'desp' ? `<div class="trib" role="note"><div><p>${defs(k, night.de, night.c)}</p></div></div>`
-  : `<div class="trib" role="note"><svg viewBox="0 0 44 36" aria-hidden="true"><rect class="${cls}" x="6" y="6" width="12" height="28" rx="3"/><rect class="${cls} fewr" x="26" y="18" width="12" height="16" rx="3"/></svg>`
-  + `<div><p>${defs(k, night.de, night.c)}</p>${k === 'naps' ? '<p>Se o bebê acorda e volta a dormir logo, registramos o despertar, mas contamos como uma grande soneca. A janela de sono começa quando ela termina.</p>' : ''}<p>${lightText(k, week)}</p></div></div>`;
-const read = (d, n, x = '', few = '') => `<div class="trd" aria-live="polite"><span class="td">${d}</span><b>${n}</b>${x ? `<span class="tx">${x}</span>` : ''}${few ? `<span class="tf">${few}</span>` : ''}</div>`;
-const fewDay = (it, week) => it.sFew ? 'Poucos registros' + (week ? ` (${it.ok} de ${it.n} ${it.n === 1 ? 'dia' : 'dias'})` : '') + ': o número pode não ser fiel.' : '';
-const fewNight = (it, week) => it.nFew ? (week ? `Poucas noites anotadas do começo ao fim (${it.okN} de ${it.n})` : 'Noite não anotada do começo ao fim') + ': o número pode não ser fiel.' : '';
+const infoBox = (k, night) => `<div class="trib" role="note"><div><p>${defs(k, night.de, night.c)}</p>${k === 'naps' ? '<p>Se o bebê acorda e volta a dormir logo, registramos o despertar, mas contamos como uma grande soneca. A janela de sono começa quando ela termina.</p>' : ''}</div></div>`;
 
 // Cartões Sono por dia, Sonecas e Despertares (item 196, aprovados em 19/12): à esquerda a média da tela, sempre; à
 // direita o dia (ou a semana) tocado no gráfico do próprio cartão. Abrem sem nenhum, e tocar de novo desfaz.
@@ -252,10 +231,7 @@ function picked(t, key, its, week) {
   return { sel, cur, when: !cur ? '' : cur.today ? 'hoje, até agora' : week ? rangeTitle(cur.d, cur.e) : dLong(cur.d) };
 }
 const col = (d, n, lines, cls = '') => `<div><span class="td">${d}</span><b${cls}>${n}</b>${lines.map(x => `<span class="tx">${x}</span>`).join('')}</div>`;
-function pairBox(left, right, cur, week) {
-  const few = cur && !cur.today ? fewDay(cur, week) : '';
-  return `<div class="trd" aria-live="polite"><div class="trpair tpick">${left}${right}</div>${few ? `<span class="tf">${few}</span>` : ''}</div>`;
-}
+const pairBox = (left, right, cls = '') => `<div class="trd" aria-live="polite"><div class="trpair tpick${cls}">${left}${right}</div></div>`;
 // "13h 20min" (texto aprovado; o dur() do app escreve "13h20").
 const hmin = ms => { const m = Math.round(ms / 60000); return m < 60 ? m + 'min' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'min'; };
 
@@ -264,8 +240,8 @@ function sleepCard({ t, its, week, card }) {
   const box = (d, x, cls) => col(d, hmin(x.total), [hmin(x.dayNight) + ' noite', hmin(x.dayNap) + ' sonecas'], cls);
   const left = avg.total === null ? col('média por dia', '—', []) : box('média por dia', avg);
   const max = niceMax(Math.max(...its.map(x => x.total / HOUR)), 6);
-  return card('sono', 'Sono por dia', 'tb-night', pairBox(left, cur ? box(when, cur, ' class="sel"') : '', cur, week)
-    + bars({ its: its.map(x => ({ ...x, dayNight: x.dayNight / HOUR, dayNap: x.dayNap / HOUR })), series: [['dayNight', 'tb-night'], ['dayNap', 'tb-nap']], max, step: 6, fmt: v => v + 'h', sel, week, h: 120, name: 'Horas de sono por dia, noite e sonecas', few: x => x.sFew, pick: 'ssel', avg: avg.total === null ? null : avg.total / HOUR })
+  return card('sono', 'Sono por dia', pairBox(left, cur ? box(when, cur, ' class="sel"') : '')
+    + bars({ its: its.map(x => ({ ...x, dayNight: x.dayNight / HOUR, dayNap: x.dayNap / HOUR })), series: [['dayNight', 'tb-night'], ['dayNap', 'tb-nap']], max, step: 6, fmt: v => v + 'h', sel, week, h: 120, name: 'Horas de sono por dia, noite e sonecas', pick: 'ssel', avg: avg.total === null ? null : avg.total / HOUR })
     + '<div class="trl"><span><i class="tb-night"></i>noite</span><span><i class="tb-nap"></i>sonecas</span></div>', CAPI_ZZ);
 }
 
@@ -275,13 +251,12 @@ function napsCard({ t, its, week, card }) {
   const each = ms => ms ? [dur(ms) + ' cada'] : [];
   const left = col('média por dia', avg === null ? '—' : count(oneDec(avg)), each(napEach));
   const right = cur ? col(when, count(week ? dec(cur.naps) : String(cur.naps)), each(cur.napEach), ' class="sel"') : '';
-  return card('naps', 'Sonecas', 'tb-nap', pairBox(left, right, cur, week)
-    + bars({ its, series: [['naps', 'tb-nap']], max: niceMax(Math.max(...its.map(x => x.naps)), 2), step: 2, fmt: String, sel, week, name: 'Sonecas por dia', few: x => x.sFew, pick: 'nsel', avg }));
+  return card('naps', 'Sonecas', pairBox(left, right)
+    + bars({ its, series: [['naps', 'tb-nap']], max: niceMax(Math.max(...its.map(x => x.naps)), 2), step: 2, fmt: String, sel, week, name: 'Sonecas por dia', pick: 'nsel', avg }));
 }
 
 const oneDec = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-// Sem barra clara nem aviso: noite anotada pela metade conta como as outras (regra de 19/12).
 function wakesCard({ t, its, week, card }) {
   const { sel, cur } = picked(t, 'dsel', its, week), { desp: avg, awakeEach } = its.avg;
   const lines = (n, ms) => [n === '1' || n === '1,0' ? 'despertar' : 'despertares', ...(ms ? [dur(ms) + ' acordado,', 'em média'] : [])];
@@ -289,11 +264,32 @@ function wakesCard({ t, its, week, card }) {
   const left = box('média por noite', avg === null ? null : oneDec(avg), awakeEach);
   const right = cur ? box(week ? rangeTitle(cur.d, cur.e) : nightName(cur.d), !cur.hasNight ? null : week ? dec(cur.desp) : String(cur.desp), cur.awakeEach, ' class="selw"') : '';
   const max = niceMax(Math.max(...its.map(x => x.desp)), 2);
-  return card('desp', 'Despertares à noite', 'tb-wake', pairBox(left, right, null, week)
-    + bars({ its, series: [['desp', 'tb-wake']], max, step: max > 4 ? 2 : 1, fmt: String, sel, week, name: 'Despertares à noite', few: () => false, pick: 'dsel', avg, zero: x => x.hasNight }));
+  return card('desp', 'Despertares à noite', pairBox(left, right)
+    + bars({ its, series: [['desp', 'tb-wake']], max, step: max > 4 ? 2 : 1, fmt: String, sel, week, name: 'Despertares à noite', pick: 'dsel', avg, zero: x => x.hasNight }));
 }
 
-// RASCUNHO item 146. Ninando, colo e berço. Dia de calendário (0h às 24h), como o Sono por dia: as partes do
+// A noite (item 196): a hora de dormir e a de acordar em duas linhas, porque lado a lado não cabem em 360 px.
+function nightCard({ t, its, week, card }) {
+  const { sel, cur } = picked(t, 'asel', its, week), avg = its.avg;
+  const hora = v => v === null ? '—' : clock(v);
+  const box = (d, bed, wake, cls = '') => `<div><span class="td">${d}</span><div class="tnt"><span class="tx">dormiu</span><b${cls}>${hora(bed)}</b><span class="tx">acordou</span><b${cls}>${hora(wake)}</b></div></div>`;
+  // Noite ainda em curso (dormindo depois do fim dela): o último "acordou" não é o de levantar.
+  const right = cur ? box(week ? rangeTitle(cur.d, cur.e) : nightName(cur.d), cur.bed, cur.running ? null : cur.wake, ' class="sel"') : '';
+  return card('faixa', 'A noite', pairBox(box('em média', avg.bed, avg.wake), right)
+    + band({ its, sel, week }) + `<div class="trl"><span><i class="tb-night"></i>dormindo</span>${week ? '' : '<span><i class="tb-dot"></i>despertar</span>'}</div>`);
+}
+
+// Maior sono seguido (item 196): o sono mais longo que começou no dia (o dia e a noite que começa nele).
+function longCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'lsel', its, week), avg = its.avg.longest;
+  const left = col('média por dia', avg === null ? '—' : hmin(avg), []);
+  const right = cur ? col(when, cur.longest ? hmin(cur.longest) : '—', [], ' class="sel"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.longest / HOUR)), 2);
+  return card('long', 'Maior sono seguido', pairBox(left, right)
+    + bars({ its: its.map(x => ({ ...x, longest: x.longest / HOUR })), series: [['longest', 'tb-night']], max, step: 2, fmt: v => v + 'h', sel, week, name: 'Maior sono seguido', pick: 'lsel', avg: avg === null ? null : avg / HOUR }));
+}
+
+// Item 146. Ninando, colo e berço. Dia de calendário (0h às 24h), como o Sono por dia: as partes do
 // sono somam o mesmo total; o ninando fica à parte.
 function placeRows(days, evs, now) {
   const { out, open } = sleepIntervals(evs);
@@ -322,16 +318,16 @@ function placeCard({ t, win, its, week, card, evs, now }) {
   const data = week ? win.weeks.map(w => { const ds = rows.filter(r => r.d >= w.a && r.d <= w.e && r.d !== t0), a = placeAvg(ds);
     return { d: w.a, e: w.e, berco: a.berco || 0, colo: a.colo || 0, sem: a.sem, ninar: a.ninar || 0, marked: ds.some(r => r.marked) }; })
     : rows.map(r => ({ ...r, today: r.d === t0 }));
-  const { sel, cur, when } = picked(t, 'psel', data, week), avg = placeAvg(rows.filter(r => r.d !== t0));
+  const { sel, cur, when } = picked(t, 'usel', data, week), avg = placeAvg(rows.filter(r => r.d !== t0));
   const show = cur && (cur.marked ? cur : { ...cur, berco: null, colo: null });
   const h = data.map(x => ({ ...x, colo: x.marked ? x.colo / HOUR : 0, berco: x.marked ? x.berco / HOUR : 0, sem: x.marked ? x.sem / HOUR : 0, ninar: x.ninar / MIN }));
   const places = data.some(x => x.marked), lulls = data.some(x => x.ninar);
   if (!places && !lulls) return '';
   const step = niceMax(Math.max(...h.map(x => x.ninar)), 60);
-  const lullBars = bars({ its: h, series: [['ninar', 'tb-lull']], max: step, step, fmt: v => v ? v / 60 + 'h' : '0', sel, week, h: 64, name: 'Minutos ninando por dia', few: () => false, pick: 'psel' });
+  const lullBars = bars({ its: h, series: [['ninar', 'tb-lull']], max: step, step, fmt: v => v ? v / 60 + 'h' : '0', sel, week, h: 64, name: 'Minutos ninando por dia', pick: 'usel' });
   const keys = places ? null : ['ninar'];
   return card('lugar', places ? 'Ninando, colo e berço' : 'Ninando', 'tb-night', `<div class="trd" aria-live="polite"><div class="trpair tpick">${placeCol('média por dia', avg, '', keys)}${cur ? placeCol(when, show, ' class="sel"', keys) : ''}</div></div>`
-    + (places ? bars({ its: h, series: [['colo', 'tb-lap'], ['berco', 'tb-crib'], ['sem', 'tb-nowhere']], max: niceMax(Math.max(...h.map(x => x.colo + x.berco + x.sem)), 6), step: 6, fmt: v => v + 'h', sel, week, h: 112, name: 'Sono no colo e no berço por dia', few: () => false, pick: 'psel', dates: false }) : '')
+    + (places ? bars({ its: h, series: [['colo', 'tb-lap'], ['berco', 'tb-crib'], ['sem', 'tb-nowhere']], max: niceMax(Math.max(...h.map(x => x.colo + x.berco + x.sem)), 6), step: 6, fmt: v => v + 'h', sel, week, h: 112, name: 'Sono no colo e no berço por dia', pick: 'usel', dates: false }) : '')
     + lullBars, CAPI_ZZ);
 }
 
@@ -360,31 +356,120 @@ export function feedRows(days, evs, now, rule, milk) {
       ml, nMl, mlEach: nMl ? ml / nMl : 0,
       mlMat: sum(bo.filter(e => (e.milk || def) === 'breast_milk'), mlOf), mlFor: sum(bo.filter(e => (e.milk || def) === 'formula'), mlOf),
       left: br.filter(e => e.side === 'left' || e.side === 'both').length, right: br.filter(e => e.side === 'right' || e.side === 'both').length,
-      gDay, gNight, ivDay: mean(gDay, x => x) || 0, ivNight: gNight.length ? Math.max(...gNight) : 0 };
+      gDay, gNight, nightOn: now < w1, ivDay: mean(gDay, x => x) || 0, ivNight: gNight.length ? Math.max(...gNight) : 0 };
   });
 }
 const FEED_SUM = ['n', 'nBr', 'nBo', 'nDay', 'nNight', 'minBr', 'ml', 'mlMat', 'mlFor', 'left', 'right'];
+// avg: a média por dia da tela (item 196), com os dias com registro e sem hoje, igual no dia a dia e na semana.
 function feedItems(win, rows) {
-  if (!win.weeks) return rows;
-  return win.weeks.map(w => {
+  const past = rows.filter(r => !r.today && r.any), avg = {};
+  for (const k of FEED_SUM) avg[k] = mean(past, r => r[k]);
+  // Cada mamadeira: todo o ml dividido pelo número de mamadeiras com ml, e não a média das médias dos dias.
+  const nAll = sum(past, r => r.nMl);
+  avg.mlEach = nAll ? sum(past, r => r.ml) / nAll : 0;
+  // Intervalo entre mamadas: de dia, a média de todos os intervalos (não a das médias); à noite, a média do maior
+  // de cada noite. Noite sem intervalo ou ainda em curso não entra.
+  const nightly = rs => mean(rs.filter(r => r.gNight.length && !r.nightOn), r => r.ivNight) || 0;
+  avg.ivDay = mean(past.flatMap(r => r.gDay), x => x) || 0;
+  avg.ivNight = nightly(past);
+  if (!win.weeks) return Object.assign([...rows], { avg });
+  return Object.assign(win.weeks.map(w => {
     const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), o = { d: w.a, e: w.e, n: 0 };
     for (const k of FEED_SUM) o[k] = mean(rec, r => r[k]) || 0;
     const nMl = sum(rec, r => r.nMl);
     o.mlEach = nMl ? sum(rec, r => r.ml) / nMl : 0;
     o.ivDay = mean(rec.flatMap(r => r.gDay), x => x) || 0;
-    o.ivNight = mean(rec.filter(r => r.gNight.length), r => r.ivNight) || 0;
+    o.ivNight = nightly(rec);
     return o;
-  });
+  }), { avg });
 }
-// O i de 3 cartões das mamadas (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
+// O i do cartão Intervalo (item 149; texto A aprovado por Patrick em 09/12): título e uma frase, sem
 // interruptor. Os outros cartões de mamadas não têm i.
 const MAM_I = {
-  'm-ml': 'ml de mamadeira anotados por dia.',
-  'm-mle': 'Média de ml por mamadeira anotada.',
   'm-int': 'Do começo de uma mamada ao começo da próxima.',
 };
 const miBox = (k, title) => `<div class="trib"><div><b>${title}</b><p>${MAM_I[k]}</p></div></div>`;
 const unit = (n, one, many) => (n === 1 ? one : many);
+
+// Cartão Mamadas (item 196): a média da tela à esquerda e o dia tocado à direita, com a divisão embaixo do número:
+// peito e mamadeira quando o bebê usa os dois; noite e dia quando usa só um.
+function countCard({ t, its, week, card, both }) {
+  const { sel, cur, when } = picked(t, 'csel', its, week), avg = its.avg;
+  const parts = both ? [['nBr', 'tb-feed', 'no peito', 'peito'], ['nBo', 'tb-feed2', 'na mamadeira', 'mamadeira']]
+    : [['nNight', 'tb-feed', 'à noite'], ['nDay', 'tb-feed2', 'de dia']];
+  const box = (d, x, fmt, cls) => { const n = fmt(x.n); return col(d, n + ' ' + unit(n === '1' || n === '1,0' ? 1 : 2, 'mamada', 'mamadas'), parts.map(([k, , say]) => fmt(x[k]) + ' ' + say), cls); };
+  const right = cur ? box(when, cur, week ? dec : String, ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.n)), 4);
+  return card('m-cnt', 'Mamadas', pairBox(box('média por dia', avg, oneDec), right, ' tcnt')
+    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h: 120, name: 'Mamadas por dia', pick: 'csel', avg: avg.n })
+    + '<div class="trl">' + parts.map(([, cls, say, leg = say]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>');
+}
+
+// Cartão Tempo no peito (item 196): o tempo médio por dia à esquerda e o dia tocado à direita; o eixo é em horas,
+// como o número. Dia sem minutos anotados conta como os outros na média e, tocado, mostra "—".
+function minCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'psel', its, week), avg = its.avg.minBr;
+  const right = cur ? col(when, cur.minBr ? hmin(cur.minBr) : '—', [], ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.minBr / HOUR)), 2);
+  return card('m-min', 'Tempo no peito', pairBox(col('média por dia', hmin(avg), []), right)
+    + bars({ its: its.map(x => ({ ...x, min: x.minBr / HOUR })), series: [['min', 'tb-feed']], max, step: max > 4 ? 2 : 1, fmt: v => v + 'h', sel, week, name: 'Tempo no peito por dia', pick: 'psel', avg: avg / HOUR }));
+}
+
+// Cartão Mamadeira por dia (item 196): o total de ml por dia na média da tela à esquerda e o do dia tocado à
+// direita, com leite materno e fórmula embaixo quando o bebê toma os dois. Dia sem ml anotado conta como os
+// outros na média e, tocado, mostra "—".
+function mlCard({ t, its, week, card, split }) {
+  const { sel, cur, when } = picked(t, 'msel', its, week), avg = its.avg;
+  const parts = split ? [['mlMat', 'tb-feed', 'de leite materno', 'leite materno'], ['mlFor', 'tb-feed2', 'de fórmula', 'fórmula']] : [['ml', 'tb-feed2']];
+  // A fórmula é o que falta para o total quando não há mamadeira sem tipo: arredondadas sozinhas, as duas linhas
+  // podiam somar 1 ml a menos que o número de cima.
+  const lines = x => { const mat = Math.round(x.mlMat), known = Math.abs(x.mlMat + x.mlFor - x.ml) < .001;
+    return [mat + ' ml ' + parts[0][2], (known ? Math.round(x.ml) - mat : Math.round(x.mlFor)) + ' ml ' + parts[1][2]]; };
+  const box = (d, x, cls) => col(d, x.ml ? Math.round(x.ml) + ' ml' : '—', split && x.ml ? lines(x) : [], cls);
+  const right = cur ? box(when, cur, ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.ml)), 100);
+  return card('m-ml', 'Mamadeira por dia', pairBox(box('média por dia', avg), right, ' tml')
+    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 400 ? 200 : 100, fmt: String, sel, week, h: 120, name: 'Mamadeira por dia, em ml', pick: 'msel', avg: avg.ml })
+    + (split ? '<div class="trl">' + parts.map(([, cls, , leg]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>' : ''));
+}
+
+// Cartão Cada mamadeira (item 196): quanto ml tem uma mamadeira, em média nos dias da tela à esquerda e no dia
+// tocado à direita. Dia sem mamadeira com ml não entra na conta e, tocado, mostra "—".
+function mleCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'esel', its, week), avg = its.avg.mlEach;
+  const ml = v => v ? Math.round(v) + ' ml' : '—';
+  const right = cur ? col(when, ml(cur.mlEach), [], ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.mlEach)), 50);
+  return card('m-mle', 'Cada mamadeira', pairBox(col('em média', ml(avg), []), right)
+    + bars({ its, series: [['mlEach', 'tb-feed2']], max, step: max > 200 ? 100 : 50, fmt: String, sel, week, h: 120, name: 'Cada mamadeira, em ml', pick: 'esel', avg }));
+}
+
+// Cartão Intervalo entre mamadas (item 196): duas partes, de dia e o maior intervalo à noite, cada uma com a média
+// da tela à esquerda, o dia tocado à direita e o seu gráfico. O toque em qualquer um dos gráficos vale para os dois.
+function gapCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'isel', its, week), avg = its.avg;
+  const gap = v => v ? hmin(v) : '—';
+  const part = (k, cls, title, name) => {
+    const max = niceMax(Math.max(...its.map(x => x[k] / HOUR)), 2);
+    return `<h4 class="tsec"><i class="${cls}"></i>${title}</h4>`
+      + pairBox(col('em média', gap(avg[k]), []), cur ? col(when, gap(cur[k]), [], ' class="selm"') : '')
+      + bars({ its: its.map(x => ({ ...x, [k]: x[k] / HOUR })), series: [[k, cls]], max, step: max > 4 ? 2 : 1, fmt: v => v + 'h', sel, week, name, pick: 'isel', avg: avg[k] / HOUR });
+  };
+  return card('m-int', 'Intervalo entre mamadas', part('ivDay', 'tb-feed2', 'De dia', 'Intervalo de dia entre mamadas')
+    + part('ivNight', 'tb-feed', 'Maior intervalo à noite', 'Maior intervalo à noite'));
+}
+
+// Cartão Lado do peito (item 196): quantas mamadas em cada lado, uma linha para cada, na média da tela à esquerda e
+// no dia tocado à direita. A mamada nos dois peitos conta nos dois, por isso não há total nem linha da média.
+function sideCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'bsel', its, week), avg = its.avg;
+  const box = (d, x, fmt, cls = '') => `<div><span class="td">${d}</span><div class="tnt"><span class="tx">esquerdo</span><b${cls}>${fmt(x.left)}</b><span class="tx">direito</span><b${cls}>${fmt(x.right)}</b></div></div>`;
+  const right = cur ? box(when, cur, week ? oneDec : String, ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.left + x.right)), 4);
+  return card('m-lado', 'Lado do peito', pairBox(box('mamadas por dia', avg, oneDec), right, ' tlado')
+    + bars({ its, series: [['left', 'tb-feed'], ['right', 'tb-feed2']], max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h: 120, name: 'Mamadas por lado do peito', pick: 'bsel' })
+    + '<div class="trl"><span><i class="tb-feed"></i>esquerdo</span><span><i class="tb-feed2"></i>direito</span></div>');
+}
 
 function mamCards({ t, win, evs, now, rule, milk }) {
   const week = t.mode === 'w', rows = feedRows(win.days, evs, now, rule, milk), past = rows.filter(r => !r.today);
@@ -392,50 +477,16 @@ function mamCards({ t, win, evs, now, rule, milk }) {
   const has = k => past.some(r => r[k]);
   const br = has('nBr'), bo = has('nBo'), both = br && bo, split = has('mlMat') && has('mlFor');
   const its = feedItems(win, rows);
-  if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
-  const cur = its[t.sel], sel = t.sel;
-  const lab = week ? rangeTitle(cur.d, cur.e) : cur.today ? 'hoje, até agora' : dLong(cur.d), per = lab + (week ? ' · média por dia' : '');
-  const num = v => week ? dec(v) : String(Math.round(v));
-  const none = () => false;
-  const chart = (series, key, max, step, fmt, name, h = 96, list = its) => bars({ its: list, series, max, step, fmt, sel, week, h, name, few: none, lite: true });
   const card = (k, title, body) => { const i = k in MAM_I; return `<section class="card trk"><h3>${title}${i ? infoBtn(k, t.info === k) : ''}</h3>${i && t.info === k ? miBox(k, title) : ''}${body}</section>`; };
-  const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
-  const top = k => Math.max(...its.map(k));
   let h = '';
-  // Mamadas
-  const nTot = cur.nBr + cur.nBo, nn = week ? dec(cur.n) : String(cur.n), nMax = niceMax(top(x => x.n), 4);
-  h += card('m-cnt', 'Mamadas', read(per, nn + ' ' + unit(nn, 'mamada', 'mamadas'), both ? `${num(cur.nBr)} no peito · ${num(cur.nBo)} na mamadeira` : `${num(cur.nNight)} à noite · ${num(cur.nDay)} de dia`)
-    + chart(both ? [['nBr', 'tb-feed'], ['nBo', 'tb-feed2']] : [['nNight', 'tb-feed'], ['nDay', 'tb-feed2']], 0, nMax, nMax > 8 ? 4 : 2, String, 'Mamadas por dia', 120)
-    + (both ? leg(['tb-feed', 'peito'], ['tb-feed2', 'mamadeira']) : leg(['tb-feed', 'à noite'], ['tb-feed2', 'de dia'])));
-  // Tempo no peito
-  if (has('minBr')) {
-    const mx = niceMax(top(x => x.minBr / MIN), 60);
-    h += card('m-min', 'Tempo no peito', read(per, cur.minBr ? dur(cur.minBr) : '—')
-      + chart([['min', 'tb-feed']], 0, mx, mx > 120 ? 60 : 30, String, 'Minutos no peito por dia', 96, its.map(x => ({ ...x, min: x.minBr / MIN }))));
-  }
-  // Mamadeira (ml)
+  h += countCard({ t, its, week, card, both });
+  if (has('minBr')) h += minCard({ t, its, week, card });
   if (has('ml')) {
-    const mx = niceMax(top(x => x.ml), 100);
-    h += card('m-ml', 'Mamadeira (ml)', read(per, cur.ml ? Math.round(cur.ml) + ' ml' : '—', split ? `${Math.round(cur.mlMat)} ml de leite materno · ${Math.round(cur.mlFor)} ml de fórmula` : '')
-      + chart(split ? [['mlMat', 'tb-feed'], ['mlFor', 'tb-feed2']] : [['ml', 'tb-feed2']], 0, mx, mx > 400 ? 200 : 100, String, 'ml de mamadeira por dia')
-      + (split ? leg(['tb-feed', 'leite materno'], ['tb-feed2', 'fórmula']) : ''));
-    // ml por mamadeira
-    const my = niceMax(top(x => x.mlEach), 50);
-    h += card('m-mle', 'ml por mamadeira', read(per, cur.mlEach ? Math.round(cur.mlEach) + ' ml' : '—')
-      + chart([['mlEach', 'tb-feed2']], 0, my, 50, String, 'ml por mamadeira'));
+    h += mlCard({ t, its, week, card, split });
+    h += mleCard({ t, its, week, card });
   }
-  // Intervalo entre mamadas
-  const hr = k => its.map(x => ({ ...x, [k]: x[k] / HOUR })), mi = niceMax(top(x => x.ivDay / HOUR), 2), mn = niceMax(top(x => x.ivNight / HOUR), 2);
-  h += card('m-int', 'Intervalo entre mamadas', read(week ? lab + ' · em média' : lab, cur.ivDay ? dur(cur.ivDay) : '—', cur.ivNight ? 'maior da noite: ' + dur(cur.ivNight) : '')
-    + leg(['tb-feed2', 'de dia, em média']) + chart([['ivDay', 'tb-feed2']], 0, mi, mi > 4 ? 2 : 1, v => v + 'h', 'Intervalo de dia entre mamadas', 96, hr('ivDay'))
-    + leg(['tb-feed', 'maior da noite']) + chart([['ivNight', 'tb-feed']], 0, mn, mn > 4 ? 2 : 1, v => v + 'h', 'Maior intervalo da noite', 96, hr('ivNight')));
-  // Lado do peito
-  if (has('left') || has('right')) {
-    const mx = niceMax(top(x => x.left + x.right), 4);
-    h += card('m-lado', 'Lado do peito', `<div class="trd" aria-live="polite"><span class="td">${per}</span><div class="trpair"><div><b>${num(cur.left)}</b><span class="tx">esquerdo</span></div><div><b>${num(cur.right)}</b><span class="tx">direito</span></div></div></div>`
-      + chart([['left', 'tb-feed'], ['right', 'tb-feed2']], 0, mx, mx > 8 ? 4 : 2, String, 'Mamadas por lado do peito', 96)
-      + leg(['tb-feed', 'esquerdo'], ['tb-feed2', 'direito']));
-  }
+  h += gapCard({ t, its, week, card });
+  if (has('left') || has('right')) h += sideCard({ t, its, week, card });
   return h;
 }
 
@@ -448,18 +499,21 @@ export function diaperRows(days, evs, now) {
     const d1 = addDays(d, 1), any = evs.some(e => e.t >= d && e.t < d1);
     const of = ds.filter(e => e.t >= d && e.t < d1);
     const both = of.filter(e => e.pee && e.poo).length, pee = of.filter(e => e.pee && !e.poo).length, poo = of.filter(e => e.poo && !e.pee).length;
-    return { d, any, today: d >= t0, n: pee + poo + both, pee, poo, both, withPoo: poo + both, alert: of.filter(e => e.poo_alert).length };
+    return { d, any, today: d >= t0, n: pee + poo + both, pee, poo, both, alert: of.filter(e => e.poo_alert).length };
   });
 }
 // Semana: média por dia, menos o alerta marrom, que é a contagem da semana.
+// avg: a média por dia da tela (item 196), com os dias com registro e sem hoje, igual no dia a dia e na semana.
 function diaperItems(win, rows) {
-  if (!win.weeks) return rows;
-  return win.weeks.map(w => {
+  const past = rows.filter(r => !r.today && r.any), avg = {};
+  for (const k of ['n', 'pee', 'poo', 'both']) avg[k] = mean(past, r => r[k]);
+  if (!win.weeks) return Object.assign([...rows], { avg });
+  return Object.assign(win.weeks.map(w => {
     const ds = rows.filter(r => r.d >= w.a && r.d <= w.e), rec = ds.filter(r => r.any), o = { d: w.a, e: w.e };
-    for (const k of ['n', 'pee', 'poo', 'both', 'withPoo']) o[k] = mean(rec, r => r[k]) || 0;
+    for (const k of ['n', 'pee', 'poo', 'both']) o[k] = mean(rec, r => r[k]) || 0;
     o.alert = sum(ds, r => r.alert);
     return o;
-  });
+  }), { avg });
 }
 // As colunas do alerta marrom: uma marca nos dias (ou semanas) em que houve; com mais de um, o número.
 function marks({ its, sel, week }) {
@@ -475,22 +529,36 @@ function marks({ its, sel, week }) {
   });
   return s + '</svg>';
 }
+// Cartão Fraldas (item 196): a média da tela à esquerda e o dia tocado à direita, cada um com o total e a divisão
+// em três linhas. A cor ao lado de cada nome faz as vezes da legenda do gráfico.
+const DIAPER = [['pee', 'tb-pee', 'só xixi'], ['poo', 'tb-poo', 'só cocô'], ['both', 'tb-both', 'xixi e cocô']];
+// Com uma casa decimal, as três partes são arredondadas para somar o total escrito em cima (maior resto).
+function diaperParts(x) {
+  const v = DIAPER.map(([k]) => x[k] * 10), u = v.map(n => Math.floor(n + 1e-9));
+  const left = Math.round(x.n * 10) - sum(u, n => n);
+  v.map((n, i) => [n - u[i], i]).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => u[i]++);
+  return u.map(n => n / 10);
+}
+function diaperCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'fsel', its, week), avg = its.avg;
+  const box = (d, x, fmt, cls = '') => { const n = fmt(x.n), parts = fmt === oneDec ? diaperParts(x) : DIAPER.map(([k]) => x[k]);
+    // Com cocô = só cocô + xixi e cocô, as partes como estão escritas logo abaixo (somadas em décimos).
+    const poo = (Math.round(parts[1] * 10) + Math.round(parts[2] * 10)) / 10;
+    return `<div><span class="td">${d}</span><b${cls}>${n} ${unit(n === '1' || n === '1,0' ? 1 : 2, 'fralda', 'fraldas')}</b><span class="tx">${fmt(poo)} com cocô</span><div class="tnt">`
+      + DIAPER.map(([, c, say], i) => `<span class="tx"><i class="${c}"></i>${say}</span><span class="tv">${fmt(parts[i])}</span>`).join('') + '</div></div>'; };
+  const right = cur ? box(when, cur, week ? oneDec : String, ' class="self"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.n)), 4);
+  return card('Fraldas', pairBox(box('média por dia', avg, oneDec), right, ' tfr')
+    + bars({ its, series: [['poo', 'tb-poo'], ['both', 'tb-both'], ['pee', 'tb-pee']], max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h: 120, name: 'Fraldas por dia', pick: 'fsel', avg: avg.n }));
+}
 function diaperCards({ t, win, evs, now }) {
   const week = t.mode === 'w', rows = diaperRows(win.days, evs, now), past = rows.filter(r => !r.today);
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
   const its = diaperItems(win, rows);
   if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
-  const cur = its[t.sel], sel = t.sel, per = week ? rangeTitle(cur.d, cur.e) + ' · média por dia' : cur.today ? 'hoje, até agora' : dLong(cur.d);
-  const num = v => week ? dec(v) : String(v);
+  const sel = t.sel;
   const card = (title, body, cls = '', ico = '') => `<section class="card trk${cls}"><h3>${ico}${title}</h3>${body}</section>`;
-  const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
-  const chart = (series, max, name, h) => bars({ its, series, max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h, name, few: () => false, lite: true });
-  const nn = num(cur.n);
-  let h = card('Fraldas', read(per, nn + (nn === '1' ? ' fralda' : ' fraldas'), `${num(cur.pee)} só xixi · ${num(cur.poo)} só cocô · ${num(cur.both)} xixi e cocô`)
-    + chart([['poo', 'tb-poo'], ['both', 'tb-both'], ['pee', 'tb-pee']], niceMax(Math.max(...its.map(x => x.n)), 4), 'Fraldas por dia', 120)
-    + leg(['tb-pee', 'só xixi'], ['tb-poo', 'só cocô'], ['tb-both', 'xixi e cocô']));
-  h += card('Cocô', read(per, num(cur.withPoo) + ' com cocô')
-    + chart([['withPoo', 'tb-poo']], niceMax(Math.max(...its.map(x => x.withPoo)), 4), 'Fraldas com cocô por dia', 96));
+  let h = diaperCard({ t, its, week, card });
   // Só aparece se houve algum nos dias da tela.
   const total = sum(rows, r => r.alert);
   if (total) h += card('Alerta marrom', `<div class="aread"><b>${total}</b><span>${total === 1 ? 'vez' : 'vezes'}</span></div>` + marks({ its, sel, week }), ' alerta', ICON.siren);
@@ -541,7 +609,7 @@ function taskCardsHtml({ t, evs, routines, start, end, today }) {
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
-// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, info }); o app guarda e troca.
+// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, psel, usel, msel, esel, isel, bsel, fsel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
 export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {
@@ -571,23 +639,13 @@ export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [
   if (t.tab === 'fr') return h + arm(diaperCards({ t, win, evs, now }));
   const its = items(win, evs, now, rule);
   if (!its.length) return h + arm('<div class="empty">Nada anotado nestes dias.</div>');
-  if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);   // abre em ontem, não em hoje
-  const cur = its[t.sel], sel = t.sel;
-  const lab = week ? rangeTitle(cur.d, cur.e) : dLong(cur.d), per = week ? ' · média por dia' : '';
-  const nlab = week ? rangeTitle(cur.d, cur.e) + ' · média por noite' : nightName(cur.d);
-  const card = (k, title, cls, body, capi = '') => `<section class="card trk"><h3>${capi}${title}${infoBtn(k, t.info === k)}</h3>${t.info === k ? infoBox(k, cls, week, night) : ''}${body}</section>`;
-  const sF = it => it.sFew, nF = it => it.nFew;
-  const maxL = niceMax(Math.max(...its.map(x => x.longest / HOUR)), 2);
-  const hrs = k => its.map(x => ({ ...x, [k]: x[k] / HOUR }));
+  const card = (k, title, body, capi = '') => `<section class="card trk"><h3>${capi}${title}${infoBtn(k, t.info === k)}</h3>${t.info === k ? infoBox(k, night) : ''}${body}</section>`;
 
   const top = h.length;
   h += sleepCard({ t, its, week, card });
   h += wakesCard({ t, its, week, card });
-  h += card('faixa', 'A noite', 'tb-night', read(nlab.replace('média por noite', 'em média'),
-      cur.bed !== null && cur.wake !== null ? clock(cur.bed) + ' a ' + clock(cur.wake) : '—', 'da hora de dormir até a de acordar', fewNight(cur, week))
-    + band({ its, sel, week }) + `<div class="trl"><span><i class="tb-night"></i>dormindo</span>${week ? '' : '<span><i class="tb-dot"></i>despertar</span>'}</div>`);
-  h += card('long', 'Maior sono seguido', 'tb-night', read(lab + per, cur.longest ? dur(cur.longest) : '—', 'o sono mais longo sem acordar', fewNight(cur, week))
-    + bars({ its: hrs('longest'), series: [['longest', 'tb-night']], max: maxL, step: 2, fmt: v => v + 'h', sel, week, name: 'Maior sono seguido', few: nF }));
+  h += nightCard({ t, its, week, card });
+  h += longCard({ t, its, week, card });
   h += napsCard({ t, its, week, card });
   h += placeCard({ t, win, its, week, card: (k, title, cls, body) => `<section class="card trk"><h3>${title}</h3>${body}</section>`, evs, now });
   return h.slice(0, top) + arm(h.slice(top));
