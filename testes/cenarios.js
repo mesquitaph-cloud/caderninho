@@ -50,6 +50,17 @@ Q.prototype.then = function (ok, ko) {
     ? Promise.resolve({ data: null, error: { message: 'teste' } }).then(ok, ko) : thenGrava.call(this, ok, ko));
 };
 
+// Dúvidas (item 237): o mesmo atraso e a mesma falha valem para a marca "já perguntei"; cada gravação fica em
+// window.testeDuvGravou, e as dúvidas ficam guardadas na aba, como no banco, para sobreviver ao recarregar.
+const thenDuv = Q.prototype.then;
+Q.prototype.then = function (ok, ko) {
+  if (this.t !== 'questions' || this.op === 'select') return thenDuv.call(this, ok, ko);
+  (window.testeDuvGravou = window.testeDuvGravou || []).push({ op: this.op, ...this.row });
+  return new Promise(r => setTimeout(r, window.testeGravaLenta || 0)).then(() => window.testeGravaFalha
+    ? Promise.resolve({ data: null, error: { message: 'teste' } }).then(ok, ko)
+    : thenDuv.call(this, d => { sessionStorage.setItem('teste-duvidas', JSON.stringify(T.questions)); return ok ? ok(d) : d; }, ko));
+};
+
 // "nascimento": a rotina vai até o dia em que a Helena nasceu (97 dias), para a aba Mês voltar até
 // julho. "sem-nascimento": o mesmo, sem a data de nascimento anotada (a aba Mês volta até o cadastro).
 if (CEN === 'nascimento' || CEN === 'sem-nascimento' || CEN === 'retro-150') {
@@ -912,3 +923,6 @@ if (CEN === 'berco') {
     T.family_members.push({ family_id: 'f-2', user_id: ME, joined_at: '2026-08-02T00:00:00Z' }, { family_id: 'f-2', user_id: U.v, joined_at: '2026-08-01T00:00:00Z' });
   }
 }
+
+// Item 237: depois de recarregar, as dúvidas continuam como foram gravadas.
+if (sessionStorage.getItem('teste-duvidas')) T.questions = JSON.parse(sessionStorage.getItem('teste-duvidas'));

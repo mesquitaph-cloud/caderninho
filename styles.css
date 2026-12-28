@@ -2349,6 +2349,13 @@ body.pulling .estrelas,body.pull-back .estrelas{visibility:hidden}
 .cmark span{display:grid;place-items:center}.cmark svg{width:16px;height:16px}
 .cmark.on{background:var(--focus);box-shadow:none;color:var(--surface)}
 .crow .ctxt{flex:1;min-width:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:4px;line-height:24px;overflow-wrap:anywhere}
+.crow .cbody{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.cbody>.ctxt{flex:none;align-self:stretch}
+.crp{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--muted);color:var(--muted);font-size:14px;position:relative}
+.crp::before{content:"";position:absolute;inset:-6px 0}
+.crp svg{width:16px;height:16px}
+.crp.on{background:var(--focus);box-shadow:none;color:var(--surface)}
+.crp.off{visibility:hidden}
 .ctxt b{font-weight:500}.ctxt .fans{color:var(--muted);font-size:14px}
 /* No relatório, a orientação não tem o quadrado de marcar: já foi respondida. */
 .rp-or li{display:block}.rp-or li::before{display:none}.rp-ans{display:block}
