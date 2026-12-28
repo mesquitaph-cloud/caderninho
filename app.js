@@ -2146,7 +2146,10 @@ const n82LastTap = () => { try { const v = JSON.parse(lsGet(N82_MARCAS)); return
 // celular, só por hoje. Passa na frente da janela de 1 h, do × do dia, do bebê dormindo e do aviso desligado no Perfil.
 const N82_FORCA = 'cad-noite82-forca';
 const n82Forced = () => lsGet(N82_FORCA) === localDate(Date.now());
-let n82Busy = false;
+let n82Busy = false;   // gravando ou fechando: o cartão não aceita toque
+// Item 200: o check de um passo não trava os outros. Aqui ficam os passos com a animação rodando (só o próprio
+// passo ignora o toque, para o toque duplo não desmarcar). Enquanto houver um, o cartão não é redesenhado.
+const n82Anim = new Set();
 // No Diário, os passos do dia viram uma linha só (os registros continuam separados no banco).
 const N82_TIT = 'Rotina da noite iniciada';
 // O passo fixo só é gravado pelo cartão com tudo marcado: se está no dia, a rotina começou. A linha junta ele,
@@ -2222,7 +2225,7 @@ function n82Visible() {
   return liveOpen(sleepIntervals(sortedEntries()).open, now) === null;
 }
 function noite82Card() {
-  if (n82Busy) return bvHtml.bvTop || '';   // o botão está confirmando: o cartão espera
+  if (n82Busy || n82Anim.size) return bvHtml.bvTop || '';   // um botão está confirmando: o cartão espera
   const b = st.baby, now = Date.now();
   if (b && n82Pend().length && !n82Forced()) { const ini = startOfDay(now) + nightNow(b).start * HOUR; if (now >= ini) setTimeout(n82Night, 0, ini); }
   if (!n82Visible()) return '';
@@ -2255,7 +2258,7 @@ async function n82Close() {
   n82Busy = true;
   // Início manual (item 145): as marcas levam a hora do último toque, não a do × (que pode vir horas depois).
   const forca = n82Forced(), t = forca ? n82LastTap() || Date.now() : Date.now();
-  try { if (await n82Record(t)) { lsSet(N82_DIA, localDate(Date.now())); if (forca) lsSet(N82_FORCA, ''); } }
+  try { if (await n82Record(t)) { n82Anim.clear(); lsSet(N82_DIA, localDate(Date.now())); if (forca) lsSet(N82_FORCA, ''); } }   // o × não espera o check de um passo
   finally { n82Busy = false; render(); }
 }
 // A noite começou: anota com o horário de um minuto antes, quando o cartão ainda estava na tela.
@@ -2267,26 +2270,42 @@ async function n82Night(ini) {
   if (!ok) n82Stuck = true;
   render();
 }
+// Muda só o quadradinho do passo, sem redesenhar o cartão (que cortaria a animação dos outros).
+function n82Paint(btn, on) {
+  btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on); btn.querySelector('.n82b').innerHTML = on ? CHECK : '';
+}
+// Redesenha quando nada mais está animando. Esquece o último desenho: os quadradinhos foram mudados por fora dele.
+function n82Redraw() {
+  if (!n82Busy && !n82Anim.size) delete bvHtml.bvTop;
+  render();
+}
 $('paneHome').addEventListener('click', async e => {
   const b = e.target.closest('[data-n82]'); if (!b) return;
   if (b.dataset.n82 === 'x') return n82Close();
   if (b.dataset.n82 === 'build') return nightRoutine('card');
   const [k, ...n] = b.dataset.n82.split('|'), nome = n.join('|'), pend = n82Pend();
-  if (n82Busy || n82Done(k, nome)) return;
+  if (n82Busy || n82Anim.has(nome) || n82Done(k, nome)) return;
   // A pomada pede quais foram passadas, como em "Hora da tarefa".
   if (k === 'ointment') { const r = st.routines.find(x => x.kind === k); return r && taskScreen(r, 'home'); }
   n82Stuck = false;
-  if (pend.includes(nome)) { n82SetPend(pend.filter(x => x !== nome)); return render(); }
+  if (pend.includes(nome)) { n82SetPend(pend.filter(x => x !== nome)); n82Paint(b, false); return n82Redraw(); }
   const marks = [...pend, nome], full = n82Full(marks);
-  n82Busy = true;
+  n82Anim.add(nome);
+  // A marca fica guardada no toque. A do último passo só depois de gravar: se falhar, ele volta desmarcado.
+  if (full) n82Busy = true; else n82SetPend(marks);
   const conf = startConfirm(b);
+  if (!conf) n82Paint(b, true);   // movimento reduzido: o check aparece na hora
+  const anim = conf ? conf.done : wait(500);
   let ok = true;
-  try { if (full) ok = await n82Save(); if (ok) await conf?.done; } finally { n82Busy = false; }
+  try {
+    if (full) { ok = await n82Save(); if (ok) n82SetPend([]); }
+    if (ok) await anim;   // falhou: o check sai na hora
+  } finally { n82Anim.delete(nome); if (full) n82Busy = false; }
   stopConfirm(b, conf);
-  if (!ok) { n82Stuck = true; return render(); }
-  n82SetPend(full ? [] : marks);
-  render();
-  if (full) { buzz(); n82Started(); }
+  n82Paint(b, ok && (n82Pend().includes(nome) || n82Done(k, nome)));
+  if (!ok) n82Stuck = true;
+  n82Redraw();
+  if (full && ok) { buzz(); n82Started(); }
 });
 
 /* ---------- botões da tela inicial ---------- */
