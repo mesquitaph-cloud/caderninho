@@ -6320,16 +6320,16 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('[data-t
 // devolve o foco ao botão tocado.
 function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySelector(sel)?.focus(); }
 // Setas do período: -1 volta, 1 avança.
-function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
+function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = t.lsel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
-  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
+  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = t.lsel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
   if ((x = g('[data-tnav]'))) { if (x.disabled) return; trendNav(+x.dataset.tnav); return $('paneTrends').querySelector(`[data-tnav="${x.dataset.tnav}"]`)?.focus(); }
   if ((x = g('[data-ti]'))) { t.sel = +x.dataset.ti; return redrawTrends(); }
-  // Sono por dia, Despertares e Sonecas: cada um guarda o seu dia (data-k) e tocar de novo desfaz; os outros seguem o dia tocado.
+  // Sono por dia, Despertares, Maior sono e Sonecas: cada um guarda o seu dia (data-k) e tocar de novo desfaz; os outros seguem o dia tocado.
   if ((x = g('[data-tin]'))) { const i = +x.dataset.tin, k = x.dataset.k; t.sel = i; t[k] = t[k] === i ? null : i; return redrawTrends(); }
 });
 for (const id of ['paneFamily', 'paneProfile']) $(id).addEventListener('click', e => {

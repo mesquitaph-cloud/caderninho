@@ -781,10 +781,8 @@ mesmos, porque o texto cita os itens pelo número.
   semanas, cada uma com os 7 dias que terminam ontem), com as setas para voltar no tempo e, nesta ordem:
   sono (barras empilhadas, noite embaixo e dia em cima), despertares à noite, a noite (da hora de dormir
   até a de acordar), maior sono seguido e sonecas. Tocar numa barra mostra o número no quadro de cima; o
-  botão i explica a noite e a soneca e depois a barra mais clara. Hoje não entra na conta (sem a frase na
-  tela). Barra mais clara: dia com menos de 4 registros de dormiu e acordou, ou semana com menos de 4 dias
-  assim; nos cartões da noite, noite não anotada do começo ao fim (sem hora de dormir, sem o acordou de
-  manhã ou com mais de 3 h sem sono anotado entre a hora de dormir e as 6h). Regras de noite e dia de
+  botão i explica a noite e a soneca. Hoje não entra na conta (sem a frase na
+  tela). A barra mais clara por falta de registro saiu (item 196; só hoje fica claro). Regras de noite e dia de
   "Como foram as noites" (`nights` em `noites.js`) e do sono de dia do item 22. Código em `tendencias.js`;
   sem mudança no banco. Prévia aprovada: https://claude.ai/artifact/R84pJ6Ke6egHFtYVpfHxBv. A aprovar,
   palavra por palavra: os textos da tela e do botão i, os cortes da barra clara, os 14 dias e as cores do
@@ -850,8 +848,11 @@ mesmos, porque o texto cita os itens pelo número.
     sono do dia segue cortado à meia-noite.
   - **Regra para todas as Tendências (Patrick, 19/12):** só hoje e a noite de hoje ficam fora da média. Todas as
     outras entram, mesmo as anotadas pela metade ("não adianta adivinhar se a noite foi ruim ou mal anotada").
-    Por enquanto, a barra mais clara e o aviso de pouco registro só saíram do cartão Despertares à noite; nos
-    outros, a regra ainda vai ser confirmada.
+    No gráfico, só hoje fica mais claro. Na guia Sono não há barra clara por falta de registro nem aviso de
+    pouco registro ou de noite mal anotada, e o i não fala disso (Patrick, 27/12).
+  - **Cartão Maior sono seguido (item 196, 27/12):** o sono mais longo que começou no dia (o dia e a noite que
+    começa nele). À esquerda, a média por dia da tela (dias com sono, sem hoje e sem a noite ainda em curso);
+    à direita, o dia ou a semana tocada (`t.lsel`). Linha tracejada na média. Sem a frase embaixo do número.
   - **Cartão Despertares à noite (item 196, com o tempo acordado do item 188; prévia v03 aprovada em 19/12):** à
     esquerda, a média por noite da tela (noites com sono anotado) e o tempo acordado, média de todos os
     despertares; à direita, a noite ou a semana tocada (`t.dsel`). Tempo acordado: do "acordou" de cada despertar
