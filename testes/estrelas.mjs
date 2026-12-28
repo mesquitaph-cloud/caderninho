@@ -115,7 +115,7 @@ async function percorre(page, nome, passo = 190) {
   return { media: paradas / n, corpo: corpo / n };
 }
 
-const ABAS = [['home', 'Diário'], ['trends', 'Tendências'], ['family', 'Família'], ['profile', 'Perfil']];
+const ABAS = [['home', 'Diário'], ['trends', 'Tendências'], ['family', 'Time & Tarefas'], ['profile', 'Perfil']];
 
 // De dia: nenhuma estrela em nenhuma aba.
 let t = await abre(390, 'light');

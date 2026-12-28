@@ -1897,7 +1897,7 @@ function renderBv() {
   if (!k) { mamadeiraPopup(); semanaPopup(); opiniaoPopup(); }
   if (bvPaint('bvTop', top) && k === 'ola') bvSide = null;
   bvPaint('bvEnd', k === 'convite' ? card(x + '<h3>Primeiro registro anotado</h3><p>O Soneca fica melhor com quem cuida junto: quem você convidar vê e anota na mesma linha do tempo.</p>' + go('Convidar alguém', 'Agora não'))
-    : k === 'convite2' ? card(x + '<h3>Alguém mais cuida junto?</h3><p>Quem você convidar vê e anota na mesma linha do tempo. Se preferir depois, o convite fica na aba Família.</p>' + go('Convidar alguém', 'Agora não'))
+    : k === 'convite2' ? card(x + '<h3>Alguém mais cuida junto?</h3><p>Quem você convidar vê e anota na mesma linha do tempo. Se preferir depois, o convite fica na aba Time &amp; Tarefas.</p>' + go('Convidar alguém', 'Agora não'))
     : conviteMostrar(k) ? convite35Html(b.name) : '');
 }
 // Item 35 (prévia aprovada em 22/11: https://claude.ai/artifact/X9yccQXyZncFKHYaFPUf4z): convite à família para
