@@ -5070,7 +5070,7 @@ async function saveBaby(btn) {
 }
 async function selectBaby(id) {
   st.baby = st.babies.find(b => b.id === id); lsSet('cad-baby-' + st.family.id, id);
-  st.trend.off = 0; st.trend.sel = st.trend.nsel = st.trend.ssel = st.trend.dsel = st.trend.asel = st.trend.lsel = st.trend.csel = st.trend.psel = st.trend.msel = st.trend.esel = null;
+  st.trend.off = 0; st.trend.sel = st.trend.nsel = st.trend.ssel = st.trend.dsel = st.trend.asel = st.trend.lsel = st.trend.csel = st.trend.psel = st.trend.msel = st.trend.esel = st.trend.isel = null;
   // Outro bebê: nada do anterior pode aparecer com o nome deste.
   clearBabyData();
   await Promise.all([loadEntries(), loadMeds(), loadExtras()]); render();
@@ -6301,13 +6301,13 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('[data-t
 // devolve o foco ao botão tocado.
 function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySelector(sel)?.focus(); }
 // Setas do período: -1 volta, 1 avança.
-function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
+function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
-  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
+  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
   if ((x = g('[data-tnav]'))) { if (x.disabled) return; trendNav(+x.dataset.tnav); return $('paneTrends').querySelector(`[data-tnav="${x.dataset.tnav}"]`)?.focus(); }
   if ((x = g('[data-ti]'))) { t.sel = +x.dataset.ti; return redrawTrends(); }
   // Sono por dia, Despertares, Maior sono, Sonecas, Mamadas e Mamadeira: cada um guarda o seu dia (data-k) e tocar de novo desfaz; os outros seguem o dia tocado.

@@ -1279,6 +1279,11 @@ body.pull-back .ptr svg{transition:opacity .2s}
 /* Cartões Sono por dia, Sonecas e Maior sono seguido (item 196): o dia tocado, no quadro e na barra, e a linha da média */
 .trd .tpick b{font-size:22px;white-space:nowrap}
 .trd b.sel{color:var(--c-nap-on)}.trd b.selw{color:var(--c-wakes)}.trd b.selm{color:var(--c-feed)}
+/* Intervalo entre mamadas (item 196): as duas partes, de dia e à noite */
+.tsec{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:500}
+.tsec i{width:10px;height:10px;border-radius:3px}
+.tsec+.trd{margin-top:-7px}
+svg.trc+.tsec{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
 /* A noite (item 196): "dormiu" e "acordou" numa coluna estreita, as horas alinhadas nas duas colunas */
 .tnt{display:grid;grid-template-columns:52px 1fr;column-gap:6px;align-items:baseline}
 @media (max-width:374px){.trd .tpick>div:has(.selw,.tnt .sel) .td{font-size:12px;line-height:calc(13px * 1.45);white-space:nowrap}}

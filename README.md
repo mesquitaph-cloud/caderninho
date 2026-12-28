@@ -879,6 +879,12 @@ mesmos, porque o texto cita os itens pelo número.
     da tela (sem hoje) dividido pelo número de mamadeiras com ml, e não a média das médias dos dias; à direita, o
     dia ou a semana tocada (`t.esel`). Saiu o botão i. Linha tracejada na média. Dia sem mamadeira com ml não entra
     na conta (tocado, mostra "—"). Testes em `testes/tendencias-cada-mamadeira.mjs`.
+  - **Cartão Intervalo entre mamadas (item 196, 27/12):** duas partes, "De dia" e "Maior intervalo à noite", cada
+    uma com "em média" à esquerda, o dia ou a semana tocada à direita e o seu gráfico; o toque num gráfico vale para
+    os dois (`t.isel`). De dia: a média de todos os intervalos que começam de dia nos dias da tela, sem hoje (não a
+    média das médias). À noite: a média do maior intervalo de cada noite, sem a noite em curso; noite sem intervalo
+    não entra. Linha tracejada na média de cada gráfico. O botão i continua ("Do começo de uma mamada ao começo da
+    próxima."). Testes em `testes/tendencias-intervalo.mjs`.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).
