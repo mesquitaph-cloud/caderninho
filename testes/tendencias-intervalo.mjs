@@ -1,4 +1,4 @@
-// Item 196, cartão Intervalo entre mamadas: duas partes (de dia e o maior intervalo à noite), "em média" à
+// Item 196, cartão Intervalo entre mamadas: duas partes (de dia e o mais tempo sem mamar à noite), "em média" à
 // esquerda (sem hoje nem a noite em curso), o dia tocado à direita nas duas, linha da média em cada gráfico.
 // `node --no-warnings testes/tendencias-intervalo.mjs`. Sai com erro (código 1) se algum caso falhar.
 import { trendsHtml } from '../tendencias.js';
@@ -24,7 +24,7 @@ const SEL = ' class="selm"';
 
 const c = cartao(), [dia, noite] = partes(c);
 ok(c.includes('<h3>Intervalo entre mamadas<button') && partes(c).length === 2, 'um cartão com duas partes');
-ok(dia.includes('</i>De dia</h4>') && noite.includes('</i>Maior intervalo à noite</h4>'), 'nome de cada parte');
+ok(dia.includes('</i>De dia</h4>') && noite.includes('</i>Mais tempo sem mamar à noite</h4>'), 'nome de cada parte');
 // 14 dias: 12 comuns (2h, 2h, 7h), anteontem (uma só, às 7h, e a seguinte é às 9h de ontem: 26h) e ontem
 // (1h, 1h, 1h, 7h).
 const gDia = [...Array(12).fill([2, 2, 7]).flat(), 26, 1, 1, 1, 7];
