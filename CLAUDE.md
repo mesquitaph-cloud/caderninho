@@ -9,6 +9,22 @@ Antes de escrever o código de qualquer tela nova ou mudança visual, mostrar a 
 (com dados de exemplo e os estilos do Soneca, de dia e de noite) e esperar a aprovação. Só depois
 programar.
 
+## Novidades de cada versão (item 194)
+
+Quando o Patrick falar em compilar ou publicar uma versão, quando o número da versão mudar, ou quando a
+compilação parar na trava, a sessão **sugere as novidades sem ele pedir**, antes de compilar (o popup
+vai dentro do app: depois de publicada a versão, não dá mais para mudar).
+
+1. Listar o que entrou no `main` desde a versão anterior, pelo histórico e não de memória:
+   `git log origin/main --first-parent --since=<approved da entrada anterior> --format="%ad %s %b" --date=short`.
+   Conferir na nota da versão anterior no vault (`02 Areas/Soneca/Versões/`) o que já foi publicado.
+2. Sugerir até 3 linhas (até 70 caracteres cada) e dizer o que ficou de fora e por quê. Primeiro, o que a
+   família passa a poder fazer; depois, o que mudou de lugar ou de nome. Ficam de fora consertos e o que se
+   percebe só de olhar. Se não houver nada, sugerir "nada a contar" com o motivo.
+3. Gravar em `novidades.js` com `approved: null`, capturar o popup (`FOTOS=pasta node
+   testes/novidades-tela.mjs`), passar no `patrick-check` e mostrar ao Patrick.
+4. Só depois do sim dele, palavra por palavra, escrever a data em `approved`. Nunca preencher por conta própria.
+
 ## Layout das telas
 
 Toda fileira com rolagem lateral deixa um pedaço do próximo item aparecendo na borda (o último visível

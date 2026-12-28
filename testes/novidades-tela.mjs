@@ -22,6 +22,12 @@ function achaPlaywright() {
 }
 const { chromium } = createRequire(import.meta.url)(achaPlaywright());
 
+// A versão testada é a última com tópicos em NOVIDADES: o teste e as capturas servem para as próximas.
+const { NOVIDADES } = await import('../novidades.js');
+const COM = Object.keys(NOVIDADES).filter(v => NOVIDADES[v].items).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+const [ANTES, ATUAL] = [COM.at(-2), COM.at(-1)];
+const PRIMEIRO = NOVIDADES[ATUAL].items[0];
+
 const PORT = 5194;
 const srv = spawn(process.execPath, [path.join(REPO, 'testes/servidor.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 800));
@@ -34,7 +40,7 @@ const erros = [];
 // Só no teste: a entrada em rascunho é servida como aprovada, para ver o pop-up que sairia depois do sim.
 const RASCUNHO = fs.readFileSync(path.join(REPO, 'novidades.js'), 'utf8').replaceAll('approved: null', "approved: '2000-01-01'");
 
-async function abre({ versao = '1.0.8', marca = null, largura = 360, scheme = 'dark', cenario = 'app-versao', aprova = true, extra = '' } = {}) {
+async function abre({ versao = ATUAL, marca = null, largura = 360, scheme = 'dark', cenario = 'app-versao', aprova = true, extra = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: largura, height: 740 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block', colorScheme: scheme, locale: 'pt-BR' });
   if (aprova) await ctx.route('**/novidades.js', r => r.fulfill({ contentType: 'text/javascript', body: RASCUNHO }));
   if (marca) await ctx.addInitScript(m => { if (!sessionStorage.getItem('posta')) { localStorage.setItem('cad-novidades', m); sessionStorage.setItem('posta', '1'); } }, marca);
@@ -53,17 +59,17 @@ const foto = async (page, nome) => { if (process.env.FOTOS) await page.screensho
 
 for (const largura of [360, 390]) for (const scheme of ['dark', 'light']) {
   const { ctx, page } = await abre({ largura, scheme });
-  ok(await nov(page).count() === 1, `${largura} ${scheme}: o pop-up da 1.0.8 aparece`);
+  ok(await nov(page).count() === 1, `${largura} ${scheme}: o pop-up da ${ATUAL} aparece`);
   await foto(page, `novidades-${largura}-${scheme === 'dark' ? 'noite' : 'dia'}`);
   await ctx.close();
 }
 {
-  const { ctx, page } = await abre({ marca: '1.0.7', extra: '&semana=1' });   // a Semana do bebê (item 156) também quer abrir
+  const { ctx, page } = await abre({ marca: ANTES, extra: '&semana=1' });   // a Semana do bebê (item 156) também quer abrir
   ok((await janelas(page)).length === 1, 'uma janela só na tela');
   await page.locator('[data-nov="ok"]').click();
   await page.waitForTimeout(6000);
   ok((await janelas(page)).length === 0, 'depois do Entendi, nenhuma outra janela abre em seguida: ' + JSON.stringify(await janelas(page)));
-  ok(await marcaDe(page) === '1.0.8', 'guarda a versão vista');
+  ok(await marcaDe(page) === ATUAL, 'guarda a versão vista');
   await page.reload(); await page.waitForTimeout(3000);
   await page.waitForTimeout(3000);
   ok(await nov(page).count() === 0, 'já visto: não volta');
@@ -71,18 +77,19 @@ for (const largura of [360, 390]) for (const scheme of ['dark', 'light']) {
   await ctx.close();
 }
 {
-  const { ctx, page } = await abre({ marca: '1.0.6' });
-  ok(await nov(page).count() === 1 && /colo para o.berço/.test(await nov(page).textContent()), 'pulou da 1.0.6: vê só as da 1.0.8');
+  const { ctx, page } = await abre({ marca: '1.0.0' });
+  ok(await nov(page).count() === 1 && (await nov(page).textContent()).includes(PRIMEIRO), 'pulou versões: vê só as da ' + ATUAL);
   await ctx.close();
 }
 {
   const { ctx, page } = await abre({ aprova: false });
-  ok(await nov(page).count() === 0, 'texto não aprovado: o app não mostra');
+  // Depois do sim do Patrick, a entrada atual já vem aprovada e o app mostra.
+  ok(await nov(page).count() === (NOVIDADES[ATUAL].approved ? 1 : 0), NOVIDADES[ATUAL].approved ? 'aprovada: aparece' : 'texto não aprovado: o app não mostra');
   await ctx.close();
 }
 for (const scheme of ['dark', 'light']) {
   // A captura "Hoje no app": o Diário da 1.0.8 sem o pop-up (fecha a apresentação da janela de sono, se abrir).
-  const { ctx, page } = await abre({ aprova: false, scheme });
+  const { ctx, page } = await abre({ marca: ATUAL, scheme });
   if (await page.locator('#sheet:not([hidden]) .x').count()) await page.locator('#sheet .x').first().click();
   await page.waitForTimeout(6000);
   await page.evaluate(() => { document.getElementById('ask').hidden = true; });   // as janelas que já existiam hoje

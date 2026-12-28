@@ -54,6 +54,7 @@ poe('ios/App/App.xcodeproj/project.pbxproj', 'MARKETING_VERSION = 2.1.0;\nMARKET
 ok(/diferentes entre si/.test(conferir('ios', raiz, A).msg), 'iPhone com app e widget em versões diferentes para');
 poe('android/app/build.gradle', 'sem versão');
 ok(/não achei a versão/.test(conferir('android', raiz, A).msg), 'sem versão no projeto para');
+ok(/sugira as novidades da versão 2\.3\.0/.test(conferir('android', (poe('android/app/build.gradle', 'versionName "2.3.0"'), raiz), A).msg), 'a trava diz o que pedir ao Claude');
 rmSync(raiz, { recursive: true, force: true });
 ok(versao('android', 'versionName "1.0.8"') === '1.0.8', 'lê a versão do build.gradle');
 

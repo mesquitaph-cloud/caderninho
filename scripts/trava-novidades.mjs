@@ -40,7 +40,7 @@ export function conferir(plataforma, raiz, all = NOVIDADES) {
   try {
     const v = versao(plataforma, readFileSync(path.join(raiz, ONDE[plataforma]), 'utf8'));
     const p = problema(v, all);
-    return p ? { ok: false, msg: `COMPILAÇÃO PARADA (${NOME[plataforma]}): ${p}` }
+    return p ? { ok: false, msg: `COMPILAÇÃO PARADA (${NOME[plataforma]}): ${p}\nPeça ao Claude: "sugira as novidades da versão ${v}".` }
       : { ok: true, msg: `Novidades ok (${NOME[plataforma]} ${v}): ${all[v].none ? 'nada a contar, ' + all[v].none : all[v].items.length + ' tópico(s)'}, aprovado em ${all[v].approved}.` };
   } catch (err) { return { ok: false, msg: `COMPILAÇÃO PARADA (${NOME[plataforma]}): ${err.message}` }; }
 }
