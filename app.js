@@ -1319,6 +1319,7 @@ const lastBreast = evs => evs.findLast(e => e.kind === 'feed' && e.side);
 const PANES = { trends: 'paneTrends', home: 'paneHome', mb: 'paneMb', family: 'paneFamily', profile: 'paneProfile' };
 function render() {
   if ($('scrMain').hidden) return;
+  if (st.tab !== 'home') pullOff();
   for (const k in PANES) $(PANES[k]).hidden = k !== st.tab;
   $('dock').hidden = st.tab !== 'home'; if (st.tab !== 'home') closePop();
   document.querySelectorAll('#tabbar [data-tab]').forEach(x => x.dataset.tab === st.tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
@@ -2805,6 +2806,7 @@ const LAP_CHIPS = [10, 20, 30, 60];
 const QUICK_TIME = '<div class="time quick"><button class="small" data-act="now">Agora</button>'
   + [5, 10, 30].map(m => `<button class="small" data-act="back" data-val="${m}">−${m} min</button>`).join('') + '</div>';
 function openPanel(html) {
+  pullOff();
   const from = sheetFrom, was = !$('sheet').hidden; sheetFrom = null;
   $('scrim').hidden = false; $('sheet').hidden = false; $('sheetIn').innerHTML = html;
   // A tela de uma tarefa ocupa a tela inteira (prévia de 08/11).
@@ -6475,44 +6477,66 @@ setInterval(() => { if (st.tab === 'home') refresh(); badgeLater(); }, 30000);
 // Puxar para atualizar (Patrick, 07/11): no alto da aba Hoje, puxar para baixo e soltar depois de 80 px.
 // A tela desce com o dedo e, enquanto busca, fica 76 px abaixo; no vão, a capivara (só as bordas) se
 // desenha conforme puxa e, ao soltar, um traço corre pela borda dela até terminar.
-const PULL = 80, HOLD = 76;
+const PULL = 80, HOLD = 76, PULL_MAX = 8000;   // PULL_MAX: o máximo que a capivara espera a busca
 const CAPI_DESENHO = CAPI.replace(/^<svg[^>]*>|<\/svg>$/g, '');
 $('ptr').innerHTML = '<svg viewBox="0 0 120 70">' + ['bg', 'fg'].map(c => `<g class="${c}">${CAPI_DESENHO.replace(/<path /g, '<path pathLength="100" ')}</g>`).join('') + '</svg>';
-let pull = null, pulling = false;
+let pull = null, pulling = false, pullStop = null, pullN = 0;   // pullN: quantas vezes foi desenhada
 const canPull = () => st.tab === 'home' && st.baby && !$('scrMain').hidden && !S && $('rpView').hidden && $('pop').hidden && window.scrollY <= 0;
 function pullShow(d) {
   const p = $('ptr'), r = document.documentElement.style;
-  p.hidden = false; r.setProperty('--pk', Math.min(1, d / PULL)); r.setProperty('--pd', Math.min(d, 130) + 'px');
+  pullN++; p.hidden = false; r.setProperty('--pk', Math.min(1, d / PULL)); r.setProperty('--pd', Math.min(d, 130) + 'px');
   document.body.classList.add('pulling');
 }
 async function pullHide() {
-  const r = document.documentElement.style;
+  const r = document.documentElement.style, n = pullN;
   document.body.classList.add('pull-back'); r.setProperty('--pd', '0px'); r.setProperty('--pk', 0);
   await wait(250);
+  if (n !== pullN) return;   // outro puxão começou enquanto esta recolhia
   document.body.classList.remove('pulling', 'pull-back'); $('ptr').classList.remove('spin'); $('ptr').hidden = true;
 }
+// A capivara sempre some (item 233). O toque é ouvido no próprio elemento tocado: se a tela for redesenhada
+// com o dedo nela, o elemento sai da página e os eventos dele não chegam mais ao window.
 addEventListener('touchstart', e => {
-  if (pulling || e.touches.length !== 1 || !canPull() || e.target.closest('#dock,#pop,#tabbar,.sheet,#crop')) return (pull = null);
-  pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 };
+  if (pulling) return;
+  if (e.touches.length !== 1 || !canPull() || e.target.closest('#dock,#pop,#tabbar,.sheet,#crop')) return pullOff();
+  pullOff();
+  const el = e.target, me = pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0 };
+  const move = e => {
+    if (pull !== me) return;
+    if (e.touches.length !== 1) return pullOff();
+    const dx = e.touches[0].clientX - me.x, dy = e.touches[0].clientY - me.y;
+    // Puxou para o lado (gráfico ampliado), voltou para cima ou a tela já rolou: não é atualizar.
+    if (me.d === 0 && (Math.abs(dx) > Math.abs(dy) || dy < 0 || window.scrollY > 0)) return pullOff();
+    me.d = Math.max(0, dy * .65); if (me.d > 4) { document.body.classList.remove('pull-back'); pullShow(me.d); }
+  };
+  const end = e => {
+    el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end);
+    if (pull !== me) return;
+    if (e.type === 'touchcancel' || me.d < PULL) return pullOff();
+    pull = null; pullRefresh();
+  };
+  el.addEventListener('touchmove', move, { passive: true });
+  el.addEventListener('touchend', end, { passive: true });
+  el.addEventListener('touchcancel', end, { passive: true });
 }, { passive: true });
-addEventListener('touchmove', e => {
-  if (!pull) return;
-  const dx = e.touches[0].clientX - pull.x, dy = e.touches[0].clientY - pull.y;
-  // Puxou para o lado (gráfico ampliado) ou a tela já rolou: não é atualizar.
-  if (pull.d === 0 && (Math.abs(dx) > Math.abs(dy) || dy < 0 || window.scrollY > 0)) { pull = null; return; }
-  pull.d = Math.max(0, dy * .65); if (pull.d > 4) { document.body.classList.remove('pull-back'); pullShow(pull.d); }
-}, { passive: true });
-addEventListener('touchend', async () => {
-  if (!pull) return; const d = pull.d; pull = null;
-  if (d < PULL) return pullHide();
+async function pullRefresh() {
   pulling = true; document.body.classList.add('pull-back'); $('ptr').classList.add('spin'); pullShow(HOLD);
   document.documentElement.style.setProperty('--pk', 1);
-  const t0 = Date.now();
-  try { staleEntries(); await Promise.all([loadEntries(), loadMeds(), refreshExtras(true)]); render(); } catch {}
-  await wait(Math.max(0, 2400 - (Date.now() - t0)));   // o bastante para ver a capivara dar uma volta
-  await pullHide(); pulling = false;
-});
-addEventListener('touchcancel', () => { if (pull) { pull = null; pullHide(); } });
+  const t0 = Date.now(), off = new Promise(r => { pullStop = r; });
+  staleEntries(); extras.stale();
+  // A busca que demorar termina por trás e atualiza a tela quando chegar.
+  const load = Promise.all([loadEntries(), loadMeds(), refreshExtras(true)]).then(refresh).catch(() => {})
+    .then(() => wait(Math.max(0, 2400 - (Date.now() - t0))));   // o bastante para ver a capivara dar uma volta
+  try { await Promise.race([load, off, wait(PULL_MAX)]); }
+  finally { pullStop = null; await pullHide(); pulling = false; }
+}
+// Larga o gesto ou a espera e recolhe a capivara (dedo a mais, outra aba, folha aberta, app em segundo plano).
+function pullOff() {
+  pull = null;
+  if (pullStop) pullStop();
+  else if (!$('ptr').hidden) pullHide();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pullOff(); });
 
 // Aparência escolhida em Perfil (claro ou escuro); sem escolha, segue o celular.
 const savedTheme = lsGet('cad-theme'); if (savedTheme) document.documentElement.dataset.theme = savedTheme;

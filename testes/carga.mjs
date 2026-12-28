@@ -62,5 +62,14 @@ runs.length = 0; ask(); load.drop(); ask();
 ok(runs.length === 2 && !runs[0].latest(), 'drop esquece a que está rodando');
 await settle(0); await settle(1);
 
+// Uma busca que nunca responde não trava as próximas (item 233).
+let hora = 0; const lento = oneLoad(() => hora);
+runs.length = 0; lento.run('ana', 100, fn); hora = 29000; lento.run('ana', 100, fn);
+ok(runs.length === 1, 'até 30 s, espera a mesma');
+hora = 31000; let z = false; lento.run('ana', 100, fn).then(() => { z = true; });
+ok(runs.length === 2 && !runs[0].latest(), 'depois de 30 s sem resposta, busca de novo');
+await settle(1);
+ok(z, 'a nova termina mesmo com a velha pendurada');
+
 console.log(fails ? fails + ' falha(s)' : 'carga: tudo certo');
 process.exit(fails ? 1 : 0);
