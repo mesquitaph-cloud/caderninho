@@ -853,6 +853,9 @@ mesmos, porque o texto cita os itens pelo número.
   - **Cartão Maior sono seguido (item 196, 27/12):** o sono mais longo que começou no dia (o dia e a noite que
     começa nele). À esquerda, a média por dia da tela (dias com sono, sem hoje e sem a noite ainda em curso);
     à direita, o dia ou a semana tocada (`t.lsel`). Linha tracejada na média. Sem a frase embaixo do número.
+  - **Cartão A noite (item 196, 27/12):** à esquerda, "em média" com a hora de dormir e a de acordar das
+    noites da tela (sem a de hoje e sem a ainda em curso); à direita, a noite ou a semana tocada (`t.asel`), em
+    cor mais forte (`--c-sleep-on`). A média vale em volta da meia-noite. Sem linha de média no gráfico.
   - **Cartão Despertares à noite (item 196, com o tempo acordado do item 188; prévia v03 aprovada em 19/12):** à
     esquerda, a média por noite da tela (noites com sono anotado) e o tempo acordado, média de todos os
     despertares; à direita, a noite ou a semana tocada (`t.dsel`). Tempo acordado: do "acordou" de cada despertar
