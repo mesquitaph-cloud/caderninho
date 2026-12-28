@@ -52,7 +52,7 @@ const KEEP_DAYS = 60;
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
 // todos veem a tela de aceite de novo na próxima abertura.
 const TERMS_VERSION = '1.8', TERMS_SINCE = '03/01/2027';
-const PRIVACY_EMAIL = 'drpatrickharrisdemesquita@gmail.com';
+const PRIVACY_EMAIL = 'patrick@soneca.app.br';
 
 const st = {
   user: null, profile: null,
@@ -5461,16 +5461,24 @@ async function setAllNotif(on) {
   if (!on) { remLater(); return cancelAllNotif(); }
   winSync(); medAlertsSync(); taskAlertsSync(); remLater();
 }
-// "Você é" no Perfil: uma linha com a resposta; tocar abre a lista em duas colunas, e escolher fecha (parente com lado
-// espera o lado). Em Família › Membros continua o kinEditor.
-const PF = { kin: false };
+// "Você é" no Perfil: uma linha com a resposta; tocar abre a folha com a lista em duas colunas, e escolher fecha
+// (parente com lado espera o lado). Em Família › Membros continua o kinEditor.
 function kinRow() {
-  const [c, sd] = myKin(), open = PF.kin;
-  let h = `<button class="li tg" data-act="pkinOpen" aria-expanded="${open}"><span>Você é</span><span class="pv">${esc(kinText(c, sd))}<span class="go aschv${open ? ' up' : ''}" aria-hidden="true">›</span></span></button>`;
-  if (!open) return h;
-  h += `<div class="kinbox pk"><div class="kins kg" role="group" aria-label="Você é">${kinBtns(KINS, c, 'kin').replace(/data-kin=/g, 'data-act="pkin" data-val=')}</div>`;
+  const [c, sd] = myKin();
+  return `<button class="li tg" data-act="pkinOpen" aria-haspopup="dialog"><span>Você é</span><span class="pv">${esc(kinText(c, sd))}<span class="go aschv" aria-hidden="true">›</span></span></button>`;
+}
+function kinTapSheet(a, v) {
+  const [c, sd] = myKin();
+  if (a === 'pside') { saveKin(c, sd === v ? null : v); return closeSheet(); }
+  const same = c === v, fica = !same && KIN_SIDED.has(v) && !sd;
+  saveKin(same ? null : v, same ? null : sd); return fica ? kinSheet() : closeSheet();
+}
+function kinSheet() {
+  const [c, sd] = myKin();
+  S = { mode: 'kin' };
+  let h = head('Você é') + `<div class="kins kg" role="group" aria-label="Você é">${kinBtns(KINS, c, 'kin').replace(/data-kin=/g, 'data-act="pkin" data-val=')}</div>`;
   if (KIN_SIDED.has(c)) h += `<div class="lbl">De que lado da família?</div><div class="kins kg" role="group" aria-label="De que lado da família?">${kinBtns(SIDES, sd, 'side').replace(/data-side=/g, 'data-act="pside" data-val=')}</div>`;
-  return h + '</div>';
+  openPanel(h);
 }
 function drawProfilePane() {
   const theme = lsGet('cad-theme') || '';
@@ -5490,11 +5498,11 @@ function drawProfilePane() {
     + '<button class="ghost" data-act="newFam">Criar uma família nova</button></div>';
   h += '<div class="sec"><h4>Ajuda</h4><button class="li tg" data-act="feedback"><span>Sugestões e problemas</span><span class="go">Escrever</span></button>'
     // Item 23: a linha fica sempre aqui, só no app. O link abre a loja (o celular tira do app).
-    + (NATIVE ? `<a class="li" href="${STORE_URL}"><span>Avaliar o Soneca na ${STORE_NAME}</span><span class="go">Avaliar</span></a><p class="dim">${esc(RATE_TEXT)}</p>` : '')
+    + (NATIVE ? `<a class="li" href="${STORE_URL}"><span>Avaliar o Soneca na ${STORE_NAME}</span><span class="go">Avaliar</span></a>` : '')
     + '<div class="nicho"><div class="lbl">Indicar o Soneca</div>'
     + `<div class="invite">${esc(new URL(LINK_BASE).host)}</div>`
     + `<div class="row2">${navigator.share ? '<button class="ghost" data-act="shareApp">Compartilhar</button>' : ''}<button class="ghost" data-act="copyApp">Copiar texto</button></div>`
-    + '<div class="lbl">Para outra família com bebê. Quem abrir cria a própria família e não vê os registros desta.</div></div></div>';
+    + '</div></div>';
   const mail = subject => `mailto:${PRIVACY_EMAIL}?subject=${encodeURIComponent(subject)}`;
   const ok = st.consents.filter(c => c.kind === 'terms').pop();
   h += '<div class="sec"><h4>Privacidade</h4>' +
@@ -5712,9 +5720,7 @@ async function paneAction(a, v, btn) {
   if (a === 'kin') { const [c, sd] = myKin(); return saveKin(c === v ? null : v, c === v ? null : sd); }
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
-  if (a === 'pkinOpen') { PF.kin = !PF.kin; return drawProfilePane(); }
-  if (a === 'pkin') { const [c, sd] = myKin(), same = c === v; PF.kin = !same && KIN_SIDED.has(v) && !sd; return saveKin(same ? null : v, same ? null : sd); }
-  if (a === 'pside') { const [c, sd] = myKin(); PF.kin = false; return saveKin(c, sd === v ? null : v); }
+  if (a === 'pkinOpen') return kinSheet();
   if (a === 'theme') return setTheme(v);
   if (a === 'ninarSw') { lsSet(NINAR_NOTIF_KEY, ninarNotifOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
@@ -6144,6 +6150,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (a === 'saveBaby') return saveBaby(b);
   if (a === 'askDelBaby') return askDelBaby();
   if (a === 'saveName') return saveName(b);
+  if (S.mode === 'kin') return a === 'pkin' || a === 'pside' ? kinTapSheet(a, v) : undefined;
   if (S.mode === 'assina' && a !== 'close') return assinaAction(a, v);
   if (S.mode === 'feedback') return feedbackAction(a, v, b);
   if (S.mode === 'account') return accountAction(a);
