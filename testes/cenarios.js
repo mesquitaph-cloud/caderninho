@@ -843,3 +843,27 @@ if (CEN === 'antes' || CEN === 'app-antes') {
   };
   }
 }
+
+// "berco" (item 146, rascunho): a Helena dorme agora desde 13:10; ?no=antes|berco|colo (o sono de agora),
+// ?marcado=todo|pouco|nada (quantos dos dias anteriores têm lugar anotado). Ninadas antes de parte dos sonos.
+if (CEN === 'berco') {
+  const P = new URLSearchParams(location.search), no = P.get('no') || sessionStorage.getItem('teste-no') || 'antes', marcado = P.get('marcado') || 'todo';
+  rmWhere(e => (e.kind === 'sleep' || e.kind === 'wake') && at(e) >= dia(0, 12, 0));
+  rmWhere(e => at(e) > NOW);
+  add(dia(0, 13, 10), 'sleep');
+  const sl = entries.filter(e => e.kind === 'sleep' && at(e) < dia(0, 13, 0)).sort((a, b) => at(a) - at(b));
+  const dias = marcado === 'todo' ? 40 : marcado === 'pouco' ? 2 : -1;
+  sl.forEach((e, i) => {
+    const d = Math.round((sod(NOW) - sod(at(e))) / DAY), w = entries.filter(x => x.kind === 'wake' && at(x) > at(e)).sort((a, b) => at(a) - at(b))[0];
+    if (i % 2 === 0) add(at(e) - [25, 18, 32, 15, 22][i % 5] * MIN, 'ninar', { duration_min: [25, 18, 32, 15, 22][i % 5], author_id: ME });
+    if (d > dias || !w || i % 7 === 3) return;   // um ou outro sono sem lugar
+    const lap = [10, 20, 35, 15, 45][i % 5], len = (at(w) - at(e)) / MIN;
+    e.places = len > lap + 10 ? [{ t: at(e) + lap * MIN, p: 'berco' }] : [{ t: at(e), p: 'colo' }];
+    e.lap_min = Math.round(Math.min(lap, len));
+  });
+  const cur = entries.find(e => e.kind === 'sleep' && at(e) === dia(0, 13, 10));
+  if (no === 'berco') cur.places = [{ t: dia(0, 13, 35), p: 'berco' }];
+  if (no === 'colo') cur.places = [{ t: dia(0, 13, 35), p: 'berco' }, { t: dia(0, 14, 5), p: 'colo' }];
+  if (P.get('antigo')) { const a = entries.filter(e => e.kind === 'sleep' && at(e) < dia(0, 13, 0)).sort((x, y) => at(y) - at(x))[0]; a.places = undefined; a.lap_min = 30; }
+  entries.sort((a, b) => at(a) - at(b));
+}

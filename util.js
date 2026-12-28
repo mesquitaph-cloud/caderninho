@@ -304,3 +304,18 @@ export function swapBar(bar, a, b) {
   if (j >= 0) out[j] = a;
   return out;
 }
+
+// RASCUNHO item 146. sleep.places = [{t, p: 'colo' | 'berco'}]: a partir de t o bebê está em p. Antes do
+// primeiro, o outro lugar. Sem places, o lap_min antigo é colo e o resto fica sem lugar.
+export function placeParts(e, start, end) {
+  const ps = [...(e?.places || [])].sort((a, b) => a.t - b.t);
+  if (!ps.length) {
+    const lap = Math.min(end - start, (e?.lap_min || 0) * MIN);
+    return [...(lap ? [['colo', start, start + lap]] : []), ['sem', start + lap, end]];
+  }
+  const out = []; let cur = ps[0].p === 'berco' ? 'colo' : 'berco', from = start;
+  for (const x of ps) { const t = Math.min(end, Math.max(start, x.t)); if (t > from) out.push([cur, from, t]); cur = x.p; from = t; }
+  if (end > from) out.push([cur, from, end]);
+  return out;
+}
+export const placeSum = (parts, p) => parts.reduce((s, [k, a, b]) => s + (k === p ? b - a : 0), 0);

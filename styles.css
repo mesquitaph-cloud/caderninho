@@ -2321,3 +2321,25 @@ body.pulling .estrelas,body.pull-back .estrelas{visibility:hidden}
 /* Só no app (index.html): o dedo na tela rola para cima e para baixo, nunca leva a página nem a folha para os lados. As
    fileiras que rolam para o lado têm rolagem própria e continuam. */
 html[data-quarto]{touch-action:pan-y}[data-quarto] .sheet,[data-quarto] .sheet .sbody{overflow-x:hidden}
+
+/* RASCUNHO item 146: colo e berço */
+:root{--c-crib:#5E97CF;--c-lap:#C47A3D;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c-crib:#A79BE0;--c-lap:#E0A868;}}
+:root[data-theme="dark"]{--c-crib:#A79BE0;--c-lap:#E0A868;}
+svg rect.tb-crib{fill:var(--c-crib)}svg rect.tb-lap{fill:var(--c-lap)}svg rect.tb-nowhere{fill:var(--curve-mid);opacity:.55}svg rect.tb-lull{fill:var(--ninar)}
+i.tb-crib{background:var(--c-crib)}i.tb-lap{background:var(--c-lap)}i.tb-nowhere{background:var(--curve-mid);opacity:.55}i.tb-lull{background:var(--ninar)}
+.trd .trpair .plr{flex-direction:row;display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);line-height:1.6;white-space:nowrap}
+.plr i{width:9px;height:9px;border-radius:3px;flex:none}
+.trd .trpair .plr b{font-size:15px;line-height:1.5;display:inline;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;margin:0}
+.ext.k-sleep{flex-wrap:wrap;row-gap:8px;padding-right:12px}
+.pbtn{flex-basis:100%;position:relative;overflow:hidden;min-height:40px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;color:inherit;background:none;font-weight:500;font-size:15px}
+.pbtn .sgi{display:block}.pbtn .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.pbtn .sgok svg{width:20px;height:20px}
+.ptot{display:flex;flex-direction:column;align-items:center;padding:4px 0}.ptot small{font-size:13px;color:var(--muted)}.ptot b{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
+.pmove{display:flex;align-items:center;background:var(--surface2);border-radius:14px;padding-right:8px}
+.pmove>button:first-child{flex:1;display:flex;align-items:center;gap:8px;background:none;color:var(--ink);padding:0 8px 0 16px;min-height:48px;text-align:left}
+.pmove b{margin-left:auto;font-weight:500;font-size:18px;font-variant-numeric:tabular-nums}
+.pmove .pen{display:grid;place-items:center;width:20px;height:20px;color:var(--muted)}.pmove .pen svg{width:18px;height:18px}
+.pmove .pdel{width:36px;align-self:stretch;color:var(--muted);font-size:22px;background:none}
+.padd{min-height:44px;border-radius:14px;border:1.5px dashed var(--muted);background:none;color:var(--ink);font-weight:500;font-size:15px}
+.trk .trd .tpick .plr b,[data-quarto] .trk .trd .tpick .plr b{font-size:15px}
+.trpair .plr{gap:4px}

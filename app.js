@@ -1,6 +1,6 @@
 import { createClient } from './vendor/supabase-js-2.117.1.js';
 import { SUPABASE_URL, SUPABASE_KEY, GOOGLE_LOGIN, APPLE_LOGIN, GOOGLE_WEB_CLIENT_ID, GOOGLE_IOS_CLIENT_ID, DEMO_EMAIL_SHA256 } from './config.js';
-import { homeBar, swapBar, n1, temp as tempText, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
+import { placeParts, placeSum, homeBar, swapBar, n1, temp as tempText, ICON, MIN, HOUR, DAY, pad, startOfDay, addDays, hm, dur, ago, esc, dayTitle, shortDay, rangeTitle, navDayTitle, navRangeTitle, navMonthTitle, ageText, fullDate, shortDate,
          sleepIntervals, label, detail, splitMl, MED_SCHED, SIDE_SHORT, MESES_L, lsGet, lsSet, SYMPTOM, CARE, CARE_MIN, POO_SIZE, aloneText,
          LONG_SLEEP, localDate, reduceMotion, CAPI, isNatal, openLull, lullMinutes, lullShift, atTime, bottleMls } from './util.js';
 import { weekHtml, dayLine, dayLegend, ZOOM_H } from './week.js';
@@ -2440,9 +2440,28 @@ function dragUp(e) {
 // com o tempo correndo (prévia de 06/11). A faixa vaza do botão em círculo ao começar e, ao acordar ou
 // terminar, estreita e desce de volta para dentro dele. Com as duas ao mesmo tempo, fica a da mamada.
 let stripK = null, stripBusy = false, stripReady = false;
+// RASCUNHO item 146: o botão do lugar. O texto é o da próxima ação.
+const PLACE_NEXT = { colo: 'Coloquei no berço', berco: 'Voltou para o colo' };
+const openSleep = () => sleepOf(Date.now() + MIN);
+const placeNow = () => openSleep()?.places?.at(-1)?.p === 'berco' ? 'berco' : 'colo';
+async function savePlaces(id, places) {
+  const { data, error } = await sb.from('entries').update({ places }).eq('id', id).select().single();
+  if (error) { toast('Não foi possível salvar. Confira a conexão.'); return false; }
+  st.entries.set(id, withT(data)); return true;
+}
+async function placeStrip(btn) {
+  const e = openSleep(); if (!e || stripBusy) return;
+  const before = e.places || [], p = placeNow() === 'berco' ? 'colo' : 'berco', t = Date.now();
+  stripBusy = true; btn.disabled = true;
+  const conf = confirmSave(btn, CHECK);
+  const ok = await savePlaces(e.id, [...before, { t, p }]);
+  if (ok) await conf?.done; else conf?.cancel();
+  stripBusy = false; $('strip').innerHTML = ''; render();
+  if (ok) toast((p === 'berco' ? 'No berço às ' : 'No colo às ') + hm(t), async () => { await savePlaces(e.id, before); $('strip').innerHTML = ''; render(); });
+}
 function stripHtml(k, open, now, warn) {
   if (k === 'ninar') return `<div class="ext k-ninar nin">${CAPI}<span class="tx"><small>Ninando há</small><span class="t" id="stripT">${dur(now - ninarOpen().t)}</span></span><span class="nbtns"><button class="spill nok" data-strip="slept"><span class="sgi">Dormiu</span></button><button class="nstop" data-strip="stop"><span class="sgi">Parar</span></button></span></div>`;
-  if (k === 'sleep') return `<div class="ext k-sleep${warn ? ' nn' : ''}">${CAPI_Z}<span class="tx"><small>Dormindo há</small><span class="t" id="stripT">${dur(now - open)}</span></span><button class="spill" data-strip="wake">Acordou</button>${warn ? '<p class="nnl">' + NAP_ASLEEP_TEXT + '</p>' : ''}</div>`;
+  if (k === 'sleep') return `<div class="ext k-sleep${warn ? ' nn' : ''}">${CAPI_Z}<span class="tx"><small>Dormindo há</small><span class="t" id="stripT">${dur(now - open)}</span></span><button class="spill" data-strip="wake">Acordou</button><button class="pbtn" data-strip="place"><span class="sgi">${PLACE_NEXT[placeNow()]}</span></button>${warn ? '<p class="nnl">' + NAP_ASLEEP_TEXT + '</p>' : ''}</div>`;
   const t = ftGet();
   return `<div class="ext k-feed" data-strip="open" role="button" tabindex="0" aria-label="Abrir o cronômetro da mamada"><span class="fi">${ICON.feed}</span><span class="tx"><small>${t.run ? 'Mamando há' : 'Mamada pausada'}</small><span class="t" id="stripT">${dur(ftTotal(t, now))}</span><small class="sd">${t.run ? 'no ' + FT_SIDE[t.run] : 'começou às ' + hhmm(t.start)}</small></span><button class="spill" data-strip="end">Terminar</button></div>`;
 }
@@ -2455,7 +2474,8 @@ function renderDock(last, open, now, sleeps) {
   stripK = want; stripReady = true;
   renderGrid(last, open, now, want === 'ninar' ? null : want);
   // A faixa do sono que já está na tela só troca o tempo: recriá-la reiniciava os zz no meio do ciclo.
-  const keep = want === 'sleep' && $('strip').querySelector(warn ? '.ext.k-sleep.nn:not(.woke)' : '.ext.k-sleep:not(.nn):not(.woke)');
+  const keep = want === 'sleep' && $('strip').querySelector(warn ? '.ext.k-sleep.nn:not(.woke)' : '.ext.k-sleep:not(.nn):not(.woke)')
+    && $('strip').querySelector('.pbtn')?.textContent === PLACE_NEXT[placeNow()] && $('strip').querySelector('.pbtn');
   if (keep) $('stripT').textContent = dur(now - open);
   else if (want === 'ninar' && $('strip').querySelector('.ext.nin')) $('stripT').textContent = dur(now - ninarOpen().t);
   else $('strip').innerHTML = want ? stripHtml(want, open, now, warn) : '';
@@ -2577,6 +2597,7 @@ function fields(ev) {
   // Tipo de leite da mamadeira (029): só vai quando há o que mandar (ou limpar).
   if ('milk' in ev) f.milk = ev.milk ?? null;
   if ('lap_min' in ev) f.lap_min = ev.lap_min ?? null;
+  if ('places' in ev) f.places = ev.places ?? null;
   if (ev.kind === 'ninar') f.duration_min = ev.duration_min ?? null;
   if (ev.kind === 'burp') f.burp = ev.burp;
   if (ev.kind === 'ointment') { f.ointments = ev.ointments; f.diaper_id = ev.diaper_id ?? null; }
@@ -3113,7 +3134,7 @@ function openEntry(k, edit, avulsa) {
   S.other = startOfDay(t) < addDays(startOfDay(Date.now()), -1);
   // Sono, Fralda e Ordenha (novos e edição) e Mamada nova abrem a tela curta.
   S.seg = !edit && S.sk === 'wake';
-  S.compact = S.k === 'ninar' || S.k === 'sleep' || S.k === 'diaper' || S.k === 'pump' || (!edit && S.k === 'feed') || !!(edit && S.k === 'feed' && (edit.src === 'breast' || edit.src === 'bottle')); S.openO = false; S.openT = false; S.t0 = S.time;
+  S.compact = S.k === 'ninar' || S.k === 'sleep' || S.k === 'diaper' || S.k === 'pump' || (!edit && S.k === 'feed') || !!(edit && S.k === 'feed' && (edit.src === 'breast' || edit.src === 'bottle')); S.openO = false; S.openT = false; S.t0 = S.time; S.pl = null; S.plDone = false;
   drawEntry();
 }
 // Cor do ajuste de horário para cada tipo de registro.
@@ -3188,13 +3209,13 @@ const sleepSeg = () => `<div class="g2 k-sleep" style="background:none">${opt('D
 const aloneLabel = () => { const t = aloneText(st.baby.sex); return t[0].toUpperCase() + t.slice(1); };
 function drawSleepCompact() {
   let h = head('Sono') + (S.seg ? sleepSeg() : '');
-  if (S.sk === 'sleep' || lapShown()) {
+  const whole = S.sk === 'wake' && !movedPlaces(sleepOf(computeT()));
+  if (S.sk === 'sleep' || whole) {
     h += orow('openO', 'Outras opções', S.openO);
     if (S.openO) {
       h += '<div class="ofold">';
       if (S.sk === 'sleep') h += `<div class="alone k-sleep" style="background:none">${opt(aloneLabel(), S.alone, 'alone', 1)}</div>`;
-      if (lapShown()) h += `<div><div class="lbl">Quanto tempo no colo <small>(opcional)</small></div><div class="ml"><input id="durIn" inputmode="numeric" value="${esc(S.dmin)}" placeholder="20" aria-label="Minutos no colo"><em>min</em></div>
-        <div class="seg k-sleep" style="margin-top:8px;background:none">${LAP_CHIPS.map(m => `<button class="small${+S.dmin === m ? ' on' : ''}" data-act="dchip" data-val="${m}">${m === 60 ? '1 h' : m + ' min'}</button>`).join('')}</div></div>`;
+      if (whole) h += placePick();
       if (canBy()) h += byHtml('sleep', 'Quem fez');
       h += '</div>';
     }
@@ -3207,13 +3228,34 @@ function drawSleepCompact() {
   h += foot;
   openPanel(h);
 }
+// RASCUNHO item 146. Sem troca de lugar no meio: Colo | Berço vale para o sono todo (item 34). Com troca:
+// o total de cada um e, embaixo, cada toque com a hora, que dá para corrigir ou apagar.
+const movedPlaces = e => !!e?.places?.some(x => x.t > e.t + MIN);
+const editSleep = () => !S.edit ? sleepOf(computeT()) : S.edit.kind === 'sleep' ? S.edit : sleepOf(S.edit.t);
+const editEnd = () => { const e = editSleep(); return S.edit?.kind === 'wake' ? computeT() : sortedEntries().find(x => x.kind === 'wake' && x.t > e.t)?.t ?? Date.now(); };
+const editPlaces = () => S.pl ?? (editSleep()?.places || []);
+const whole = p => editPlaces()[0]?.p === p;
+function placePick() {
+  const e = editSleep(); const lap = !editPlaces().length && !S.plDone && e?.lap_min;
+  return `<div class="g2 k-sleep" style="background:none">${opt('Colo' + (lap ? ' · ' + dur(lap * MIN) : ''), whole('colo') || !!lap, 'pw', 'colo', 1)}${opt('Berço', whole('berco'), 'pw', 'berco', 1)}</div>`;
+}
+function placeBlock() {
+  const e = editSleep(); if (!e) return '';
+  const ps = editPlaces(), moved = ps.some(x => x.t > e.t + MIN), next = ps.at(-1)?.p === 'berco' ? 'colo' : 'berco';
+  const add = `<button class="padd span2" data-act="padd">+ ${next === 'berco' ? 'Coloquei no berço' : 'Voltou para o colo'}</button>`;
+  if (!moved) return placePick() + (ps.length ? `<div class="g2">${add}</div>` : '');
+  const parts = placeParts(e, e.t, editEnd());
+  const tot = (p, n) => `<div class="ptot"><small>${n}</small><b>${dur(placeSum(parts, p))}</b></div>`;
+  return `<div class="g2">${tot('colo', 'no colo')}${tot('berco', 'no berço')}${ps.map((x, i) => x.t <= e.t + MIN ? '' :
+    `<div class="pmove span2"><button data-act="popen" data-val="${i}"><span>${x.p === 'berco' ? 'Coloquei no berço' : 'Voltou para o colo'}</span><b>${hm(x.t)}</b><span class="pen" aria-hidden="true">${ICON.edit}</span></button><button class="pdel" data-act="pdel" data-val="${i}" aria-label="Apagar">×</button></div>`).join('')}${add}</div>`;
+}
 // Edição do Sono (item 88): a grade da edição da Mamada. Dormiu | Acordou; minutos no colo; horário grande e
 // centralizado, como no registro novo; "pegou no sono sozinha" na linha toda; Quem fez.
 function drawSleepEditCompact() {
   S.sfix = true;
-  const tc = timeCells(' tbig span2', 'sleep'), lap = lapShown();
+  const tc = timeCells(' tbig span2', 'sleep');
   let h = editHead() + `<div class="sbody">${sleepSeg()}`;
-  if (lap) h += `<div class="g2 k-sleep" style="background:none"><div class="lbl span2">No colo</div><div class="cell mlcell span2"><div class="step"><button data-act="lapstep" data-val="-5" aria-label="Menos 5 minutos no colo">−</button><input id="durIn" inputmode="numeric" value="${esc(S.dmin)}" placeholder="–" aria-label="Minutos no colo (opcional)"><em>min</em><button data-act="lapstep" data-val="5" aria-label="Mais 5 minutos no colo">+</button></div></div></div>`;
+  h += placeBlock();
   h += `<div class="g2">${tc.cell}</div>`;
   if (S.sk === 'sleep') h += `<div class="g2 k-sleep" style="background:none">${opt(aloneLabel(), S.alone, 'alone', 1, 1).replace('opt big', 'opt big span2')}</div>`;
   h += whoRows('sleep') + '</div>' + sfoot('sleep', 'Salvar') + tc.rest;
@@ -3544,6 +3586,7 @@ async function saveEntry(btn) {
   // No sono que pegou sozinho, o colo vai vazio.
   const lap = k === 'sleep' && lapShown() && S.dmin !== '';
   if (k === 'sleep' && (lap || S.edit?.lap_min)) ev.lap_min = lap ? dmin : null;
+  if (k === 'sleep' && S.plDone !== undefined && S.pl) { ev.places = S.pl; ev.lap_min = null; }
   // Quem fez e o "pegou no sono sozinha", do mesmo jeito: sem o 022, o resto continua salvando.
   const by = canBy() ? S.by : null, alone = k === 'sleep' && S.sk === 'sleep' && S.alone;
   if (by || S.edit?.done_by) ev.done_by = by;
@@ -6141,9 +6184,13 @@ $('sheetIn').addEventListener('click', async e => {
   else if (a === 'ninar') return ninarStart(b);
   else if (a === 'save') return saveEntry(b);
   else if (a === 'openO') S.openO = !S.openO;
+  else if (a === 'pw') { const e = editSleep(); S.plDone = true; S.pl = whole(v) ? [] : [{ t: e.t, p: v }]; }
+  else if (a === 'padd') { const ps = editPlaces(); S.pl = [...ps, { t: Math.min(Date.now(), (ps.at(-1)?.t ?? editSleep().t) + 15 * MIN), p: ps.at(-1)?.p === 'berco' ? 'colo' : 'berco' }]; }
+  else if (a === 'popen') { const t = editPlaces()[+v].t; S.tsnap = { time: S.time, base: S.base, dateSet: S.dateSet }; S.pk = +v; S.base = startOfDay(t); S.time = hm(t); S.openT = true; S.dm = 'h'; }
+  else if (a === 'pdel') S.pl = editPlaces().filter((_, i) => i !== +v);
   else if (a === 'openT') { S.openT = true; S.tsnap = { time: S.time, base: S.base, dateSet: S.dateSet }; S.dm = 'h'; }
-  else if (a === 'tok') S.openT = false;
-  else if (a === 'tcancel') { Object.assign(S, S.tsnap || {}); S.openT = false; }
+  else if (a === 'tok') { if (S.pk != null) { const t = computeT(); S.pl = editPlaces().map((x, i) => i === S.pk ? { ...x, t } : x); Object.assign(S, S.tsnap || {}); S.pk = null; } S.openT = false; }
+  else if (a === 'tcancel') { Object.assign(S, S.tsnap || {}); S.openT = false; S.pk = null; }
   else if (a === 'dm') S.dm = v;
   else if (a === 'lapstep') { const n = Math.min(600, (+S.dmin || 0) + +v); S.dmin = n > 0 ? String(n) : ''; S.err = ''; }
   else if (a === 'ftTap' && S.compact && !ftGet()) { ftTap(v); return closeSheet(); }
@@ -6206,6 +6253,7 @@ $('strip').addEventListener('click', async e => {
   if (a === 'open') return openEntry('feed');
   if (a === 'slept' || a === 'stop') return ninarEnd(e.target.closest('[data-strip]'), a === 'slept');
   if (a === 'wake') return wakeStrip(e.target.closest('[data-strip]'));
+  if (a === 'place') return placeStrip(e.target.closest('[data-strip]'));
 });
 // "Acordou" na faixa (item 129): no toque, sem esperar o banco, o botão confirma, o texto passa a "Acordou às"
 // e a capivara se espreguiça; depois a faixa desce para dentro do botão. Se não salvar, volta como estava.
@@ -6279,13 +6327,13 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('[data-t
 // devolve o foco ao botão tocado.
 function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySelector(sel)?.focus(); }
 // Setas do período: -1 volta, 1 avança.
-function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
+function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = t.psel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
-  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
+  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = t.psel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
   if ((x = g('[data-tnav]'))) { if (x.disabled) return; trendNav(+x.dataset.tnav); return $('paneTrends').querySelector(`[data-tnav="${x.dataset.tnav}"]`)?.focus(); }
   if ((x = g('[data-ti]'))) { t.sel = +x.dataset.ti; return redrawTrends(); }
   // Sono por dia, Despertares e Sonecas: cada um guarda o seu dia (data-k) e tocar de novo desfaz; os outros seguem o dia tocado.
