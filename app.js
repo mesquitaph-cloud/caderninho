@@ -2462,6 +2462,8 @@ function renderDock(last, open, now, sleeps) {
   $('din').classList.toggle('on', !!want);
   // Com a tela de registro aberta (ou fechando), a faixa espera escondida: a tela encolhe até ela.
   if (opening) { if (closing || (S && !$('sheet').hidden)) $('din').classList.add('pre'); else openStrip(); }
+  // A faixa do Ninar não tem botão ligado para esperar: escondida, ficaria um espaço vazio no lugar (item 232).
+  if (want === 'ninar') $('din').classList.remove('pre');
   dockSize();
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -2826,9 +2828,12 @@ function closeSheet() {
   S = null; $('scrim').hidden = true; sh.hidden = true; sh.classList.remove('full', 'assina'); render(); closing = false;
   // A faixa do sono ou da mamada que começou com a tela aberta esperou escondida: a tela encolhe até
   // ela (quando é o mesmo registro) ou ela sai do botão como antes.
-  if ($('din').classList.contains('pre') && !stripBusy && stripK && stripK !== stripAtOpen) {
-    if (anim && k === stripK) return shrinkToStrip(r, surf);
-    $('din').classList.remove('pre'); openStrip();
+  // Quando é o mesmo registro de antes de abrir a tela, só reaparece: senão ficava escondida (item 232).
+  if ($('din').classList.contains('pre') && !stripBusy) {
+    if (stripK && stripK !== stripAtOpen) {
+      if (anim && k === stripK) return shrinkToStrip(r, surf);
+      $('din').classList.remove('pre'); openStrip();
+    } else $('din').classList.remove('pre');
   }
   if (anim) shrinkToBtn(r, surf, k);
 }
