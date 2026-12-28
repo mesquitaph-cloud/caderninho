@@ -28,7 +28,8 @@ ok(!c.includes('class="trl"'), 'sem legenda repetida embaixo');
 const t = cartao({ fsel: 13 });
 ok(t.includes(caixa('ter, 22 dez', '5 fraldas', 2, 3, 1, 1, SEL)) && t.includes('<g class="on">') && !t.includes('trsel'), 'ontem tocado: à direita, sem contorno');
 ok(cartao({ fsel: 14 }).includes(caixa('hoje, até agora', '1 fralda', 0, 1, 0, 0, SEL)), 'hoje tocado');
-ok(cartao({ sel: 3 }) === c, 'o dia tocado no Alerta não muda este');
+const al = tela({}, [...evs, { t: addDays(hoje, -3) + 10 * HOUR, kind: 'diaper', poo: true, poo_alert: true }].sort((a, b) => a.t - b.t)).split('<section').find(x => x.includes('Alerta marrom</h3>'));
+ok(al.includes('class="amark"') && !al.includes('class="hit"') && !al.includes('trsel') && !al.includes('class="on"'), 'Alerta marrom: a marca no dia, sem toque nem moldura');
 ok(!tela().includes('<h3>Cocô</h3>'), 'sem o cartão Cocô (o total com cocô está no Fraldas)');
 ok(cartao({ mode: 'w', fsel: 11 }).includes(caixa(cartao({ mode: 'w', fsel: 11 }).match(/<\/div><\/div><div><span class="td">([^<]+)</)[1], '4,1 fraldas', '2,0', '2,1', '1,0', '1,0', SEL)), 'semana tocada: média por dia dela');
 // Partes arredondadas somam o total: 14 dias com 3,93 só xixi, 1,29 só cocô e 2,86 xixi e cocô (8,07, escrito 8,1).

@@ -813,7 +813,9 @@ mesmos, porque o texto cita os itens pelo número.
   `--c-both` (xixi e cocô). Código em `tendencias.js` (`diaperRows`, `diaperCards`).
   **Fraldas no item 196 (cartão Fraldas):** "média por dia" à esquerda (sem hoje, uma casa) e o dia ou a semana tocada à
   direita, cada lado com o total e três linhas (só xixi, só cocô, xixi e cocô); a cor ao lado do nome faz a legenda.
-  Linha tracejada na média do total; o dia tocado tem escolha própria (`fsel`) e não muda o Alerta marrom.
+  Linha tracejada na média do total; o dia tocado tem escolha própria (`fsel`).
+  **Alerta marrom no item 196:** não se toca e não há moldura: o total dos dias da tela (conta hoje) e a marca em cada
+  dia já dizem tudo.
   **O cartão Cocô saiu (item 196):** o número dele virou a linha "N com cocô" sob o total de fraldas, nas duas colunas
   (só cocô + xixi e cocô, somados como estão escritos).
   **Guia Tarefas (Patrick, 09/12; prévia aprovada em 09/12, quadro "Jornada - Tendências", seções "Tarefas v02"

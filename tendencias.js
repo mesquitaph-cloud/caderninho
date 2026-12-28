@@ -155,7 +155,7 @@ const label = (x, H, its, i, week, on) => {
   return `<text x="${f1(x)}" y="${H - 14}" text-anchor="middle"${on ? ' class="on"' : ''}>${d.getDate()}</text>`
     + (its[i].today ? `<text x="${f1(x)}" y="${H - 4}" text-anchor="middle" class="mo">hoje</text>` : show ? `<text x="${f1(x)}" y="${H - 4}" text-anchor="middle" class="mo">${MESES[m]}</text>` : '');
 };
-const hit = (i, x, w, H, pick = '') => `<rect class="hit" ${pick ? `data-tin="${i}" data-k="${pick}"` : `data-ti="${i}"`} x="${f1(x)}" y="0" width="${f1(w)}" height="${H}"/>`;
+const hit = (i, x, w, H, pick) => `<rect class="hit" data-tin="${i}" data-k="${pick}" x="${f1(x)}" y="0" width="${f1(w)}" height="${H}"/>`;
 // Barras, empilhadas quando há mais de uma série (a primeira embaixo).
 // pick (item 196): o dia tocado vem em cor mais forte, sem a moldura, hoje só mais
 // claro (item 231), e o toque avisa de qual cartão foi (pick é o campo de t que guarda o dia dele). avg: a linha da média.
@@ -473,17 +473,16 @@ function diaperItems(win, rows) {
     return o;
   }), { avg });
 }
-// As colunas do alerta marrom: uma marca nos dias (ou semanas) em que houve; com mais de um, o número.
-function marks({ its, sel, week }) {
-  const H = 56, cw = VW - L - R, n = its.length, slot = cw / n, bw = Math.max(2, Math.min(22, slot * .66)), cy = 16;
+// As colunas do alerta marrom: uma marca nos dias (ou semanas) em que houve; com mais de um, o número. Não se toca
+// (item 196): a marca já diz o dia.
+function marks({ its, week }) {
+  const H = 56, cw = VW - L - R, n = its.length, slot = cw / n, cy = 16;
   let s = `<svg class="trc" viewBox="0 0 ${VW} ${H}" role="img" aria-label="Dias com alerta marrom"><line class="gl" x1="${L}" x2="${VW - R}" y1="${cy}" y2="${cy}"/>`;
   its.forEach((it, i) => {
     const x = L + slot * i + slot / 2;
     const hj = it.today ? ' hj' : '';   // hoje, mais claro: o dia ainda não terminou
     if (it.alert) s += `<circle class="amark${hj}" cx="${f1(x)}" cy="${cy}" r="${f1(Math.min(8, slot * .44))}"/>` + (it.alert > 1 ? `<text class="anum${hj}" x="${f1(x)}" y="${cy + 3}" text-anchor="middle">${it.alert}</text>` : '');
-    if (i === sel) s += `<rect class="trsel" x="${f1(x - bw / 2 - 2)}" y="3" width="${f1(bw + 4)}" height="26" rx="4"/>`;
-    s += label(x, H, its, i, week, i === sel);
-    s += hit(i, L + slot * i, slot, H);
+    s += label(x, H, its, i, week);
   });
   return s + '</svg>';
 }
@@ -513,13 +512,11 @@ function diaperCards({ t, win, evs, now }) {
   const week = t.mode === 'w', rows = diaperRows(win.days, evs, now), past = rows.filter(r => !r.today);
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
   const its = diaperItems(win, rows);
-  if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
-  const sel = t.sel;
   const card = (title, body, cls = '', ico = '') => `<section class="card trk${cls}"><h3>${ico}${title}</h3>${body}</section>`;
   let h = diaperCard({ t, its, week, card });
   // Só aparece se houve algum nos dias da tela.
   const total = sum(rows, r => r.alert);
-  if (total) h += card('Alerta marrom', `<div class="aread"><b>${total}</b><span>${total === 1 ? 'vez' : 'vezes'}</span></div>` + marks({ its, sel, week }), ' alerta', ICON.siren);
+  if (total) h += card('Alerta marrom', `<div class="aread"><b>${total}</b><span>${total === 1 ? 'vez' : 'vezes'}</span></div>` + marks({ its, week }), ' alerta', ICON.siren);
   return h;
 }
 
@@ -567,7 +564,7 @@ function taskCardsHtml({ t, evs, routines, start, end, today }) {
 const TABS = [['sono', 'Sono', '--c-sleep'], ['mam', 'Mamadas', '--c-feed'], ['fr', 'Fraldas', '--c-diaper'], ['ord', 'Ordenha', '--c-pump'], ['tar', 'Tarefas', '--c-care']];
 const SUBJ = { mam: 'mamadas', fr: 'fraldas', ord: 'ordenha' };
 
-// t: o estado da tela ({ tab, mode, off, sel, ssel, nsel, dsel, asel, lsel, csel, psel, msel, esel, isel, bsel, fsel, info }); o app guarda e troca.
+// t: o estado da tela ({ tab, mode, off, ssel, nsel, dsel, asel, lsel, csel, psel, msel, esel, isel, bsel, fsel, info }); o app guarda e troca.
 // who: "Helena · 3 meses"; chips: os bebês da família, quando há mais de um.
 // rule: a regra de cada dia (nightRule, noite.js); night: { de: "da Marina", c: a noite de hoje } para os textos do i.
 export function trendsHtml({ t, evs, now, first, pump, milk = null, routines = [], who, chips = '', loading = '', rule = OLD_RULE, night = { de: 'do bebê', c: { start: 18, end: 6 } } }) {

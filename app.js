@@ -70,7 +70,7 @@ const st = {
   questionsOk: true,           // falso se não deu para carregar (por exemplo, antes do 010)
   settings: { hidden: [] },    // botões que a família desligou (vale para todos da família)
   tab: 'home',                 // aba aberta na barra de baixo: 'trends' (Tendências), 'home' (Diário), 'family' ou 'profile'
-  trend: { tab: 'sono', mode: 'd', off: 0, sel: null, info: null }, // Tendências: guia, dia a dia ou semana a semana, janelas para trás, barra tocada e botão i aberto
+  trend: { tab: 'sono', mode: 'd', off: 0, info: null }, // Tendências: guia, dia a dia ou semana a semana, janelas para trás e botão i aberto
   view: 'day',                 // 'day' (linha do tempo), 'week' (painel da semana) ou 'month' (resumo do mês)
   viewDay: startOfDay(Date.now()),
   weekEnd: startOfDay(Date.now()),   // último dos 7 dias do painel
@@ -5070,7 +5070,7 @@ async function saveBaby(btn) {
 }
 async function selectBaby(id) {
   st.baby = st.babies.find(b => b.id === id); lsSet('cad-baby-' + st.family.id, id);
-  st.trend.off = 0; st.trend.sel = st.trend.nsel = st.trend.ssel = st.trend.dsel = st.trend.asel = st.trend.lsel = st.trend.csel = st.trend.psel = st.trend.msel = st.trend.esel = st.trend.isel = st.trend.bsel = st.trend.fsel = null;
+  st.trend.off = 0; st.trend.nsel = st.trend.ssel = st.trend.dsel = st.trend.asel = st.trend.lsel = st.trend.csel = st.trend.psel = st.trend.msel = st.trend.esel = st.trend.isel = st.trend.bsel = st.trend.fsel = null;
   // Outro bebê: nada do anterior pode aparecer com o nome deste.
   clearBabyData();
   await Promise.all([loadEntries(), loadMeds(), loadExtras()]); render();
@@ -6301,16 +6301,15 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('[data-t
 // devolve o foco ao botão tocado.
 function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySelector(sel)?.focus(); }
 // Setas do período: -1 volta, 1 avança.
-function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = t.bsel = t.fsel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
+function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = t.bsel = t.fsel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
-  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = t.bsel = t.fsel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
+  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = t.bsel = t.fsel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
   if ((x = g('[data-tnav]'))) { if (x.disabled) return; trendNav(+x.dataset.tnav); return $('paneTrends').querySelector(`[data-tnav="${x.dataset.tnav}"]`)?.focus(); }
-  if ((x = g('[data-ti]'))) { t.sel = +x.dataset.ti; return redrawTrends(); }
-  // Cartões do item 196: cada um guarda o seu dia (data-k) e tocar de novo desfaz. Não mexe no dia de Cocô e Alerta marrom (t.sel).
+  // Cartões do item 196: cada um guarda o seu dia (data-k) e tocar de novo desfaz.
   if ((x = g('[data-tin]'))) { const i = +x.dataset.tin, k = x.dataset.k; t[k] = t[k] === i ? null : i; return redrawTrends(); }
 });
 for (const id of ['paneFamily', 'paneProfile']) $(id).addEventListener('click', e => {
