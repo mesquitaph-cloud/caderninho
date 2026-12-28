@@ -2430,4 +2430,5 @@ i.tb-crib{background:var(--c-crib)}i.tb-lap{background:var(--c-lap)}i.tb-nowhere
 .vhoje span{background:var(--surface);border-radius:12px;padding:2px 10px;text-align:center}
 .vfim a{text-decoration:none;color:var(--ink);background:none;padding:4px 0}.vfim a b{display:block;font-weight:500}.vfim a small{display:block;font-size:13px;color:var(--muted)}.vfim a .go{padding-right:0}[data-quarto] .vfim a.li{padding-inline:0}
 
+.vc.vatr{display:table;margin-top:2px;background:none;box-shadow:inset 0 0 0 1.5px var(--danger);color:var(--danger);vertical-align:1px}
 .vdlg{background:var(--scrim)}.vdlg .rlink[data-v="del"]{color:var(--danger)}.vdlg .tbox{max-height:calc(100vh - 32px);overflow:auto}

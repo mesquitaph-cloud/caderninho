@@ -1,7 +1,7 @@
 // Testes das vacinas por idade (item 28): a lista, as fontes e a idade. Sem navegador nem banco:
 // `node --no-warnings testes/vacinas.mjs`. Não conferem a medicina: isso é a tabela de conferência.
 import fs from 'node:fs';
-import { GRUPOS, FONTES, CONFERIDO, mesesDe, grupoDe, chipsDe, vacinasHtml, vacinasPe, vacinasCard, proximas } from '../vacinas.js';
+import { GRUPOS, FONTES, CONFERIDO, mesesDe, grupoDe, chipsDe, vacinasHtml, vacinasPe, vacinasCard, proximas, atrasada } from '../vacinas.js';
 const ok = (c, m) => { if (!c) { console.log('FALHOU:', m); process.exitCode = 1; } else console.log('ok:', m); };
 
 const NOW = Date.parse('2026-12-28T12:00:00');
@@ -19,7 +19,7 @@ ok(linhas.every(l => chipsDe(l).includes('SUS') === Boolean(l.pni)), '"SUS" só 
 ok(Object.values(FONTES).every(f => /^https:\/\/www\.(gov\.br|sbp\.com\.br)\//.test(f.url) && /^\d{4}-\d\d-\d\d$/.test(f.data)), 'fontes oficiais, com endereço e data');
 ok(html.includes('28/10/2026') && html.includes('28/07/2026') && html.includes('Conferido em 28/12/2026') && vacinasPe().includes('Sociedade Brasileira de Pediatria') && CONFERIDO === '2026-12-28', 'datas na tela');
 const textos = linhas.map(l => l.n + ' ' + l.d + ' ' + l.obs).join(' ') + html;
-ok(!/atrasad|em dia|pendente|recomendamos|normal|já deveria|tomou\?|<input|<select|data-act/i.test(textos), 'sem cobrança, sem marcar e sem interruptor');
+ok(!/em dia|pendente|recomendamos|normal|já deveria|tomou\?|<input|<select|data-act/i.test(textos), 'sem cobrança, sem marcar e sem interruptor');
 ok(!/capi/i.test(html), 'sem a capivara');
 ok((html.match(/class="vl"/g) || []).length === (html.match(/class="vok"/g) || []).length, 'cada linha tem o seu círculo');
 const chaves = linhas.map(l => l.k);
@@ -36,7 +36,7 @@ ok(prox('2026-08-20', ['penta-4', 'vip-4', 'rota-4', 'pneumo-4'].map(k => dose(k
 ok(proximas('2026-08-20', [dose('penta-4')], NOW).l.map(l => l.k).join() === 'vip-4,rota-4,pneumo-4', 'mostra só o que falta marcar no bloco');
 ok(prox(null) === undefined && prox('2019-03-01') === undefined, 'sem nascimento ou acima da faixa: sem próximas');
 const cartao = vacinasCard(baby('2026-06-20'), [], NOW);
-ok(cartao.includes('<b>Vacinas</b>') && cartao.includes('Próximas · 6 meses') && !/Febre amarela|por idade|atras/i.test(cartao), 'o cartão de Meu bebê: só "Vacinas", as próximas, sem o que é excepcional');
+ok(cartao.includes('<b>Vacinas</b>') && cartao.includes('Próximas · 6 meses') && !/Febre amarela|por idade/i.test(cartao), 'o cartão de Meu bebê: só "Vacinas", as próximas, sem o que é excepcional');
 ok(vacinasCard(baby(null), [], NOW).includes('Calendário') && !vacinasCard(baby(null), [], NOW).includes('Próximas'), 'sem nascimento: só a entrada');
 ok(linhas.every(l => !chipsDe(l).includes('Só na SBP')), 'o selo da SBP é sempre "SBP"');
 ok(vacinasCard(baby('2026-05-20'), [], NOW).includes('Próxima · 7 meses'), 'uma dose só: "Próxima"');
@@ -56,3 +56,18 @@ ok(vacinasHtml({ name: '<b>x', birth_date: '2026-12-01' }, NOW).includes('&lt;b&
 
 ok(fs.readFileSync(new URL('../scripts/www.mjs', import.meta.url), 'utf8').includes("'vacinas.js'"), 'o arquivo vai dentro do app (funciona sem internet)');
 ok(!/fetch\(|sb\.|import\(/.test(fs.readFileSync(new URL('../vacinas.js', import.meta.url), 'utf8')), 'os dados não vêm da rede nem do banco');
+
+// "atrasada": 15 dias depois da idade da dose, sem marca.
+const L = k => linhas.find(l => l.k === k);
+ok(!atrasada(L('penta-2'), '2026-10-13', NOW) && atrasada(L('penta-2'), '2026-10-12', NOW), 'no 15º dia depois dos 2 meses ainda não; no 16º, sim');
+ok(!atrasada(L('bcg-0'), '2026-12-13', NOW) && atrasada(L('bcg-0'), '2026-12-12', NOW), 'ao nascer: a partir do 16º dia');
+ok(!atrasada(L('penta-4'), '2026-09-30', NOW) && !atrasada(L('penta-2'), null, NOW), 'antes da idade ou sem nascimento: nunca');
+ok(['vsr-0', 'rota-6', 'fa-6', 'hib-15', 'acwy-60', 'pneumo20-60'].every(k => !atrasada(L(k), '2018-01-01', NOW)), 'o que só vale em alguns casos nunca fica "atrasada"');
+ok(atrasada(L('rota-2'), '2026-03-01', NOW) && !atrasada(L('rota-2'), '2025-12-01', NOW) && !atrasada(L('rota-4'), '2024-12-01', NOW), 'rotavírus: depois do prazo a marca sai');
+ok(!atrasada(L('penta-2'), '2026-12-31', Date.parse('2027-03-15T12:00')) && atrasada(L('penta-2'), '2026-12-31', Date.parse('2027-03-16T12:00')), 'nascido no dia 31: 2 meses no fim de fevereiro');
+const quantas = (b, d = []) => (vacinasHtml(b, NOW, d).match(/>atrasada</g) || []).length;
+ok(quantas(baby('2026-12-25')) === 0 && quantas(baby(null)) === 0 && quantas(baby('2026-08-20')) > 0, 'recém-nascido e sem nascimento: nenhuma');
+ok(quantas(baby('2026-08-20'), [dose('bcg-0'), dose('hepb-0')]) === quantas(baby('2026-08-20')) - 2, 'marcar tira o "atrasada"');
+ok(!atrasada(L('varicela-12'), '2025-10-01', NOW) && atrasada(L('varicela-12'), '2025-09-01', NOW), 'catapora de 12 meses: conta da idade do SUS (15 meses)');
+ok(!atrasada(L('hepa-12'), '2025-10-01', NOW) && !atrasada(L('dengue-48'), '2018-01-01', NOW) && atrasada(L('dengue-48'), '2016-01-01', NOW), 'hepatite A e dengue: idem');
+ok(vacinasCard(baby('2026-08-08'), [], NOW).includes('class="vprox">4 meses<') && vacinasCard(baby('2026-08-20'), [], NOW).includes('Próximas · 4 meses'), 'cartão com atrasada: só a idade');

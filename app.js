@@ -5939,7 +5939,7 @@ function vacForm(key) {
   const d = document.createElement('div'); d.className = 'tdlg vdlg';
   d.innerHTML = `<div class="tbox" role="dialog" aria-modal="true" aria-label="${esc(l.n)}"><h3>${esc(l.n)}<small>${esc([l.d, g.t.toLowerCase()].filter(Boolean).join(' · '))}</small></h3>
     <label class="lbl" for="vacDia">Data</label><input class="field" type="date" id="vacDia" value="${esc(r?.given_on || today)}" min="${esc(b.birth_date || '')}" max="${today}">
-    <label class="lbl" for="vacLote">Lote (opcional)</label><input class="field" id="vacLote" maxlength="40" autocomplete="off" autocapitalize="characters" value="${esc(r?.lot || '')}">
+    <label class="lbl" for="vacLote">Lote</label><input class="field" id="vacLote" maxlength="40" autocomplete="off" autocapitalize="characters" value="${esc(r?.lot || '')}">
     <button class="save sgo" data-v="ok"><span class="sgi">Salvar</span></button>
     ${r ? '<button class="rlink" data-v="del">Desmarcar</button>' : ''}<button class="rlink" data-v="no">Cancelar</button></div>`;
   d.onclick = async e => {

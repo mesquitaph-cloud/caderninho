@@ -12,7 +12,7 @@ linha do tempo compartilhada. App do iPhone (App Store) e do Android (teste fech
 ## Vacinas (28/12, item 28, no código, falta conferir, rodar o SQL e publicar)
 
 Em Meu bebê, o cartão "Vacinas" diz as próximas pela idade e abre o calendário do nascimento aos 5 anos. A família pode
-marcar cada dose com a data e, se quiser, o lote. Sem aviso, lembrete, "atrasada" nem "em dia".
+marcar cada dose com a data e o lote. Quinze dias depois da idade, a dose sem marca fica "atrasada". Sem aviso nem lembrete.
 Fontes: Ministério da Saúde (28/10/2026) e SBP (2026/2027, 28/07/2026). Dados em `vacinas.js`; as chaves das linhas
 ficam gravadas no banco e não mudam (`node testes/vacinas.mjs`).
 **Antes de publicar:** rodar `supabase/052_vacinas.sql`, conferir a Política de Privacidade (dado de saúde da criança) e o

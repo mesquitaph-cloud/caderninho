@@ -1,5 +1,5 @@
 // Vacinas (item 28): o calendário por idade e o que a família marcou (data e lote, os dois opcionais de anotar).
-// Sem aviso, lembrete, "atrasada" nem "em dia".
+// "atrasada" (pedido do Patrick, 28/12): 15 dias depois da idade da dose, sem marca. Sem aviso, lembrete nem "em dia".
 // QUANDO O CALENDÁRIO MUDAR: conferir as duas fontes, ajustar GRUPOS e trocar CONFERIDO e as datas em FONTES.
 // Os textos da tela ainda NÃO foram aprovados pelo Patrick.
 import { esc, ageText } from './util.js';
@@ -72,7 +72,7 @@ export const GRUPOS = [
   ] },
   { m: 12, t: '12 meses', l: [
     L(PNEUMO, 'reforço', '20-valente, reforço', 'Reforço entre 12 e 15 meses'),
-    L('Meningocócica ACWY', '1 dose', 'ACWY, 1 dose', 'Dose aos 12 meses (C ou ACWY, de preferência ACWY)'),
+    L('Meningocócica ACWY', '', 'ACWY, 1 dose', 'Dose aos 12 meses (C ou ACWY, de preferência ACWY)'),
     L(MENB, 'reforço', '', 'Reforço no segundo ano de vida (tabela: 12 meses)'),
     L(SCR, '1ª dose', 'SCR, 1ª dose', 'SCR, 1ª dose'),
     L(VARICELA, '1ª dose', '', '1ª dose aos 12 meses (separada ou tetraviral)', 'SUS: aos 15 meses.'),
@@ -109,7 +109,7 @@ const COD = { 'BCG (tuberculose)': 'bcg', 'Hepatite B': 'hepb', 'Anticorpo contr
   [ROTA]: 'rota', [PNEUMO]: 'pneumo', [MENC]: 'menc', [MENB]: 'menb', 'Influenza (gripe)': 'gripe', [COVID]: 'covid', [AMARELA]: 'fa',
   'Meningocócica ACWY': 'acwy', [SCR]: 'scr', [VARICELA]: 'varicela', [HEPA]: 'hepa', [DTP]: 'dtp', 'Hib': 'hib', 'Dengue': 'dengue',
   'Pneumocócica 20\u2011valente': 'pneumo20' };
-for (const g of GRUPOS) for (const l of g.l) l.k = COD[l.n] + '-' + g.m;
+for (const g of GRUPOS) for (const l of g.l) { l.k = COD[l.n] + '-' + g.m; l.m = g.m; }
 // Só em alguns casos, para um grupo ou que não é vacina: não aparece em "Próximas".
 for (const l of GRUPOS.flatMap(g => g.l)) if (['vsr-0', 'rota-6', 'fa-6', 'hib-15', 'acwy-60', 'pneumo20-60'].includes(l.k)) l.fora = true;
 
@@ -129,13 +129,27 @@ export const chipsDe = l => !l.pni ? (l.susGrupos ? ['SUS: alguns', 'SBP'] : ['S
 const dia = ymd => ymd.split('-').reverse().join('/');
 const chip = c => `<i class="vc${c === 'SBP' ? ' so' : ''}">${c}</i>`;
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const nomeDe = l => `<span><b>${esc(l.n)}</b>${l.d ? ' <em>' + esc(l.d) + '</em>' : ''}</span><span class="vcs">${chipsDe(l).map(chip).join('')}</span>`;
+// Atrasada: passaram mais de 15 dias da idade da dose e ela não está marcada. Não vale para o que é só de alguns
+// casos (fora) nem para o rotavírus depois do prazo, que já não se toma.
+export const FOLGA_DIAS = 15;
+const PRAZO_MESES = { 'rota-2': 12, 'rota-4': 24 };
+// Onde o SUS dá em idade maior que a do bloco, a conta começa na do SUS: a tela não escolhe a SBP.
+const IDADE_SUS = { 'varicela-12': 15, 'hepa-12': 15, 'dengue-48': 120 };
+export function atrasada(l, birth, now = Date.now()) {
+  const meses = mesesDe(birth, now);
+  if (meses === null || l.fora || meses >= (PRAZO_MESES[l.k] ?? Infinity)) return false;
+  const [a, m, d] = birth.split('-').map(Number);
+  // Mês mais curto: fica no último dia dele (nascido em 31 faz 2 meses em 28 ou 29 de fevereiro, se for o caso).
+  const idade = IDADE_SUS[l.k] ?? l.m, ultimo = new Date(a, m - 1 + idade + 1, 0).getDate();
+  return new Date(now) >= new Date(a, m - 1 + idade, Math.min(d, ultimo) + FOLGA_DIAS + 1);
+}
+const nomeDe = (l, tarde) => `<span><b>${esc(l.n)}</b>${l.d ? ' <em>' + esc(l.d) + '</em>' : ''}${tarde ? ' <i class="vc vatr">atrasada</i>' : ''}</span><span class="vcs">${chipsDe(l).map(chip).join('')}</span>`;
 export const anotadaTxt = r => 'Dada em ' + dia(r.given_on) + (r.lot ? ' · lote ' + r.lot : '');
-const linha = (l, r) => `<li class="vl${r ? ' dada' : ''}" data-vac="${l.k}"><button class="vok" aria-pressed="${Boolean(r)}" aria-label="${esc((r ? 'Editar: ' : 'Marcar como dada: ') + l.n + (l.d ? ', ' + l.d : ''))}">${r ? CHECK : ''}</button>
-<div><div class="vn">${nomeDe(l)}</div>${r ? `<p class="vdt">${esc(anotadaTxt(r))}</p>` : ''}${l.obs ? `<p>${esc(l.obs)}</p>` : ''}</div></li>`;
+const linha = (l, r, tarde) => `<li class="vl${r ? ' dada' : ''}" data-vac="${l.k}"><button class="vok" aria-pressed="${Boolean(r)}" aria-label="${esc((r ? 'Editar: ' : 'Marcar como dada: ') + l.n + (l.d ? ', ' + l.d : ''))}">${r ? CHECK : ''}</button>
+<div><div class="vn">${nomeDe(l, tarde)}</div>${r ? `<p class="vdt">${esc(anotadaTxt(r))}</p>` : ''}${l.obs ? `<p>${esc(l.obs)}</p>` : ''}</div></li>`;
 
 // "Próximas": o primeiro bloco, da idade da criança para a frente, com alguma linha sem marcar. O que ficou para
-// trás não é apontado (o app não diz que está atrasado). null sem nascimento ou depois do último bloco.
+// trás não entra no cartão (aparece como "atrasada" no calendário). null sem nascimento ou depois do último bloco.
 export function proximas(birth, anotadas = [], now = Date.now()) {
   const m = mesesDe(birth, now);
   if (m === null) return null;
@@ -149,8 +163,11 @@ export function proximas(birth, anotadas = [], now = Date.now()) {
 // O cartão de Meu bebê: o cartão todo abre o calendário.
 export function vacinasCard(baby, anotadas, now = Date.now()) {
   const p = proximas(baby?.birth_date, anotadas, now);
+  // Com alguma atrasada no bloco, o subtítulo é só a idade: não é "próxima" e atrasada ao mesmo tempo.
+  const tarde = p?.l.map(l => atrasada(l, baby.birth_date, now));
+  const sub = p && (tarde.some(Boolean) ? p.g.t : `${p.l.length === 1 ? 'Próxima' : 'Próximas'} · ${p.g.t.toLowerCase()}`);
   return `<button class="card vcard" data-act="mbVac"><span class="vch"><b>Vacinas</b><span class="go">Calendário</span></span>${p
-    ? `<span class="vprox">${p.l.length === 1 ? 'Próxima' : 'Próximas'} · ${p.g.t.toLowerCase()}</span>${p.l.map(l => `<span class="vn">${nomeDe(l)}</span>`).join('')}` : ''}</button>`;
+    ? `<span class="vprox">${sub}</span>${p.l.map((l, i) => `<span class="vn">${nomeDe(l, tarde[i])}</span>`).join('')}` : ''}</button>`;
 }
 
 // O pé fica fixo na tela e diz o que é a sigla, mesmo com a lista aberta na idade.
@@ -161,7 +178,7 @@ export function vacinasHtml(baby, now = Date.now(), anotadas = []) {
   const i = grupoDe(mesesDe(baby?.birth_date, now));
   // ageText conta até hoje; "now" serve aos testes, que passam a data por "at".
   const hoje = i < 0 ? '' : ageText(baby.birth_date, new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
-  const grupos = GRUPOS.map((g, k) => `<section class="arm"${k === i ? ' data-aqui' : ''}><div class="card vg"><h4>${g.t}</h4><ul>${g.l.map(l => linha(l, dadas.get(l.k))).join('')}</ul></div></section>`
+  const grupos = GRUPOS.map((g, k) => `<section class="arm"${k === i ? ' data-aqui' : ''}><div class="card vg"><h4>${g.t}</h4><ul>${g.l.map(l => linha(l, dadas.get(l.k), !dadas.has(l.k) && atrasada(l, baby?.birth_date, now))).join('')}</ul></div></section>`
     + (k === i ? `<div class="vhoje"><span>${esc(baby.name)} hoje${hoje ? ': ' + esc(hoje) : ''}</span></div>` : '')).join('');
   const fonte = f => `<a class="li" href="${f.url}" target="_blank" rel="noopener"><span><b>${f.nome}</b><small>${f.curto} · ${dia(f.data)}</small></span><span class="go">Abrir</span></a>`;
   return `${grupos}

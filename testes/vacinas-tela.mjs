@@ -114,6 +114,7 @@ try {
     ok(await page.locator('.vdlg').count() === 0 && (await page.locator('#sheet .vdt').first().innerText()).includes('lote AB1234'), `salva a data e o lote ${nome}`);
     await page.locator('[data-vac="vip-4"]').click(); await page.locator('.vdlg [data-v="ok"]').click(); await page.waitForTimeout(1500);
     ok(await page.locator('#sheet .vdt').count() === 2, `o lote é opcional ${nome}`);
+    ok(await page.locator('#sheet [data-vac="penta-4"] .vatr').count() === 0 && await page.locator('#sheet [data-vac="penta-2"] .vatr').count() === 1, `marcada não fica atrasada; a de 2 meses sem marca fica ${nome}`);
     await foto(page, 'marcadas-' + nome);
     await page.locator('#sheet .x').click(); await page.waitForTimeout(500);
     ok(!(await card.innerText()).includes('Penta') && (await card.innerText()).includes('Rotavírus'), `o cartão tira o que foi marcado ${nome}`);
@@ -127,6 +128,13 @@ try {
     await ctx.setOffline(true);
     await page.locator('[data-vac="vip-4"]').click(); await page.locator('.vdlg [data-v="no"]').click();
     ok(await page.locator('.vdlg').count() === 0 && await page.locator('#sheet .vdt').count() === 1, `Cancelar não muda nada ${nome}`);
+    await ctx.close();
+  }
+  for (const scheme of ['dark', 'light']) {
+    const { ctx, page } = await abre({ largura: 360, scheme, birth: nasc(142) });
+    const t = await page.locator('#paneMb [data-act="mbVac"]').innerText();
+    ok(t.includes('atrasada') && !t.includes('Próximas'), `cartão com atrasada (${scheme})`);
+    await foto(page, 'cartao-atrasada-360-' + (scheme === 'dark' ? 'noite' : 'dia'));
     await ctx.close();
   }
   if (process.env.REPO_HOJE) {
