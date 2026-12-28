@@ -2494,6 +2494,8 @@ let stripK = null, stripBusy = false, stripReady = false;
 // RASCUNHO item 146: o botão do lugar. O texto é o da próxima ação.
 const PLACE_NEXT = { colo: 'Coloquei no berço', berco: 'Voltou para o colo' };
 const openSleep = () => sleepOf(Date.now() + MIN);
+// Sem o supabase/051 o registro vem sem "places": o botão não aparece e nada é gravado nele.
+const hasPlaces = () => !!openSleep() && 'places' in openSleep();
 const placeNow = () => openSleep()?.places?.at(-1)?.p === 'berco' ? 'berco' : 'colo';
 async function savePlaces(id, places) {
   const { data, error } = await sb.from('entries').update({ places }).eq('id', id).select().single();
@@ -2512,7 +2514,7 @@ async function placeStrip(btn) {
 }
 function stripHtml(k, open, now, warn) {
   if (k === 'ninar') return `<div class="ext k-ninar nin">${CAPI}<span class="tx"><small>Ninando há</small><span class="t" id="stripT">${dur(now - ninarOpen().t)}</span></span><span class="nbtns"><button class="spill nok" data-strip="slept"><span class="sgi">Dormiu</span></button><button class="nstop" data-strip="stop"><span class="sgi">Parar</span></button></span></div>`;
-  if (k === 'sleep') return `<div class="ext k-sleep${warn ? ' nn' : ''}">${CAPI_Z}<span class="tx"><small>Dormindo há</small><span class="t" id="stripT">${dur(now - open)}</span></span><span class="nbtns nbpl"><button class="spill nok" data-strip="wake">Acordou</button><button class="pbtn" data-strip="place"><span class="sgi">${PLACE_NEXT[placeNow()]}</span></button></span>${warn ? '<p class="nnl">' + NAP_ASLEEP_TEXT + '</p>' : ''}</div>`;
+  if (k === 'sleep') return `<div class="ext k-sleep${warn ? ' nn' : ''}">${CAPI_Z}<span class="tx"><small>Dormindo há</small><span class="t" id="stripT">${dur(now - open)}</span></span><span class="nbtns nbpl"><button class="spill nok" data-strip="wake">Acordou</button>${hasPlaces() ? `<button class="pbtn" data-strip="place"><span class="sgi">${PLACE_NEXT[placeNow()]}</span></button>` : ''}</span>${warn ? '<p class="nnl">' + NAP_ASLEEP_TEXT + '</p>' : ''}</div>`;
   const t = ftGet();
   return `<div class="ext k-feed" data-strip="open" role="button" tabindex="0" aria-label="Abrir o cronômetro da mamada"><span class="fi">${ICON.feed}</span><span class="tx"><small>${t.run ? 'Mamando há' : 'Mamada pausada'}</small><span class="t" id="stripT">${dur(ftTotal(t, now))}</span><small class="sd">${t.run ? 'no ' + FT_SIDE[t.run] : 'começou às ' + hhmm(t.start)}</small></span><button class="spill" data-strip="end">Terminar</button></div>`;
 }
@@ -2526,7 +2528,7 @@ function renderDock(last, open, now, sleeps) {
   renderGrid(last, open, now, want === 'ninar' ? null : want);
   // A faixa do sono que já está na tela só troca o tempo: recriá-la reiniciava os zz no meio do ciclo.
   const keep = want === 'sleep' && $('strip').querySelector(warn ? '.ext.k-sleep.nn:not(.woke)' : '.ext.k-sleep:not(.nn):not(.woke)')
-    && $('strip').querySelector('.pbtn')?.textContent === PLACE_NEXT[placeNow()] && $('strip').querySelector('.pbtn');
+    && ($('strip').querySelector('.pbtn')?.textContent ?? '') === (hasPlaces() ? PLACE_NEXT[placeNow()] : '') && $('strip').querySelector('.ext.k-sleep');
   if (keep) $('stripT').textContent = dur(now - open);
   else if (want === 'ninar' && $('strip').querySelector('.ext.nin')) $('stripT').textContent = dur(now - ninarOpen().t);
   else $('strip').innerHTML = want ? stripHtml(want, open, now, warn) : '';
@@ -3642,7 +3644,8 @@ async function saveEntry(btn) {
   if (k === 'sleep' && (lap || S.edit?.lap_min)) ev.lap_min = lap ? dmin : null;
   if (k === 'sleep' && S.pl) {
     const e = editSleep(), lapMin = Math.round(placeSum(placeParts({ places: S.pl }, e.t, editEnd()), 'colo') / MIN);
-    ev.places = S.pl; ev.lap_min = S.pl.length && lapMin ? lapMin : null;
+    if ('places' in e) ev.places = S.pl;
+    ev.lap_min = S.pl.length && lapMin ? lapMin : null;
   }
   // Quem fez e o "pegou no sono sozinha", do mesmo jeito: sem o 022, o resto continua salvando.
   const by = canBy() ? S.by : null, alone = k === 'sleep' && S.sk === 'sleep' && S.alone;
@@ -5398,7 +5401,8 @@ function sonoSnapshot() {
   const evs = sortedEntries(), open = liveOpen(sleepIntervals(evs).open, Date.now());
   const e = open === null ? null : evs.find(x => x.kind === 'sleep' && x.t === open);
   const n = openLull(evs, Date.now());
-  return { on: sonoOn() && allOn(), user: st.user?.id, baby: b.id, family: st.family.id, sleep: e ? { id: e.id, start: e.t } : null,
+  return { on: sonoOn() && allOn(), user: st.user?.id, baby: b.id, family: st.family.id,
+    sleep: e ? { id: e.id, start: e.t, ...('places' in e ? { place: e.places?.at(-1)?.p === 'berco' ? 'berco' : 'colo' } : {}) } : null,
     lull: n && ninarNotifOn() ? { id: n.id, start: n.t } : null, knows: id => st.entries.has(id),
     gone: s => !st.families.some(f => f.id === s.family) || (s.family === st.family.id && !st.babies.some(x => x.id === s.baby)),
     reload: async id => { if (st.baby?.id === id) { staleEntries(); await loadEntries(); render(); } },
@@ -6384,7 +6388,7 @@ $('oldDel').onclick = async () => {
   const e = oldSleep(); if (!e || !await deleteEntry(e.id)) return;
   // Desfazer devolve o "Dormiu" inteiro: colo, sozinho e quem fez (só os que tinha, para salvar sem o 020/022).
   const back = { kind: 'sleep', t: e.t, note: e.note };
-  for (const k of ['lap_min', 'self_settled', 'done_by']) if (e[k] != null) back[k] = e[k];
+  for (const k of ['lap_min', 'places', 'self_settled', 'done_by']) if (e[k] != null) back[k] = e[k];
   toast('Registro apagado', () => addEntry(back));
 };
 $('meds').addEventListener('click', e => {

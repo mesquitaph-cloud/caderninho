@@ -30,6 +30,7 @@ struct SonoAttributes: ActivityAttributes {
         var info: SonoPushInfo? = nil   // só no que chegou por push
         var tap: Bool? = nil     // tocado no "Dormiu", no "Acordou" ou no "Voltar a ninar", esperando o banco
         var again: Date? = nil   // até quando vale o "Voltar a ninar" (item 212)
+        var place: String? = nil // "colo" ou "berco": com ele o cartão tem o botão do lugar (item 146)
     }
 }
 
@@ -38,6 +39,7 @@ struct SonoPushInfo: Codable, Hashable {
     var baby: String
     var family: String
     var key: String?
+    var place: String? = nil
 }
 
 // Entregue pelo app (plugin "Sono", push). on = false: chave Sono desligada ou conta desconectada.
@@ -65,6 +67,13 @@ struct SonoState: Codable {
     var from: String?
     var relull: Double? = nil   // "Voltar a ninar" tocado e ainda não gravado
     var until: Double? = nil    // só em "sonoAgain"
+    var place: String? = nil    // "colo" ou "berco" (item 146)
+    var moves: [SonoMove]? = nil   // toques do lugar ainda não gravados
+}
+
+struct SonoMove: Codable, Hashable {
+    var t: Double
+    var p: String
 }
 
 // A resposta da lull_with_key (supabase/034) e da relull_with_key (supabase/049, com "lull").
@@ -135,7 +144,7 @@ enum SonoLive {
         }
         if s.woke != nil { return }
         let start = Date(timeIntervalSince1970: s.start / 1000)
-        let content = ActivityContent(state: SonoAttributes.ContentState(start: start, woke: nil, sent: false, lull: s.lull),
+        let content = ActivityContent(state: SonoAttributes.ContentState(start: start, woke: nil, sent: false, lull: s.lull, place: s.place),
                                       staleDate: start.addingTimeInterval(SonoStore.limit(s)))
         let live = acts.first { $0.activityState == .active || $0.activityState == .stale }
         for a in acts where a.id != live?.id { await a.end(nil, dismissalPolicy: .immediate) }
@@ -159,10 +168,11 @@ enum SonoLive {
         let start = (a.content.state.start.timeIntervalSince1970 * 1000).rounded()
         if let cur = SonoStore.load() {
             if cur.woke != nil && (cur.sent != true || cur.relull != nil) { return }
-            if cur.woke == nil && cur.sleep == info.sleep && cur.start == start { return }
+            // Um toque do lugar daqui ainda por enviar vem antes do que chegou.
+            if cur.woke == nil && cur.sleep == info.sleep && cur.start == start && (cur.moves != nil || cur.place == info.place) { return }
         }
         SonoStore.save(SonoState(sleep: info.sleep, baby: info.baby, family: info.family, start: start, key: info.key,
-                                 url: cfg.url, apikey: cfg.apikey, lull: a.content.state.lull == true ? true : nil))
+                                 url: cfg.url, apikey: cfg.apikey, lull: a.content.state.lull == true ? true : nil, place: info.place))
     }
 
     // Os botões gravam dizendo qual aparelho gravou: o push não volta para ele.
@@ -173,7 +183,7 @@ enum SonoLive {
     // O toque aparece no cartão antes da resposta do banco: o botão confirma, como no app (item 129).
     private static func confirmTap(_ s: SonoState) async {
         let start = Date(timeIntervalSince1970: s.start / 1000)
-        let content = ActivityContent(state: SonoAttributes.ContentState(start: start, woke: nil, sent: false, lull: s.lull, tap: true),
+        let content = ActivityContent(state: SonoAttributes.ContentState(start: start, woke: nil, sent: false, lull: s.lull, tap: true, place: s.place),
                                       staleDate: start.addingTimeInterval(SonoStore.limit(s)))
         for a in Activity<SonoAttributes>.activities where a.activityState == .active || a.activityState == .stale {
             await a.update(content)
@@ -356,6 +366,47 @@ enum SonoLive {
         NotificationCenter.default.post(name: .sonoMudou, object: nil)
     }
 
+    // "Coloquei no berço" ou "Voltou para o colo" (item 146): o cartão muda na hora; o toque fica guardado
+    // até o banco responder, e sem rede quem envia é o app.
+    @MainActor static func placeTap() async {
+        adopt()
+        guard var s = SonoStore.load(), s.woke == nil, s.lull != true, let now = s.place else {
+            await sync()
+            return
+        }
+        let move = SonoMove(t: (Date().timeIntervalSince1970 * 1000).rounded(), p: now == "berco" ? "colo" : "berco")
+        s.place = move.p
+        s.moves = (s.moves ?? []) + [move]
+        SonoStore.save(s)
+        await sync()
+        NotificationCenter.default.post(name: .sonoMudou, object: nil)
+        var sent: [SonoMove] = []
+        for m in s.moves ?? [] {
+            if await postPlace(s, m) == "ok" { sent.append(m) } else { break }
+        }
+        if var cur = SonoStore.load(), cur.sleep == s.sleep {
+            cur.moves = cur.moves?.filter { !sent.contains($0) }
+            if cur.moves?.isEmpty == true { cur.moves = nil }
+            SonoStore.save(cur)
+        }
+        NotificationCenter.default.post(name: .sonoMudou, object: nil)
+    }
+
+    private static func postPlace(_ s: SonoState, _ m: SonoMove) async -> String? {
+        guard let key = s.key, let url = URL(string: s.url + "/rest/v1/rpc/place_with_key") else { return nil }
+        let iso = ISO8601DateFormatter()
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        var r = URLRequest(url: url, timeoutInterval: 6)
+        r.httpMethod = "POST"
+        r.setValue(s.apikey, forHTTPHeaderField: "apikey")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        identify(&r)
+        r.httpBody = try? JSONSerialization.data(withJSONObject: ["k": key, "tapped_at": iso.string(from: Date(timeIntervalSince1970: m.t / 1000)), "p": m.p])
+        guard let (data, response) = try? await URLSession.shared.data(for: r),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return try? JSONDecoder().decode(String.self, from: data)
+    }
+
     // O toque no "Acordou": guarda a hora no celular, envia e troca o cartão.
     @MainActor static func wakeTap() async {
         adopt()
@@ -507,6 +558,20 @@ struct SonoAcordouIntent: LiveActivityIntent {
     func perform() async throws -> some IntentResult {
         #if !WIDGET
         await SonoLive.wakeTap()
+        #endif
+        return .result()
+    }
+}
+
+// "Coloquei no berço" e "Voltou para o colo" (item 146).
+@available(iOS 17.0, *)
+struct SonoLugarIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Colo ou berço"
+    static var isDiscoverable: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        #if !WIDGET
+        await SonoLive.placeTap()
         #endif
         return .result()
     }

@@ -12,7 +12,7 @@ const BUNDLE_ID = 'br.app.soneca';
 const APNS_HOST = 'https://api.push.apple.com';   // TestFlight e App Store
 
 type Device = { id: string; user_id: string; platform: string; token: string | null; activity_token: string | null; shown: string | null };
-type State = { sleep: string; start: number; lull: boolean } | null;
+type State = { sleep: string; start: number; lull: boolean; place?: string } | null;
 
 const reply = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -109,7 +109,8 @@ Deno.serve(async req => {
 
   const now = Date.now();
   // Dois "Dormiu" esquecidos em sequência ainda cabem em três dias.
-  const { data: rows, error: e1 } = await db.from('entries').select('id, kind, at, duration_min').eq('baby_id', baby)
+  // "*": a coluna places (supabase/051) vem quando existe.
+  const { data: rows, error: e1 } = await db.from('entries').select('*').eq('baby_id', baby)
     .in('kind', ['sleep', 'wake', 'ninar']).gte('at', new Date(now - 5 * LONG_SLEEP).toISOString())
     .order('at', { ascending: false }).limit(300);
   const [{ data: devices, error: e2 }, { data: members, error: e3 }] = await Promise.all([
@@ -146,7 +147,7 @@ Deno.serve(async req => {
       return r !== 'error';
     }
     if (!d.activity_token && !d.token) return false;
-    const info = { sleep: state!.sleep, baby, family, key: await wakeKey(d.user_id, state!.sleep) };
+    const info = { sleep: state!.sleep, baby, family, place: state!.place, key: await wakeKey(d.user_id, state!.sleep) };
     if (d.activity_token) {
       const r = await apns(d.activity_token, apnsPayload('update', { state, start: 0, info, now }));
       if (r !== 'gone') return r === 'ok';
@@ -160,7 +161,7 @@ Deno.serve(async req => {
 
   async function android(d: Device) {
     if (!d.token) return false;
-    const info = state ? { sleep: state.sleep, baby, family, key: await wakeKey(d.user_id, state.sleep) } : null;
+    const info = state ? { sleep: state.sleep, baby, family, place: state.place, key: await wakeKey(d.user_id, state.sleep) } : null;
     const r = await fcm(fcmMessage(d.token, { state, info, baby, now }));
     if (r === 'gone') await db.from('push_devices').delete().eq('id', d.id);   // app desinstalado
     return r === 'ok';

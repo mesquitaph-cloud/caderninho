@@ -885,6 +885,7 @@ if (CEN === 'berco') {
   }
   if (P.get('antigo')) { hoje[0].places = undefined; hoje[0].lap_min = 15; }
   if (P.get('ninar') === '0') rmWhere(e => e.kind === 'ninar');
+  for (const e of entries) if (e.kind === 'sleep' && !e.places) e.places = null;   // a coluna do supabase/051
   entries.sort((a, b) => at(a) - at(b));
 }
 
