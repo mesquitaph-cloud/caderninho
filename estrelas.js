@@ -4,8 +4,12 @@
 // só pousam onde não há texto, botão, ícone nem gráfico. Ao chegar perto de uma faixa presa ou da borda, cada uma
 // some aos poucos antes de ser coberta; quando a rolagem para, as que sumiram voltam em outro lugar da tela.
 // Com Reduzir Movimento, ficam paradas.
+// Nas telas de entrada (onboarding, item 214) a camada mora dentro da própria tela, e as estrelas ficam só na parede:
+// fora dos armários, das prateleiras e dos botões.
+const ENTRADA = ['scrWelcome', 'scrLogin', 'scrOnb', 'scrName', 'scrPaste', 'scrInvite'];
+const PAREDE = ',.arm,.prat,.save,.opt,.field,.consent,.zz';   // .zz: os z da capivara dormindo saem da caixa do desenho
 const PANES = ['paneHome', 'paneTrends', 'paneFamily', 'paneProfile'];
-const QTD = 5;                  // estrelas à vista ao mesmo tempo
+const QTD = 5, QTD_ENTRADA = 7; // estrelas à vista ao mesmo tempo
 const FOLGA = 8;                // px livres em cima e embaixo de texto, botão, ícone e gráfico
 const LADO = 24;                // px livres para os lados de texto e ícone: colada no nome, parece marca de favorito
 const LINHA = '.row,.li,.fc';   // linhas de registro e de lista: no máximo uma estrela em cada
@@ -28,10 +32,12 @@ const noite = () => root.dataset.theme ? root.dataset.theme === 'dark' : escuro.
 const layer = Object.assign(document.createElement('div'), { className: 'estrelas' });
 layer.setAttribute('aria-hidden', 'true');
 main.append(layer);
+const entrada = ENTRADA.map(id => document.getElementById(id)).filter(Boolean);
+const host = () => entrada.includes(pane) ? pane : main;
 
 let pane = null, stars = [], timer = 0, rolando = 0;
 
-const openPane = () => main.hidden || !noite() ? null : PANES.map(id => document.getElementById(id)).find(el => !el.hidden) || null;
+const openPane = () => !noite() ? null : (main.hidden ? entrada : PANES.map(id => document.getElementById(id))).find(el => !el.hidden) || null;
 const visivel = el => el && el.getClientRects().length > 0;
 const coberta = () => document.hidden || [...document.querySelectorAll(POR_CIMA)].some(visivel);
 
@@ -62,11 +68,12 @@ function obstaculos() {
     range.selectNodeContents(walk.currentNode);
     for (const r of range.getClientRects()) add(r.left, r.top, r.right, r.bottom, FOLGA, LADO);
   }
-  const largura = pane.clientWidth;
+  const largura = pane.clientWidth, solido = entrada.includes(pane) ? SOLIDO + PAREDE : SOLIDO;
   for (const el of pane.querySelectorAll('*')) {
+    if (layer.contains(el)) continue;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom < -FOLGA || r.top > H + FOLGA) continue;
-    if (el.matches(SOLIDO)) { add(r.left, r.top, r.right, r.bottom, el.matches('.trk svg') ? 14 : FOLGA, el.matches('svg,img,.av,.sw,.fsh') ? LADO : FOLGA); continue; }
+    if (el.matches(solido)) { add(r.left, r.top, r.right, r.bottom, el.matches('.zz') ? LADO : el.matches('.trk svg') ? 14 : FOLGA, el.matches('svg,img,.av,.sw,.fsh,.zz') ? LADO : FOLGA); continue; }
     const s = getComputedStyle(el);
     const fundo = s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none';
     const lados = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(s['border' + k + 'Width']) > 0 && s['border' + k + 'Style'] !== 'none');
@@ -99,7 +106,7 @@ const esconde = star => { star.x = null; star.el.style.display = 'none'; };
 function pousa(star, obs, lim) {
   const base = layer.getBoundingClientRect(), W = root.clientWidth, s = star.size;
   const top = Math.max(lim.top, base.top) + RESERVA + SOME, bottom = Math.min(lim.bottom, base.bottom) - RESERVA - SOME - s;
-  const faixa = (bottom - top) / QTD;
+  const faixa = (bottom - top) / stars.length;
   const outras = stars.filter(o => o !== star && o.x !== null).map(o => o.el.getBoundingClientRect());
   for (let i = 0; bottom > top && i < 260; i++) {
     const margem = i < 200 ? 28 : 6;
@@ -117,7 +124,7 @@ function pousa(star, obs, lim) {
 function ajusta() {
   // Do tamanho da tela na largura, mesmo com o #scrMain mais estreito que ela.
   layer.style.left = layer.style.right = '';
-  const r = main.getBoundingClientRect();
+  const r = host().getBoundingClientRect();
   layer.style.left = -r.left + 'px';
   layer.style.width = root.clientWidth + 'px';
 }
@@ -127,7 +134,7 @@ function draw() {
   if (now !== pane) {
     pane = now; layer.textContent = ''; stars = [];
     if (!pane) return;
-    stars = Array.from({ length: QTD }, (_, i) => {
+    stars = Array.from({ length: entrada.includes(pane) ? QTD_ENTRADA : QTD }, (_, i) => {
       const size = SIZES[i % SIZES.length], el = document.createElement('span');
       el.style.width = el.style.height = size + 'px'; el.style.display = 'none';
       el.innerHTML = SHAPE;
@@ -142,6 +149,8 @@ function draw() {
     layer.classList.add('anima');
   }
   if (!pane) return;
+  // A tela de entrada é redesenhada inteira a cada passo: a camada volta para dentro dela.
+  if (layer.parentNode !== host()) { host().append(layer); for (const star of stars) esconde(star); }
   const parada = coberta();
   layer.classList.toggle('parada', parada);
   if (parada) return;
@@ -170,8 +179,8 @@ addEventListener('scroll', () => {
   rolando = setTimeout(() => { rolando = 0; draw(); }, 220);
 }, { passive: true });
 
-new MutationObserver(records => { if (records.some(r => !layer.contains(r.target) && [...r.addedNodes].every(n => n !== layer))) later(); })
-  .observe(main, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+const telas = new MutationObserver(records => { if (records.some(r => !layer.contains(r.target) && [...r.addedNodes].every(n => n !== layer))) later(); });
+for (const el of [main, ...entrada]) telas.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
 // Folhas, avisos e telas por cima: entram no body ou só trocam o "hidden".
 const corpo = new MutationObserver(later);
 corpo.observe(document.body, { childList: true });
@@ -181,9 +190,12 @@ new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ['
 escuro.addEventListener('change', draw);
 document.addEventListener('visibilitychange', draw);
 // Cartão que muda de tamanho sem mudar o conteúdo, foto que chega, fim de uma entrada animada.
-window.ResizeObserver && new ResizeObserver(later).observe(main);
-for (const ev of ['load', 'transitionend']) main.addEventListener(ev, later, true);
-main.addEventListener('animationend', e => { if (!layer.contains(e.target)) later(); });
+const tamanho = window.ResizeObserver && new ResizeObserver(later);
+for (const el of [main, ...entrada]) {
+  tamanho?.observe(el);
+  for (const ev of ['load', 'transitionend']) el.addEventListener(ev, later, true);
+  el.addEventListener('animationend', e => { if (!layer.contains(e.target)) later(); });
+}
 addEventListener('resize', later);
 document.fonts?.ready.then(later);
 later();
