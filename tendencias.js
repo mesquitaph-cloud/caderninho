@@ -373,7 +373,7 @@ function minCard({ t, its, week, card }) {
     + bars({ its: its.map(x => ({ ...x, min: x.minBr / HOUR })), series: [['min', 'tb-feed']], max, step: max > 4 ? 2 : 1, fmt: v => v + 'h', sel, week, name: 'Tempo no peito por dia', pick: 'psel', avg: avg / HOUR }));
 }
 
-// Cartão Mamadeira por dia (item 196): o total de ml por dia na média da tela à esquerda e o do dia tocado à
+// Cartão Total ml por dia (item 196): o total de ml por dia na média da tela à esquerda e o do dia tocado à
 // direita, com leite materno e fórmula embaixo quando o bebê toma os dois. Dia sem ml anotado conta como os
 // outros na média e, tocado, mostra "—".
 function mlCard({ t, its, week, card, split }) {
@@ -386,20 +386,20 @@ function mlCard({ t, its, week, card, split }) {
   const box = (d, x, cls) => col(d, x.ml ? Math.round(x.ml) + ' ml' : '—', split && x.ml ? lines(x) : [], cls);
   const right = cur ? box(when, cur, ' class="selm"') : '';
   const max = niceMax(Math.max(...its.map(x => x.ml)), 100);
-  return card('m-ml', 'Mamadeira por dia', pairBox(box('média por dia', avg), right, ' tml')
-    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 400 ? 200 : 100, fmt: String, sel, week, h: 120, name: 'Mamadeira por dia, em ml', pick: 'msel', avg: avg.ml })
+  return card('m-ml', 'Total ml por dia', pairBox(box('média por dia', avg), right, ' tml')
+    + bars({ its, series: parts.map(([k, cls]) => [k, cls]), max, step: max > 400 ? 200 : 100, fmt: String, sel, week, h: 120, name: 'Total ml por dia', pick: 'msel', avg: avg.ml })
     + (split ? '<div class="trl">' + parts.map(([, cls, , leg]) => `<span><i class="${cls}"></i>${leg}</span>`).join('') + '</div>' : ''));
 }
 
-// Cartão Cada mamadeira (item 196): quanto ml tem uma mamadeira, em média nos dias da tela à esquerda e no dia
+// Cartão Média ml por mamadeira (item 196): quanto ml tem uma mamadeira, na média dos dias da tela à esquerda e no dia
 // tocado à direita. Dia sem mamadeira com ml não entra na conta e, tocado, mostra "—".
 function mleCard({ t, its, week, card }) {
   const { sel, cur, when } = picked(t, 'esel', its, week), avg = its.avg.mlEach;
   const ml = v => v ? Math.round(v) + ' ml' : '—';
   const right = cur ? col(when, ml(cur.mlEach), [], ' class="selm"') : '';
   const max = niceMax(Math.max(...its.map(x => x.mlEach)), 50);
-  return card('m-mle', 'Cada mamadeira', pairBox(col('em média', ml(avg), []), right)
-    + bars({ its, series: [['mlEach', 'tb-feed2']], max, step: max > 200 ? 100 : 50, fmt: String, sel, week, h: 120, name: 'Cada mamadeira, em ml', pick: 'esel', avg }));
+  return card('m-mle', 'Média ml por mamadeira', pairBox(col('nestes dias', ml(avg), []), right)
+    + bars({ its, series: [['mlEach', 'tb-feed2']], max, step: max > 200 ? 100 : 50, fmt: String, sel, week, h: 120, name: 'Média ml por mamadeira', pick: 'esel', avg }));
 }
 
 // Cartão Intervalo entre mamadas (item 196): duas partes, de dia e o maior intervalo à noite, cada uma com a média

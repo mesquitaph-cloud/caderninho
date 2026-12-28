@@ -891,12 +891,12 @@ mesmos, porque o texto cita os itens pelo número.
     cartão Mamadas); à direita, o dia ou a semana tocada (`t.psel`). Eixo em horas, linha tracejada na média, dia
     tocado em `--c-feed-on`. Segue a regra das médias: dia com mamada sem minutos anotados entra como os outros
     (tocado, sem nenhum minuto, mostra "—"). Testes em `testes/tendencias-tempo-peito.mjs`.
-  - **Cartão Mamadeira por dia (item 196, 27/12):** era "Mamadeira (ml)". À esquerda, "média por dia" do ml (os
+  - **Cartão Total ml por dia (item 196; título do Patrick em 28/12):** era "Mamadeira (ml)". À esquerda, "média por dia" do ml (os
     mesmos dias do cartão Mamadas); à direita, o dia ou a semana tocada (`t.msel`). Leite materno e fórmula embaixo
     do número e na legenda quando o bebê toma os dois. Saiu o botão i. Linha tracejada na média. Segue a regra das
     médias: dia sem mamadeira conta zero e mamadeira sem ml não soma, então a média pode ficar abaixo do que o bebê
     tomou (dia sem nenhum ml, tocado, mostra "—"). Testes em `testes/tendencias-mamadeira.mjs`.
-  - **Cartão Cada mamadeira (item 196, 27/12):** era "ml por mamadeira". À esquerda, "em média": todo o ml dos dias
+  - **Cartão Média ml por mamadeira (item 196; título do Patrick em 28/12):** era "ml por mamadeira". À esquerda, "nestes dias": a média, todo o ml dos dias
     da tela (sem hoje) dividido pelo número de mamadeiras com ml, e não a média das médias dos dias; à direita, o
     dia ou a semana tocada (`t.esel`). Saiu o botão i. Linha tracejada na média. Dia sem mamadeira com ml não entra
     na conta (tocado, mostra "—"). Testes em `testes/tendencias-cada-mamadeira.mjs`.

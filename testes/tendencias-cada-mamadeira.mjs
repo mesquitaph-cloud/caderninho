@@ -1,4 +1,4 @@
-// Item 196, cartão Cada mamadeira: "em média" à esquerda (todo o ml ÷ mamadeiras com ml, sem hoje), o dia tocado
+// Item 196, cartão Média ml por mamadeira: "nestes dias" à esquerda (todo o ml ÷ mamadeiras com ml, sem hoje), o dia tocado
 // à direita, linha da média e sem botão i.
 // `node --no-warnings testes/tendencias-cada-mamadeira.mjs`. Sai com erro (código 1) se algum caso falhar.
 import { trendsHtml } from '../tendencias.js';
@@ -21,8 +21,8 @@ const SEL = ' class="selm"';
 
 const c = cartao();
 // 14 dias: 12 × 100 + (100 + 3 × 180) = 1840 ml em 16 mamadeiras com ml = 115. A média das médias dos dias daria 105.
-ok(c.includes('<h3>Cada mamadeira</h3>') && !c.includes('data-tinfo'), 'título, sem botão i');
-ok(c.includes(caixa('em média', '115 ml')), 'todo o ml dividido pelas mamadeiras, sem hoje');
+ok(c.includes('<h3>Média ml por mamadeira</h3>') && !c.includes('data-tinfo'), 'título, sem botão i');
+ok(c.includes(caixa('nestes dias', '115 ml')), 'todo o ml dividido pelas mamadeiras, sem hoje');
 ok(!c.includes('class="selm"') && !c.includes('class="on"'), 'abre sem nenhum dia tocado');
 ok(c.includes('class="tavg"'), 'linha da média');
 ok(cartao({ esel: 13 }).includes(caixa('ter, 22 dez', '160 ml', SEL)), 'ontem tocado: a sem ml não conta');
@@ -30,4 +30,4 @@ ok(cartao({ esel: 12 }).includes(caixa('seg, 21 dez', '—', SEL)), 'dia sem ml 
 ok(cartao({ esel: 14 }).includes(caixa('hoje, até agora', '60 ml', SEL)), 'hoje tocado');
 ok(cartao({ sel: 3, csel: 2, psel: 1, msel: 4 }) === c, 'o dia tocado em outro cartão não muda este');
 ok(cartao({ mode: 'w', esel: 10 }).includes('<b class="selm">'), 'semana tocada');
-ok(cartao({ mode: 'w' }).includes('em média') && !cartao({ mode: 'w' }).includes('class="selm"'), 'semana a semana abre sem toque');
+ok(cartao({ mode: 'w' }).includes('nestes dias') && !cartao({ mode: 'w' }).includes('class="selm"'), 'semana a semana abre sem toque');
