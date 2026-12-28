@@ -421,20 +421,26 @@ function gapCard({ t, its, week, card }) {
     + part('ivNight', 'tb-feed', 'Maior intervalo à noite', 'Maior intervalo à noite'));
 }
 
+// Cartão Lado do peito (item 196): quantas mamadas em cada lado, um embaixo do outro, na média da tela à esquerda e
+// no dia tocado à direita. A mamada nos dois peitos conta nos dois, por isso não há total nem linha da média.
+function sideCard({ t, its, week, card }) {
+  const { sel, cur, when } = picked(t, 'bsel', its, week), avg = its.avg;
+  const side = (n, name, cls) => `<b${cls}>${n}</b><span class="tx">${unit(n === '1' || n === '1,0' ? 1 : 2, 'mamada', 'mamadas')} no ${name}</span>`;
+  const box = (d, x, fmt, cls = '') => `<div><span class="td">${d}</span>${side(fmt(x.left), 'esquerdo', cls)}${side(fmt(x.right), 'direito', cls)}</div>`;
+  const right = cur ? box(when, cur, week ? oneDec : String, ' class="selm"') : '';
+  const max = niceMax(Math.max(...its.map(x => x.left + x.right)), 4);
+  return card('m-lado', 'Lado do peito', pairBox(box('média por dia', avg, oneDec), right, ' tlado')
+    + bars({ its, series: [['left', 'tb-feed'], ['right', 'tb-feed2']], max, step: max > 8 ? 4 : 2, fmt: String, sel, week, h: 120, name: 'Mamadas por lado do peito', pick: 'bsel' })
+    + '<div class="trl"><span><i class="tb-feed"></i>esquerdo</span><span><i class="tb-feed2"></i>direito</span></div>');
+}
+
 function mamCards({ t, win, evs, now, rule, milk }) {
   const week = t.mode === 'w', rows = feedRows(win.days, evs, now, rule, milk), past = rows.filter(r => !r.today);
   if (!past.some(r => r.n)) return '<div class="empty">Nada anotado nestes dias.</div>';
   const has = k => past.some(r => r[k]);
   const br = has('nBr'), bo = has('nBo'), both = br && bo, split = has('mlMat') && has('mlFor');
   const its = feedItems(win, rows);
-  if (t.sel == null || t.sel >= its.length) t.sel = its.length - 1 - (its.at(-1).today && its.length > 1 ? 1 : 0);
-  const cur = its[t.sel], sel = t.sel;
-  const lab = week ? rangeTitle(cur.d, cur.e) : cur.today ? 'hoje, até agora' : dLong(cur.d), per = lab + (week ? ' · média por dia' : '');
-  const num = v => week ? dec(v) : String(Math.round(v));
-  const chart = (series, key, max, step, fmt, name, h = 96, list = its) => bars({ its: list, series, max, step, fmt, sel, week, h, name, lite: true });
   const card = (k, title, body) => { const i = k in MAM_I; return `<section class="card trk"><h3>${title}${i ? infoBtn(k, t.info === k) : ''}</h3>${i && t.info === k ? miBox(k, title) : ''}${body}</section>`; };
-  const leg = (...x) => '<div class="trl">' + x.map(([c, n]) => `<span><i class="${c}"></i>${n}</span>`).join('') + '</div>';
-  const top = k => Math.max(...its.map(k));
   let h = '';
   h += countCard({ t, its, week, card, both });
   if (has('minBr')) h += minCard({ t, its, week, card });
@@ -443,13 +449,7 @@ function mamCards({ t, win, evs, now, rule, milk }) {
     h += mleCard({ t, its, week, card });
   }
   h += gapCard({ t, its, week, card });
-  // Lado do peito
-  if (has('left') || has('right')) {
-    const mx = niceMax(top(x => x.left + x.right), 4);
-    h += card('m-lado', 'Lado do peito', `<div class="trd" aria-live="polite"><span class="td">${per}</span><div class="trpair"><div><b>${num(cur.left)}</b><span class="tx">esquerdo</span></div><div><b>${num(cur.right)}</b><span class="tx">direito</span></div></div></div>`
-      + chart([['left', 'tb-feed'], ['right', 'tb-feed2']], 0, mx, mx > 8 ? 4 : 2, String, 'Mamadas por lado do peito', 96)
-      + leg(['tb-feed', 'esquerdo'], ['tb-feed2', 'direito']));
-  }
+  if (has('left') || has('right')) h += sideCard({ t, its, week, card });
   return h;
 }
 

@@ -1283,6 +1283,8 @@ body.pull-back .ptr svg{transition:opacity .2s}
 .tsec{display:flex;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:500}
 .tsec i{width:10px;height:10px;border-radius:3px}
 .tsec+.trd{margin-top:-7px}
+/* Lado do peito (item 196): um respiro entre o lado esquerdo e o direito, um embaixo do outro */
+.trd .tlado .tx+b{margin-top:6px}
 svg.trc+.tsec{border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
 /* A noite (item 196): "dormiu" e "acordou" numa coluna estreita, as horas alinhadas nas duas colunas */
 .tnt{display:grid;grid-template-columns:52px 1fr;column-gap:6px;align-items:baseline}
