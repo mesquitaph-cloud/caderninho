@@ -13,8 +13,7 @@ export const FONTES = {
 };
 
 // Cada linha: n = nome, d = dose, obs = o que aparece embaixo; pni e sbp = o que cada fonte diz (não aparecem na
-// tela: servem à conferência). Sem pni ou sem sbp, a fonte não tem a linha. susGrupos: no SUS só para alguns grupos;
-// fora: não entra no "Próximas" (só para alguns casos).
+// tela: servem à conferência). Sem pni ou sem sbp, a fonte não tem a linha. fora: não entra no "Próximas" (só para alguns casos).
 const L = (n, d, pni, sbp, obs = '', extra = {}) => ({ n, d, pni, sbp, obs, ...extra });
 const PENTA = 'Penta', VIP = 'Poliomielite (VIP)', ROTA = 'Rotavírus', PNEUMO = 'Pneumocócica', MENC = 'Meningocócica C',
   MENB = 'Meningocócica B', COVID = 'Covid-19', VARICELA = 'Varicela (catapora)', HEPA = 'Hepatite A',
@@ -25,8 +24,6 @@ export const GRUPOS = [
   { m: 0, t: 'Ao nascer', l: [
     L('BCG (tuberculose)', 'dose única', 'Dose única ao nascer', 'Dose única o mais cedo possível, com peso acima de 2 kg'),
     L('Hepatite B', '1ª dose', '1 dose ao nascer', '1ª dose, idealmente nas primeiras 12 horas'),
-    L('Anticorpo contra o VSR (bronquiolite)', '', '', 'Para recém-nascidos de mães não vacinadas, preferencialmente na maternidade; há outras situações. Diz que no PNI o nirsevimabe é para prematuros e crianças com algumas condições',
-      'SUS: prematuros e algumas condições. SBP: também se a mãe não se vacinou na gravidez, entre outros.', { susGrupos: true }),
   ] },
   { m: 2, t: '2 meses', l: [
     L(PENTA, '1ª dose', 'Penta (DTP+Hib+HB), 1ª dose', 'DTP/DTPa, Hib e hepatite B',
@@ -93,25 +90,23 @@ export const GRUPOS = [
     L(DTP, '2º reforço', 'DTP, 2º reforço aos 4 anos', '2º reforço entre 4 e 6 anos', 'SBP: de 4 a 6 anos.'),
     L(VIP, '2º reforço', 'VIP, 2º reforço aos 4 anos', '2º reforço entre 4 e 6 anos', 'SBP: de 4 a 6 anos.'),
     L(VARICELA, '2ª dose', '2ª dose', '', 'SBP: aos 15 meses.'),
-    L(AMARELA, 'reforço', '1 dose de reforço', '2ª dose aos 4 anos', 'SUS: para quem tomou a 1ª antes dos 5 anos.'),
+    L(AMARELA, 'reforço', '1 dose de reforço', '2ª dose aos 4 anos'),
     L('Dengue', '2 doses', '', 'A partir dos 4 anos (Qdenga), 2 doses com 3 meses de intervalo',
-      '3 meses entre as doses. SUS: a partir dos 10 anos.'),
+      '3 meses entre uma dose e outra. No SUS, dos 10 aos 14 anos.'),
   ] },
   { m: 60, t: '5 anos', l: [
     L('Meningocócica ACWY', 'reforço', '', 'Reforço entre 5 e 6 anos para vacinados no primeiro ano', 'De 5 a 6 anos, se tomou antes de 1 ano.'),
-    L('Pneumocócica 20‑valente', '', 'Só povos indígenas sem histórico de pneumocócica conjugada', '',
-      'Só para indígenas que ainda não tomaram pneumocócica conjugada.'),
   ] },
 ];
 
 // A chave de cada linha é o que fica gravado no banco: não mudar (testes/vacinas.mjs confere a lista).
-const COD = { 'BCG (tuberculose)': 'bcg', 'Hepatite B': 'hepb', 'Anticorpo contra o VSR (bronquiolite)': 'vsr', [PENTA]: 'penta', [VIP]: 'vip',
+// vsr-0 e pneumo20-60 saíram da tela em 28/12 (Patrick): não reusar essas duas chaves.
+const COD = { 'BCG (tuberculose)': 'bcg', 'Hepatite B': 'hepb', [PENTA]: 'penta', [VIP]: 'vip',
   [ROTA]: 'rota', [PNEUMO]: 'pneumo', [MENC]: 'menc', [MENB]: 'menb', 'Influenza (gripe)': 'gripe', [COVID]: 'covid', [AMARELA]: 'fa',
-  'Meningocócica ACWY': 'acwy', [SCR]: 'scr', [VARICELA]: 'varicela', [HEPA]: 'hepa', [DTP]: 'dtp', 'Hib': 'hib', 'Dengue': 'dengue',
-  'Pneumocócica 20\u2011valente': 'pneumo20' };
+  'Meningocócica ACWY': 'acwy', [SCR]: 'scr', [VARICELA]: 'varicela', [HEPA]: 'hepa', [DTP]: 'dtp', 'Hib': 'hib', 'Dengue': 'dengue' };
 for (const g of GRUPOS) for (const l of g.l) { l.k = COD[l.n] + '-' + g.m; l.m = g.m; }
-// Só em alguns casos, para um grupo ou que não é vacina: não aparece em "Próximas".
-for (const l of GRUPOS.flatMap(g => g.l)) if (['vsr-0', 'rota-6', 'fa-6', 'hib-15', 'acwy-60', 'pneumo20-60'].includes(l.k)) l.fora = true;
+// Só em alguns casos: não aparece em "Próximas".
+for (const l of GRUPOS.flatMap(g => g.l)) if (['rota-6', 'fa-6', 'hib-15', 'acwy-60'].includes(l.k)) l.fora = true;
 
 // Meses completos desde o nascimento; null sem data ou antes dela.
 export function mesesDe(birth, now = Date.now()) {
@@ -125,20 +120,26 @@ export function mesesDe(birth, now = Date.now()) {
 // Depois de qual grupo entra o "hoje": o último com idade até a da criança. A partir dos 6 anos, nenhum.
 export const grupoDe = meses => meses === null || meses >= 72 ? -1 : GRUPOS.findLastIndex(g => g.m <= meses);
 
-export const chipsDe = l => !l.pni ? (l.susGrupos ? ['SUS: alguns', 'SBP'] : ['SBP']) : l.sbp ? ['SUS', 'SBP'] : ['SUS'];
+export const chipsDe = l => !l.pni ? ['SBP'] : l.sbp ? ['SUS', 'SBP'] : ['SUS'];
 const dia = ymd => ymd.split('-').reverse().join('/');
 const chip = c => `<i class="vc${c === 'SBP' ? ' so' : ''}">${c}</i>`;
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+// Dose já anotada mais cedo, pelo calendário da SBP (Patrick, 28/12): a linha mostra a frase, não fica atrasada
+// e não entra em "Próximas". Só vale com todas as chaves da lista anotadas.
+const COBRE = {
+  'varicela-15': [['varicela-12'], 'Anotada aos 12 meses'],
+  'hepa-15': [['hepa-12'], 'Anotada aos 12 meses'],
+  'varicela-48': [['varicela-12', 'varicela-15'], 'Anotada aos 12 e 15 meses'],
+};
+const coberta = (l, tem) => COBRE[l.k]?.[0].every(k => tem?.has(k)) ? COBRE[l.k][1] : '';
 // Atrasada: passaram mais de 15 dias da idade da dose e ela não está marcada. Não vale para o que é só de alguns
 // casos (fora) nem para o rotavírus depois do prazo, que já não se toma.
 export const FOLGA_DIAS = 15;
 const PRAZO_MESES = { 'rota-2': 12, 'rota-4': 24 };
-// Só dose do SUS fica atrasada (decisão do Patrick, 28/12). E a do SUS já tomada mais cedo, pelo calendário da SBP
-// (marcada no bloco de lá), não conta como atrasada.
-const COBRE = { 'varicela-15': ['varicela-12'], 'hepa-15': ['hepa-12'], 'varicela-48': ['varicela-12', 'varicela-15'] };
+// Só dose do SUS fica atrasada (decisão do Patrick, 28/12).
 export function atrasada(l, birth, now = Date.now(), dadas) {
   const meses = mesesDe(birth, now);
-  if (meses === null || !l.pni || l.fora || COBRE[l.k]?.every(k => dadas?.has(k)) || meses >= (PRAZO_MESES[l.k] ?? Infinity)) return false;
+  if (meses === null || !l.pni || l.fora || coberta(l, dadas) || meses >= (PRAZO_MESES[l.k] ?? Infinity)) return false;
   const [a, m, d] = birth.split('-').map(Number);
   // Mês mais curto: fica no último dia dele (nascido em 31 faz 2 meses em 28 ou 29 de fevereiro, se for o caso).
   const ultimo = new Date(a, m - 1 + l.m + 1, 0).getDate();
@@ -146,8 +147,8 @@ export function atrasada(l, birth, now = Date.now(), dadas) {
 }
 const nomeDe = (l, tarde) => `<span><b>${esc(l.n)}</b>${l.d ? ' <em>' + esc(l.d) + '</em>' : ''}${tarde ? ' <i class="vc vatr">atrasada</i>' : ''}</span><span class="vcs">${chipsDe(l).map(chip).join('')}</span>`;
 export const anotadaTxt = r => 'Dada em ' + dia(r.given_on) + (r.lot ? ' · lote ' + r.lot : '');
-const linha = (l, r, tarde) => `<li class="vl${r ? ' dada' : ''}" data-vac="${l.k}"><button class="vok" aria-pressed="${Boolean(r)}" aria-label="${esc((r ? 'Editar: ' : 'Marcar como dada: ') + l.n + (l.d ? ', ' + l.d : ''))}">${r ? CHECK : ''}</button>
-<div><div class="vn">${nomeDe(l, tarde)}</div>${r ? `<p class="vdt">${esc(anotadaTxt(r))}</p>` : ''}${l.obs ? `<p>${esc(l.obs)}</p>` : ''}</div></li>`;
+const linha = (l, r, tarde, antes) => `<li class="vl${r ? ' dada' : ''}" data-vac="${l.k}"><button class="vok" aria-pressed="${Boolean(r)}" aria-label="${esc((r ? 'Editar: ' : 'Marcar como dada: ') + l.n + (l.d ? ', ' + l.d : ''))}">${r ? CHECK : ''}</button>
+<div><div class="vn">${nomeDe(l, tarde)}</div>${r || antes ? `<p class="vdt">${esc(r ? anotadaTxt(r) : antes)}</p>` : ''}${l.obs ? `<p>${esc(l.obs)}</p>` : ''}</div></li>`;
 
 // "Próximas": o primeiro bloco, da idade da criança para a frente, com alguma linha sem marcar. O que ficou para
 // trás não entra no cartão (aparece como "atrasada" no calendário). null sem nascimento ou depois do último bloco.
@@ -156,7 +157,7 @@ export function proximas(birth, anotadas = [], now = Date.now()) {
   if (m === null) return null;
   const tem = new Set(anotadas.map(r => r.dose_key));
   for (const g of GRUPOS.filter(g => g.m >= m)) {
-    const l = g.l.filter(x => !x.fora && !tem.has(x.k));
+    const l = g.l.filter(x => !x.fora && !tem.has(x.k) && !coberta(x, tem));
     if (l.length) return { g, l };
   }
   return null;
@@ -179,7 +180,7 @@ export function vacinasHtml(baby, now = Date.now(), anotadas = []) {
   const i = grupoDe(mesesDe(baby?.birth_date, now));
   // ageText conta até hoje; "now" serve aos testes, que passam a data por "at".
   const hoje = i < 0 ? '' : ageText(baby.birth_date, new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
-  const grupos = GRUPOS.map((g, k) => `<section class="arm"${k === i ? ' data-aqui' : ''}><div class="card vg"><h4>${g.t}</h4><ul>${g.l.map(l => linha(l, dadas.get(l.k), !dadas.has(l.k) && atrasada(l, baby?.birth_date, now, dadas))).join('')}</ul></div></section>`
+  const grupos = GRUPOS.map((g, k) => `<section class="arm"${k === i ? ' data-aqui' : ''}><div class="card vg"><h4>${g.t}</h4><ul>${g.l.map(l => linha(l, dadas.get(l.k), !dadas.has(l.k) && atrasada(l, baby?.birth_date, now, dadas), coberta(l, dadas))).join('')}</ul></div></section>`
     + (k === i ? `<div class="vhoje"><span>${esc(baby.name)} hoje${hoje ? ': ' + esc(hoje) : ''}</span></div>` : '')).join('');
   const fonte = f => `<a class="li" href="${f.url}" target="_blank" rel="noopener"><span><b>${f.nome}</b><small>${f.curto} · ${dia(f.data)}</small></span><span class="go">Abrir</span></a>`;
   return `${grupos}

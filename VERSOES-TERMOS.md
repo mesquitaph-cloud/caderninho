@@ -5,8 +5,9 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 
 | Versão | Em vigor | Revisão do advogado | Aceite de novo? |
 |---|---|---|---|
-| 1.8 | desde 03/01/2027 | 21/12/2026, texto aprovado | Sim, pela tela "mudaram" |
-| 1.7 | 15/12/2026 a 02/01/2027 | pendente | Sim, pela tela "mudaram" |
+| 1.9 | desde 29/12/2026 | pendente | Sim, pela tela "mudaram" |
+| 1.8 | não chegou a vigorar | 21/12/2026, texto aprovado | Sim, pela tela "mudaram" |
+| 1.7 | 15/12/2026 a 28/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.6 | 09/12/2026 a 14/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.5 | só em 09/12/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.4 | 02/12/2026 a 08/12/2026 | pendente | Sim, pela tela "mudaram" |
@@ -14,6 +15,21 @@ A Política e os Termos andam juntos: uma versão vale para os dois, e é o `TER
 | 1.2 | 10/10/2026 a 12/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.1 | só em 10/10/2026 | pendente | Sim, pela tela "mudaram" |
 | 1.0 | 06/10/2026 a 09/10/2026 | 07/10/2026, sem mudanças | Primeira versão |
+
+## 1.9 (29/12/2026): vacinas
+
+Arquivos: `termos/index.html` e `privacidade/index.html`. A 1.8 ficou em `termos/1.8.html` e `privacidade/1.8.html`.
+Os Termos só mudam de número, para andar junto com a Política. Item 28.
+
+- **Política, seção 3 (tabela):** linha nova para as vacinas marcadas (dado sensível; consentimento específico e em
+  destaque, art. 11, I, e art. 14, § 1º).
+- **Política, seção 4:** "vacinas" entra na lista do que fica fora da divulgação anônima.
+- **Política, seção 10 (tabela):** "Um registro, vacina marcada, peso, marco ou dúvida".
+- **Texto:** aprovado pelo Patrick em 28/12; advogado ainda não revisou.
+- **Prazo:** precisa estar no ar antes de a 1.0.8 chegar às lojas.
+- **App:** `TERMS_VERSION` 1.9; a tela "mudaram" pede o aceite.
+- **Assinatura (item 169):** ao preencher `termos_novos_versao`, usar 1.8, não 1.9: quem aceitou a 1.8 já viu as
+  regras novas e não é pioneira por isso. Conferido em 28/12: o campo está vazio.
 
 ## 1.8 (03/01/2027): assinatura e PHM GP
 
