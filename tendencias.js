@@ -314,7 +314,7 @@ function placeAvg(rows) {
 const PLACE_ROWS = [['ninar', 'ninando', 'tb-lull'], ['colo', 'colo', 'tb-lap'], ['berco', 'berço', 'tb-crib'], ['sem', 'não anotado', 'tb-nowhere']];
 function placeCol(when, x, cls = '', keys = null) {
   const lines = PLACE_ROWS.filter(([k]) => (!keys || keys.includes(k)) && (k !== 'sem' || (x?.sem > 0 && x.marked !== false))).map(([k, n, c]) =>
-    `<span class="plr"><i class="${c}"></i><b${cls}>${x && x[k] !== null && (k === 'sem' || x[k] > 0 || k === 'ninar' || x.marked !== false) ? hmin(x[k]) : '—'}</b> ${n}</span>`);
+    `<span class="plr"><i class="${c}"></i><b${cls}>${x && x[k] !== null && (k === 'sem' || x[k] > 0 || k === 'ninar' || x.marked !== false) ? hmin(x[k]) : '—'}</b>${cls ? '' : ' ' + n}</span>`);
   return `<div><span class="td">${when}</span>${lines.join('')}</div>`;
 }
 function placeCard({ t, win, its, week, card, evs, now }) {
