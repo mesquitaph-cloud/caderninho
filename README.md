@@ -133,6 +133,15 @@ Aparece ao completar 7 dias com registro e de novo 30 dias depois. Regra e texto
 - **Swift, Java, SQL e a função ainda não foram compilados nem testados.** Teste: `node --no-warnings
   testes/push126.mjs`; no computador, `?cenario=app-sono` (`window.chegarPush()`).
 
+## Voltar para o dia de hoje (27/12, item 216, no código, falta publicar)
+
+Sem texto, opção nem banco novos. Testes em `testes/volta-hoje.mjs`.
+
+- Depois de **4 h ou mais** fora, o app que ficou na memória volta ao Diário, visão Dia, hoje, no alto.
+- **Fica onde estava** com folha, popup, relatório, foto, fileira "Outros", texto digitado ou cronômetro da
+  mamada abertos, fora da tela principal (entrada, onboarding) ou quando um aviso tocado abre outra tela.
+- **Virada do dia:** quem estava em "Hoje" passa a ver o dia novo, com qualquer tempo fora.
+
 ## Menos chamadas ao banco (15/12, item 184, etapa 1, no código, falta publicar)
 
 Só o app mudou: sem tela, texto nem banco novos. Motivo: o plano Free estourou o limite de logs.
@@ -797,6 +806,9 @@ mesmos, porque o texto cita os itens pelo número.
   ramo `claude/tendencias-mamadas-59-56c1eb`, sem mudança no banco):** seis cartões que só aparecem para o que foi
   anotado nos dias da tela (peito, mamadeira ou os dois): Mamadas, Tempo no peito, Mamadeira (ml), ml por
   mamadeira, Intervalo entre mamadas e Lado do peito (esquerdo e direito com o mesmo destaque, sem número grande).
+  **Lado do peito no item 196:** quantas mamadas em cada lado, "esquerdo" numa linha e "direito" na de baixo, com "mamadas por dia"
+  à esquerda (sem hoje) e o dia ou a semana tocada à direita; a mamada nos dois peitos conta nos dois, então o cartão
+  não tem total nem linha tracejada da média.
   Dia a dia e semana a semana; hoje não entra; sem barra clara; só o título, e o i só tem o interruptor (o
   desligado fica guardado neste aparelho, em `localStorage` `cad-trend-hide`, sem banco).
   Cada mamada conta na hora em que começou; noite = a da família. Mamadeira sem tipo conta como o padrão do bebê.
@@ -808,6 +820,11 @@ mesmos, porque o texto cita os itens pelo número.
   tela: número grande e uma marca em cada dia; o cartão só aparece se houve algum). Dia a dia e semana a semana
   (média por dia; no Alerta marrom, a contagem da semana); hoje não entra; sem barra clara; sem i. Cor nova
   `--c-both` (xixi e cocô). Código em `tendencias.js` (`diaperRows`, `diaperCards`).
+  **Fraldas no item 196 (cartão Fraldas):** "média por dia" à esquerda (sem hoje, uma casa) e o dia ou a semana tocada à
+  direita, cada lado com o total e três linhas (só xixi, só cocô, xixi e cocô); a cor ao lado do nome faz a legenda.
+  Linha tracejada na média do total; o dia tocado tem escolha própria (`fsel`) e não muda o Alerta marrom.
+  **O cartão Cocô saiu (item 196):** o número dele virou a linha "N com cocô" sob o total de fraldas, nas duas colunas
+  (só cocô + xixi e cocô, somados como estão escritos).
   **Guia Tarefas (Patrick, 09/12; prévia aprovada em 09/12, quadro "Jornada - Tendências", seções "Tarefas v02"
   a "v04"; ramo `claude/tendencias-tarefas-59`, sem mudança no banco):** um cartão por tarefa programada (a guia só
   aparece se houver; "quando precisar" não conta) e um quadrado por dia: cheio = feita; mais claro = feita em
@@ -853,7 +870,7 @@ mesmos, porque o texto cita os itens pelo número.
   - **Cartão Maior sono seguido (item 196, 27/12):** o sono mais longo que começou no dia (o dia e a noite que
     começa nele). À esquerda, a média por dia da tela (dias com sono, sem hoje e sem a noite ainda em curso);
     à direita, o dia ou a semana tocada (`t.lsel`). Linha tracejada na média. Sem a frase embaixo do número.
-  - **Cartão A noite (item 196, 27/12):** à esquerda, "média por noite" com a hora de dormir e a de acordar das
+  - **Cartão A noite (item 196, 27/12):** à esquerda, "em média" com a hora de dormir e a de acordar das
     noites da tela (sem a de hoje e sem a ainda em curso); à direita, a noite ou a semana tocada (`t.asel`), em
     cor mais forte (`--c-sleep-on`). A média vale em volta da meia-noite. Sem linha de média no gráfico.
   - **Cartão Despertares à noite (item 196, com o tempo acordado do item 188; prévia v03 aprovada em 19/12):** à
@@ -879,6 +896,12 @@ mesmos, porque o texto cita os itens pelo número.
     da tela (sem hoje) dividido pelo número de mamadeiras com ml, e não a média das médias dos dias; à direita, o
     dia ou a semana tocada (`t.esel`). Saiu o botão i. Linha tracejada na média. Dia sem mamadeira com ml não entra
     na conta (tocado, mostra "—"). Testes em `testes/tendencias-cada-mamadeira.mjs`.
+  - **Cartão Intervalo entre mamadas (item 196, 27/12):** duas partes, "De dia" e "Maior intervalo à noite", cada
+    uma com "em média" à esquerda, o dia ou a semana tocada à direita e o seu gráfico; o toque num gráfico vale para
+    os dois (`t.isel`). De dia: a média de todos os intervalos que começam de dia nos dias da tela, sem hoje (não a
+    média das médias). À noite: a média do maior intervalo de cada noite, sem a noite em curso; noite sem intervalo
+    não entra. Linha tracejada na média de cada gráfico. O botão i continua ("Do começo de uma mamada ao começo da
+    próxima."). Testes em `testes/tendencias-intervalo.mjs`.
   - **Janelas que contam:** do "Acordou" de dia até o "Dormiu" seguinte, de 15 min a 6 h, só as que
     terminam numa soneca de dia. Fica de fora a que termina no sono da noite (na análise de 16/11, tirar
     essa janela levou o erro de ~41 para 33 min; separar manhã e tarde não ajudou, e não se separa).

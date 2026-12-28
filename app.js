@@ -52,7 +52,7 @@ const KEEP_DAYS = 60;
 // Política de Privacidade e Termos de Uso (/privacidade e /termos). Ao mudar o texto, sobe a versão:
 // todos veem a tela de aceite de novo na próxima abertura.
 const TERMS_VERSION = '1.8', TERMS_SINCE = '03/01/2027';
-const PRIVACY_EMAIL = 'drpatrickharrisdemesquita@gmail.com';
+const PRIVACY_EMAIL = 'patrick@soneca.app.br';
 
 const st = {
   user: null, profile: null,
@@ -1437,8 +1437,18 @@ async function ninarStart(btn) {
 
 const DIAS_LONGOS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
+// Virou o dia: quem estava em "hoje" continua em hoje (sem isto, o Diário ficava preso no dia de ontem).
+let shownDay = startOfDay(Date.now());
+function followDay(today) {
+  if (today === shownDay) return;
+  if (st.viewDay === shownDay) st.viewDay = today;
+  if (st.weekEnd === shownDay) st.weekEnd = today;
+  if (st.month === monthStart(shownDay, 0)) st.month = 0;
+  shownDay = today;
+}
 function renderHome() {
   const evs = sortedEntries(), now = Date.now(), b = st.baby;
+  followDay(startOfDay(now));
   $('babyBtn').innerHTML = babyIdent(b);
 
   const tabs = $('babyTabs');
@@ -2146,7 +2156,10 @@ const n82LastTap = () => { try { const v = JSON.parse(lsGet(N82_MARCAS)); return
 // celular, só por hoje. Passa na frente da janela de 1 h, do × do dia, do bebê dormindo e do aviso desligado no Perfil.
 const N82_FORCA = 'cad-noite82-forca';
 const n82Forced = () => lsGet(N82_FORCA) === localDate(Date.now());
-let n82Busy = false;
+let n82Busy = false;   // gravando ou fechando: o cartão não aceita toque
+// Item 200: o check de um passo não trava os outros. Aqui ficam os passos com a animação rodando (só o próprio
+// passo ignora o toque, para o toque duplo não desmarcar). Enquanto houver um, o cartão não é redesenhado.
+const n82Anim = new Set();
 // No Diário, os passos do dia viram uma linha só (os registros continuam separados no banco).
 const N82_TIT = 'Rotina da noite iniciada';
 // O passo fixo só é gravado pelo cartão com tudo marcado: se está no dia, a rotina começou. A linha junta ele,
@@ -2222,7 +2235,7 @@ function n82Visible() {
   return liveOpen(sleepIntervals(sortedEntries()).open, now) === null;
 }
 function noite82Card() {
-  if (n82Busy) return bvHtml.bvTop || '';   // o botão está confirmando: o cartão espera
+  if (n82Busy || n82Anim.size) return bvHtml.bvTop || '';   // um botão está confirmando: o cartão espera
   const b = st.baby, now = Date.now();
   if (b && n82Pend().length && !n82Forced()) { const ini = startOfDay(now) + nightNow(b).start * HOUR; if (now >= ini) setTimeout(n82Night, 0, ini); }
   if (!n82Visible()) return '';
@@ -2255,7 +2268,7 @@ async function n82Close() {
   n82Busy = true;
   // Início manual (item 145): as marcas levam a hora do último toque, não a do × (que pode vir horas depois).
   const forca = n82Forced(), t = forca ? n82LastTap() || Date.now() : Date.now();
-  try { if (await n82Record(t)) { lsSet(N82_DIA, localDate(Date.now())); if (forca) lsSet(N82_FORCA, ''); } }
+  try { if (await n82Record(t)) { n82Anim.clear(); lsSet(N82_DIA, localDate(Date.now())); if (forca) lsSet(N82_FORCA, ''); } }   // o × não espera o check de um passo
   finally { n82Busy = false; render(); }
 }
 // A noite começou: anota com o horário de um minuto antes, quando o cartão ainda estava na tela.
@@ -2267,26 +2280,42 @@ async function n82Night(ini) {
   if (!ok) n82Stuck = true;
   render();
 }
+// Muda só o quadradinho do passo, sem redesenhar o cartão (que cortaria a animação dos outros).
+function n82Paint(btn, on) {
+  btn.classList.toggle('on', on); btn.setAttribute('aria-checked', on); btn.querySelector('.n82b').innerHTML = on ? CHECK : '';
+}
+// Redesenha quando nada mais está animando. Esquece o último desenho: os quadradinhos foram mudados por fora dele.
+function n82Redraw() {
+  if (!n82Busy && !n82Anim.size) delete bvHtml.bvTop;
+  render();
+}
 $('paneHome').addEventListener('click', async e => {
   const b = e.target.closest('[data-n82]'); if (!b) return;
   if (b.dataset.n82 === 'x') return n82Close();
   if (b.dataset.n82 === 'build') return nightRoutine('card');
   const [k, ...n] = b.dataset.n82.split('|'), nome = n.join('|'), pend = n82Pend();
-  if (n82Busy || n82Done(k, nome)) return;
+  if (n82Busy || n82Anim.has(nome) || n82Done(k, nome)) return;
   // A pomada pede quais foram passadas, como em "Hora da tarefa".
   if (k === 'ointment') { const r = st.routines.find(x => x.kind === k); return r && taskScreen(r, 'home'); }
   n82Stuck = false;
-  if (pend.includes(nome)) { n82SetPend(pend.filter(x => x !== nome)); return render(); }
+  if (pend.includes(nome)) { n82SetPend(pend.filter(x => x !== nome)); n82Paint(b, false); return n82Redraw(); }
   const marks = [...pend, nome], full = n82Full(marks);
-  n82Busy = true;
+  n82Anim.add(nome);
+  // A marca fica guardada no toque. A do último passo só depois de gravar: se falhar, ele volta desmarcado.
+  if (full) n82Busy = true; else n82SetPend(marks);
   const conf = startConfirm(b);
+  if (!conf) n82Paint(b, true);   // movimento reduzido: o check aparece na hora
+  const anim = conf ? conf.done : wait(500);
   let ok = true;
-  try { if (full) ok = await n82Save(); if (ok) await conf?.done; } finally { n82Busy = false; }
+  try {
+    if (full) { ok = await n82Save(); if (ok) n82SetPend([]); }
+    if (ok) await anim;   // falhou: o check sai na hora
+  } finally { n82Anim.delete(nome); if (full) n82Busy = false; }
   stopConfirm(b, conf);
-  if (!ok) { n82Stuck = true; return render(); }
-  n82SetPend(full ? [] : marks);
-  render();
-  if (full) { buzz(); n82Started(); }
+  n82Paint(b, ok && (n82Pend().includes(nome) || n82Done(k, nome)));
+  if (!ok) n82Stuck = true;
+  n82Redraw();
+  if (full && ok) { buzz(); n82Started(); }
 });
 
 /* ---------- botões da tela inicial ---------- */
@@ -4186,10 +4215,11 @@ async function badgeSync() {
 }
 
 // Tocar no aviso abre a dose. Com o app ainda abrindo, espera a família carregar.
-let alertTap = null;
+let alertTap = null, linkAt = 0;
 medNotif?.addListener('localNotificationActionPerformed', a => {
   const x = a.notification?.extra;
   alertTap = x?.dose ? x : null;
+  if (x?.dose || x?.go) linkAt = Date.now();   // o aviso tocado ganha da volta para hoje (item 216)
   if (alertTap) openAlertDose(); else if (x?.go) { remTap = x; openRemTap(); }
 });
 async function openAlertDose() {
@@ -5070,7 +5100,7 @@ async function saveBaby(btn) {
 }
 async function selectBaby(id) {
   st.baby = st.babies.find(b => b.id === id); lsSet('cad-baby-' + st.family.id, id);
-  st.trend.off = 0; st.trend.sel = st.trend.nsel = st.trend.ssel = st.trend.dsel = st.trend.asel = st.trend.lsel = st.trend.csel = st.trend.psel = st.trend.msel = st.trend.esel = null;
+  st.trend.off = 0; st.trend.sel = st.trend.nsel = st.trend.ssel = st.trend.dsel = st.trend.asel = st.trend.lsel = st.trend.csel = st.trend.psel = st.trend.msel = st.trend.esel = st.trend.isel = st.trend.bsel = st.trend.fsel = null;
   // Outro bebê: nada do anterior pode aparecer com o nome deste.
   clearBabyData();
   await Promise.all([loadEntries(), loadMeds(), loadExtras()]); render();
@@ -5100,15 +5130,16 @@ async function saveKin(c, sd) {
 function renameSheet() {
   S = { mode: 'rename' };
   openPanel(head('Seu nome') + `<div><div class="lbl">Como você quer aparecer para a família?</div><input class="field" id="rName" maxlength="40" value="${esc(st.profile.display_name)}"></div>
-    <div class="err" id="rErr" hidden></div><button class="save" data-act="saveName">Salvar</button>`);
+    <div class="err" id="rErr" hidden></div><button class="save sgo" data-act="saveName"><span class="sgi">Salvar</span></button>`);
 }
 async function saveName(btn) {
   const display_name = $('rName').value.trim();
   if (!display_name) return err('rErr', 'Escreva como você quer aparecer.');
-  busy(btn, true);
+  busy(btn, true); const conf = confirmSave(btn, CHECK);
   const { error } = await sb.from('profiles').update({ display_name }).eq('id', st.user.id);
   busy(btn, false);
-  if (error) return err('rErr', errMsg(error));
+  if (error) { conf?.cancel(); return err('rErr', errMsg(error)); }
+  await conf?.done;
   st.profile.display_name = display_name; st.names[st.user.id] = display_name;
   closeSheet(); toast('Salvo');
 }
@@ -5441,26 +5472,48 @@ async function setAllNotif(on) {
   if (!on) { remLater(); return cancelAllNotif(); }
   winSync(); medAlertsSync(); taskAlertsSync(); remLater();
 }
+// "Você é" no Perfil: uma linha com a resposta; tocar abre a folha com a lista em duas colunas, e escolher fecha
+// (parente com lado espera o lado). Em Família › Membros continua o kinEditor.
+function kinRow() {
+  const [c, sd] = myKin();
+  return `<button class="li tg" data-act="pkinOpen" aria-haspopup="dialog"><span>Você é</span><span class="pv">${esc(kinText(c, sd))}<span class="go aschv" aria-hidden="true">›</span></span></button>`;
+}
+function kinTapSheet(a, v) {
+  const [c, sd] = myKin();
+  if (a === 'pside') { saveKin(c, sd === v ? null : v); return closeSheet(); }
+  const same = c === v, fica = !same && KIN_SIDED.has(v) && !sd;
+  saveKin(same ? null : v, same ? null : sd); return fica ? kinSheet() : closeSheet();
+}
+function kinSheet() {
+  const [c, sd] = myKin();
+  S = { mode: 'kin' };
+  let h = head('Você é') + `<div class="kins kg" role="group" aria-label="Você é">${kinBtns(KINS, c, 'kin').replace(/data-kin=/g, 'data-act="pkin" data-val=')}</div>`;
+  if (KIN_SIDED.has(c)) h += `<div class="lbl">De que lado da família?</div><div class="kins kg" role="group" aria-label="De que lado da família?">${kinBtns(SIDES, sd, 'side').replace(/data-side=/g, 'data-act="pside" data-val=')}</div>`;
+  openPanel(h);
+}
 function drawProfilePane() {
   const theme = lsGet('cad-theme') || '';
   // Ordem (item 75, aprovada em 17/11): Sobre você · Notificações · Aparência · Minhas famílias · Ajuda ·
   // Privacidade · Conta. O bloco das notificações é reorganizado na etapa 5.
-  let h = `<div class="ptitle"><h2>${esc(st.profile.display_name)}</h2><small>Seu nome e os ajustes que valem só para você</small></div>`;
-  h += `<div class="sec"><h4>Sobre você</h4><div class="li"><span>Seu nome<small class="tsub">Como você aparece para a família</small><small class="tsub">${esc(st.profile.display_name)}</small></span><button data-act="rename">Mudar</button></div>${kinEditor()}</div>`;
-  if (asSit()) h += `<button class="li tg" id="profAssina" data-act="assina"><span>Assinatura<small class="tsub">${linhaPerfil(asSit(), acesso?.termina_em)}</small></span><span class="go aschv" aria-hidden="true">›</span></button>`;
+  // Prévia do Perfil (27/12): o nome é o título e se toca para mudar; "Você é" é uma linha que abre a lista; sem os
+  // textos que explicam o óbvio. A assinatura fica na mesma estante, logo abaixo.
+  let h = `<button class="ptitle" data-act="rename" aria-label="Mudar o nome"><h2>${esc(st.profile.display_name)}<span class="pen" aria-hidden="true">${ICON.edit}</span></h2></button>`;
+  h += `<div class="sec">${kinRow()}`
+    + (asSit() ? `<button class="li tg" id="profAssina" data-act="assina"><span>Assinatura<small class="tsub">${linhaPerfil(asSit(), acesso?.termina_em)}</small></span><span class="go aschv" aria-hidden="true">›</span></button>` : '')
+    + '</div>';
   if (medNotif) h += notifBlock();
   h += `<div class="sec"><h4>Aparência</h4><div class="seg3" role="group" aria-label="Aparência">${THEMES.map(([v, t]) => `<button data-act="theme" data-val="${v}" aria-pressed="${theme === v}">${t}</button>`).join('')}</div></div>`;
   h += '<div class="sec"><h4>Minhas famílias</h4>' + st.families.map(x => x.id === st.family.id
-      ? `<div class="li"><span>${esc(x.name)} <small>Aberta agora</small></span></div>`
+      ? `<div class="li"><span>${esc(x.name)}${st.families.length > 1 ? ' <small>Aberta agora</small>' : ''}</span></div>`
       : `<div class="li"><span>${esc(x.name)}</span><button data-act="switchFam" data-val="${esc(x.id)}">Abrir</button></div>`).join('')
     + '<button class="ghost" data-act="newFam">Criar uma família nova</button></div>';
   h += '<div class="sec"><h4>Ajuda</h4><button class="li tg" data-act="feedback"><span>Sugestões e problemas</span><span class="go">Escrever</span></button>'
     // Item 23: a linha fica sempre aqui, só no app. O link abre a loja (o celular tira do app).
-    + (NATIVE ? `<a class="li" href="${STORE_URL}"><span>Avaliar o Soneca na ${STORE_NAME}</span><span class="go">Avaliar</span></a><p class="dim">${esc(RATE_TEXT)}</p>` : '')
+    + (NATIVE ? `<a class="li" href="${STORE_URL}"><span>Avaliar o Soneca na ${STORE_NAME}</span><span class="go">Avaliar</span></a>` : '')
     + '<div class="nicho"><div class="lbl">Indicar o Soneca</div>'
     + `<div class="invite">${esc(new URL(LINK_BASE).host)}</div>`
     + `<div class="row2">${navigator.share ? '<button class="ghost" data-act="shareApp">Compartilhar</button>' : ''}<button class="ghost" data-act="copyApp">Copiar texto</button></div>`
-    + '<div class="lbl">Para outra família com bebê. Quem abrir cria a própria família e não vê os registros desta.</div></div></div>';
+    + '</div></div>';
   const mail = subject => `mailto:${PRIVACY_EMAIL}?subject=${encodeURIComponent(subject)}`;
   const ok = st.consents.filter(c => c.kind === 'terms').pop();
   h += '<div class="sec"><h4>Privacidade</h4>' +
@@ -5472,7 +5525,7 @@ function drawProfilePane() {
     `<p class="dim">Pedidos sobre seus dados: ${esc(PRIVACY_EMAIL)}. Respondemos em até 15 dias.` +
     (ok ? ` Você aceitou a versão ${esc(ok.version)} em ${new Date(ok.created_at).toLocaleDateString('pt-BR')}.` : '') + '</p></div>';
   h += '<div class="sec"><h4>Conta</h4><button class="ghost" data-act="logout">Desconectar deste celular</button>';
-  h += '<button class="danger-btn" data-act="delAccount">Apagar minha conta</button><p class="dim">Pede um segundo toque</p></div>';
+  h += '<button class="danger-btn" data-act="delAccount">Apagar minha conta</button></div>';
   $('paneProfile').innerHTML = h;
   armarios($('paneProfile'));
 }
@@ -5484,7 +5537,7 @@ function armarios(pane) {
     if (el.matches('.li')) { el.before(arm); arm.append(el); continue; }
     const kids = [...el.children].filter(x => x.tagName !== 'H4');
     const cut = kids.findIndex(x => x.matches('.danger-btn'));
-    el.querySelector('h4').after(arm);
+    const h4 = el.querySelector('h4'); if (h4) h4.after(arm); else el.prepend(arm);
     arm.append(...(cut < 0 ? kids : kids.slice(0, cut)));
   }
 }
@@ -5678,6 +5731,7 @@ async function paneAction(a, v, btn) {
   if (a === 'kin') { const [c, sd] = myKin(); return saveKin(c === v ? null : v, c === v ? null : sd); }
   if (a === 'kinSide') { const [c, sd] = myKin(); return saveKin(c, sd === v ? null : v); }
   if (a === 'kinOpen') { FP.kin = !FP.kin; return render(); }
+  if (a === 'pkinOpen') return kinSheet();
   if (a === 'theme') return setTheme(v);
   if (a === 'ninarSw') { lsSet(NINAR_NOTIF_KEY, ninarNotifOn() ? '0' : null); sono?.later(); render(); return drawProfilePane(); }
   if (a === 'switchFam') return openFamily(v);
@@ -6107,6 +6161,7 @@ $('sheetIn').addEventListener('click', async e => {
   if (a === 'saveBaby') return saveBaby(b);
   if (a === 'askDelBaby') return askDelBaby();
   if (a === 'saveName') return saveName(b);
+  if (S.mode === 'kin') return a === 'pkin' || a === 'pside' ? kinTapSheet(a, v) : undefined;
   if (S.mode === 'assina' && a !== 'close') return assinaAction(a, v);
   if (S.mode === 'feedback') return feedbackAction(a, v, b);
   if (S.mode === 'account') return accountAction(a);
@@ -6301,17 +6356,17 @@ $('tabbar').addEventListener('click', e => { const b = e.target.closest('[data-t
 // devolve o foco ao botão tocado.
 function redrawTrends(sel) { drawTrendsPane(); if (sel) $('paneTrends').querySelector(sel)?.focus(); }
 // Setas do período: -1 volta, 1 avança.
-function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
+function trendNav(n) { const t = st.trend; t.off = Math.max(0, t.off - n); t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = t.bsel = t.fsel = null; redrawTrends(); slideIn($('paneTrends').querySelectorAll('.trk'), -n); }
 $('paneTrends').addEventListener('click', e => {
   const t = st.trend, g = s => e.target.closest(s); let x;
   if ((x = g('[data-baby]'))) return selectBaby(x.dataset.baby);
   if ((x = g('[data-tinfo]'))) { const k = x.dataset.tinfo; t.info = t.info === k ? null : k; return redrawTrends(`[data-tinfo="${k}"]`); }
   if ((x = g('[data-ttab]'))) { t.tab = x.dataset.ttab; t.info = null; window.scrollTo(0, 0); return redrawTrends(`[data-ttab="${t.tab}"]`); }
-  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
+  if ((x = g('[data-tmode]'))) { if (t.mode !== x.dataset.tmode) { t.mode = x.dataset.tmode; t.off = 0; t.sel = t.nsel = t.ssel = t.dsel = t.asel = t.lsel = t.csel = t.psel = t.msel = t.esel = t.isel = t.bsel = t.fsel = null; } return redrawTrends(`[data-tmode="${t.mode}"]`); }
   if ((x = g('[data-tnav]'))) { if (x.disabled) return; trendNav(+x.dataset.tnav); return $('paneTrends').querySelector(`[data-tnav="${x.dataset.tnav}"]`)?.focus(); }
   if ((x = g('[data-ti]'))) { t.sel = +x.dataset.ti; return redrawTrends(); }
-  // Sono por dia, Despertares, Maior sono, Sonecas, Mamadas e Mamadeira: cada um guarda o seu dia (data-k) e tocar de novo desfaz; os outros seguem o dia tocado.
-  if ((x = g('[data-tin]'))) { const i = +x.dataset.tin, k = x.dataset.k; t.sel = i; t[k] = t[k] === i ? null : i; return redrawTrends(); }
+  // Cartões do item 196: cada um guarda o seu dia (data-k) e tocar de novo desfaz. Não mexe no dia de Cocô e Alerta marrom (t.sel).
+  if ((x = g('[data-tin]'))) { const i = +x.dataset.tin, k = x.dataset.k; t[k] = t[k] === i ? null : i; return redrawTrends(); }
 });
 for (const id of ['paneFamily', 'paneProfile']) $(id).addEventListener('click', e => {
   const c = e.target.closest('[data-baby]'); if (c) return selectBaby(c.dataset.baby);
@@ -6471,6 +6526,16 @@ $('rpPrint').onclick = printReport;
 // Uma olhada rápida em outro app (menos de 1 minuto) não recarrega: o canal ao vivo segue valendo.
 const RELOAD_AFTER = MIN;
 let hiddenAt = 0;
+// Item 216: depois de 4 horas ou mais fora, o app que ficou na memória volta ao Diário, no Dia de hoje, no
+// alto. Fica onde está se a pessoa deixou algo aberto ou pela metade, ou se um aviso tocado a leva a outra tela.
+const HOME_AFTER = 4 * HOUR;
+const leftOpen = () => $('scrMain').hidden || S || viewer || cropOpen() || ftGet() || !$('ask').hidden || !$('rpView').hidden || !$('pop').hidden
+  || [...document.querySelectorAll('input:not([type=checkbox], [type=radio]), textarea')].some(el => el.offsetParent && el.value !== el.defaultValue);
+function backToToday() {
+  if (linkAt >= hiddenAt || leftOpen()) return;
+  st.view = 'day'; st.viewDay = st.weekEnd = startOfDay(Date.now()); st.month = 0;
+  if (st.tab !== 'home') goTab('home'); else { window.scrollTo(0, 0); render(); }
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); badgeLast = null; return; }
   logOpen();
@@ -6480,6 +6545,7 @@ document.addEventListener('visibilitychange', () => {
   // pedem os registros e usam a mesma carga.
   staleEntries();
   sono?.resume();
+  if (hiddenAt && Date.now() - hiddenAt >= HOME_AFTER) backToToday();
   if (Date.now() - hiddenAt < RELOAD_AFTER) return render();
   extras.stale(); extrasDue = true;
   if (st.family) loadAcesso(st.family.id).then(render);   // o corte ou a assinatura podem ter mudado
