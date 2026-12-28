@@ -133,15 +133,16 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 // casos (fora) nem para o rotavírus depois do prazo, que já não se toma.
 export const FOLGA_DIAS = 15;
 const PRAZO_MESES = { 'rota-2': 12, 'rota-4': 24 };
-// Onde o SUS dá em idade maior que a do bloco, a conta começa na do SUS: a tela não escolhe a SBP.
-const IDADE_SUS = { 'varicela-12': 15, 'hepa-12': 15, 'dengue-48': 120 };
-export function atrasada(l, birth, now = Date.now()) {
+// Só dose do SUS fica atrasada (decisão do Patrick, 28/12). E a do SUS já tomada mais cedo, pelo calendário da SBP
+// (marcada no bloco de lá), não conta como atrasada.
+const COBRE = { 'varicela-15': ['varicela-12'], 'hepa-15': ['hepa-12'], 'varicela-48': ['varicela-12', 'varicela-15'] };
+export function atrasada(l, birth, now = Date.now(), dadas) {
   const meses = mesesDe(birth, now);
-  if (meses === null || l.fora || meses >= (PRAZO_MESES[l.k] ?? Infinity)) return false;
+  if (meses === null || !l.pni || l.fora || COBRE[l.k]?.every(k => dadas?.has(k)) || meses >= (PRAZO_MESES[l.k] ?? Infinity)) return false;
   const [a, m, d] = birth.split('-').map(Number);
   // Mês mais curto: fica no último dia dele (nascido em 31 faz 2 meses em 28 ou 29 de fevereiro, se for o caso).
-  const idade = IDADE_SUS[l.k] ?? l.m, ultimo = new Date(a, m - 1 + idade + 1, 0).getDate();
-  return new Date(now) >= new Date(a, m - 1 + idade, Math.min(d, ultimo) + FOLGA_DIAS + 1);
+  const ultimo = new Date(a, m - 1 + l.m + 1, 0).getDate();
+  return new Date(now) >= new Date(a, m - 1 + l.m, Math.min(d, ultimo) + FOLGA_DIAS + 1);
 }
 const nomeDe = (l, tarde) => `<span><b>${esc(l.n)}</b>${l.d ? ' <em>' + esc(l.d) + '</em>' : ''}${tarde ? ' <i class="vc vatr">atrasada</i>' : ''}</span><span class="vcs">${chipsDe(l).map(chip).join('')}</span>`;
 export const anotadaTxt = r => 'Dada em ' + dia(r.given_on) + (r.lot ? ' · lote ' + r.lot : '');
@@ -164,7 +165,7 @@ export function proximas(birth, anotadas = [], now = Date.now()) {
 export function vacinasCard(baby, anotadas, now = Date.now()) {
   const p = proximas(baby?.birth_date, anotadas, now);
   // Com alguma atrasada no bloco, o subtítulo é só a idade: não é "próxima" e atrasada ao mesmo tempo.
-  const tarde = p?.l.map(l => atrasada(l, baby.birth_date, now));
+  const tarde = p?.l.map(l => atrasada(l, baby.birth_date, now, new Set((anotadas || []).map(r => r.dose_key))));
   const sub = p && (tarde.some(Boolean) ? p.g.t : `${p.l.length === 1 ? 'Próxima' : 'Próximas'} · ${p.g.t.toLowerCase()}`);
   return `<button class="card vcard" data-act="mbVac"><span class="vch"><b>Vacinas</b><span class="go">Calendário</span></span>${p
     ? `<span class="vprox">${sub}</span>${p.l.map((l, i) => `<span class="vn">${nomeDe(l, tarde[i])}</span>`).join('')}` : ''}</button>`;
@@ -178,7 +179,7 @@ export function vacinasHtml(baby, now = Date.now(), anotadas = []) {
   const i = grupoDe(mesesDe(baby?.birth_date, now));
   // ageText conta até hoje; "now" serve aos testes, que passam a data por "at".
   const hoje = i < 0 ? '' : ageText(baby.birth_date, new Date(now - new Date(now).getTimezoneOffset() * 6e4).toISOString().slice(0, 10));
-  const grupos = GRUPOS.map((g, k) => `<section class="arm"${k === i ? ' data-aqui' : ''}><div class="card vg"><h4>${g.t}</h4><ul>${g.l.map(l => linha(l, dadas.get(l.k), !dadas.has(l.k) && atrasada(l, baby?.birth_date, now))).join('')}</ul></div></section>`
+  const grupos = GRUPOS.map((g, k) => `<section class="arm"${k === i ? ' data-aqui' : ''}><div class="card vg"><h4>${g.t}</h4><ul>${g.l.map(l => linha(l, dadas.get(l.k), !dadas.has(l.k) && atrasada(l, baby?.birth_date, now, dadas))).join('')}</ul></div></section>`
     + (k === i ? `<div class="vhoje"><span>${esc(baby.name)} hoje${hoje ? ': ' + esc(hoje) : ''}</span></div>` : '')).join('');
   const fonte = f => `<a class="li" href="${f.url}" target="_blank" rel="noopener"><span><b>${f.nome}</b><small>${f.curto} · ${dia(f.data)}</small></span><span class="go">Abrir</span></a>`;
   return `${grupos}

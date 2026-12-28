@@ -68,6 +68,8 @@ ok(!atrasada(L('penta-2'), '2026-12-31', Date.parse('2027-03-15T12:00')) && atra
 const quantas = (b, d = []) => (vacinasHtml(b, NOW, d).match(/>atrasada</g) || []).length;
 ok(quantas(baby('2026-12-25')) === 0 && quantas(baby(null)) === 0 && quantas(baby('2026-08-20')) > 0, 'recém-nascido e sem nascimento: nenhuma');
 ok(quantas(baby('2026-08-20'), [dose('bcg-0'), dose('hepb-0')]) === quantas(baby('2026-08-20')) - 2, 'marcar tira o "atrasada"');
-ok(!atrasada(L('varicela-12'), '2025-10-01', NOW) && atrasada(L('varicela-12'), '2025-09-01', NOW), 'catapora de 12 meses: conta da idade do SUS (15 meses)');
-ok(!atrasada(L('hepa-12'), '2025-10-01', NOW) && !atrasada(L('dengue-48'), '2018-01-01', NOW) && atrasada(L('dengue-48'), '2016-01-01', NOW), 'hepatite A e dengue: idem');
+ok(linhas.filter(l => !l.pni).every(l => !atrasada(l, '2016-01-01', NOW)), 'dose só da SBP nunca fica "atrasada"');
+ok(atrasada(L('varicela-15'), '2025-08-01', NOW) && !atrasada(L('varicela-15'), '2025-08-01', NOW, new Set(['varicela-12'])), 'catapora tomada aos 12 meses cobre a do SUS de 15');
+ok(atrasada(L('hepa-15'), '2025-08-01', NOW) && !atrasada(L('hepa-15'), '2025-08-01', NOW, new Set(['hepa-12'])), 'hepatite A: idem');
+ok(atrasada(L('varicela-48'), '2020-01-01', NOW, new Set(['varicela-12'])) && !atrasada(L('varicela-48'), '2020-01-01', NOW, new Set(['varicela-12', 'varicela-15'])), 'catapora aos 4 anos: coberta só com as duas anteriores');
 ok(vacinasCard(baby('2026-08-08'), [], NOW).includes('class="vprox">4 meses<') && vacinasCard(baby('2026-08-20'), [], NOW).includes('Próximas · 4 meses'), 'cartão com atrasada: só a idade');
