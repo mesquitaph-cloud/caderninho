@@ -311,9 +311,9 @@ function placeAvg(rows) {
   const marked = rows.filter(r => r.marked), base = marked.length ? marked : rows.filter(r => r.slept), lulled = rows.filter(r => r.ninar);
   return { berco: mean(marked, r => r.berco), colo: mean(marked, r => r.colo), sem: mean(base, r => r.sem) || 0, ninar: mean(lulled, r => r.ninar) };
 }
-const PLACE_ROWS = [['ninar', 'ninando', 'tb-lull'], ['colo', 'colo', 'tb-lap'], ['berco', 'berço', 'tb-crib'], ['sem', 'sem lugar', 'tb-nowhere']];
-function placeCol(when, x, cls = '') {
-  const lines = PLACE_ROWS.filter(([k]) => k !== 'sem' || x?.sem > 0).map(([k, n, c]) =>
+const PLACE_ROWS = [['ninar', 'ninando', 'tb-lull'], ['colo', 'colo', 'tb-lap'], ['berco', 'berço', 'tb-crib'], ['sem', 'não anotado', 'tb-nowhere']];
+function placeCol(when, x, cls = '', keys = null) {
+  const lines = PLACE_ROWS.filter(([k]) => (!keys || keys.includes(k)) && (k !== 'sem' || (x?.sem > 0 && x.marked !== false))).map(([k, n, c]) =>
     `<span class="plr"><i class="${c}"></i><b${cls}>${x && x[k] !== null && (k === 'sem' || x[k] > 0 || k === 'ninar' || x.marked !== false) ? hmin(x[k]) : '—'}</b> ${n}</span>`);
   return `<div><span class="td">${when}</span>${lines.join('')}</div>`;
 }
@@ -324,10 +324,15 @@ function placeCard({ t, win, its, week, card, evs, now }) {
     : rows.map(r => ({ ...r, today: r.d === t0 }));
   const { sel, cur, when } = picked(t, 'psel', data, week), avg = placeAvg(rows.filter(r => r.d !== t0));
   const show = cur && (cur.marked ? cur : { ...cur, berco: null, colo: null });
-  const h = data.map(x => ({ ...x, colo: x.colo / HOUR, berco: x.berco / HOUR, sem: x.sem / HOUR, ninar: x.ninar / MIN }));
-  return card('lugar', 'Ninando, colo e berço', 'tb-night', `<div class="trd" aria-live="polite"><div class="trpair tpick">${placeCol('média por dia', avg)}${cur ? placeCol(when, show, ' class="sel"') : ''}</div></div>`
-    + bars({ its: h, series: [['colo', 'tb-lap'], ['berco', 'tb-crib'], ['sem', 'tb-nowhere']], max: niceMax(Math.max(...h.map(x => x.colo + x.berco + x.sem)), 6), step: 6, fmt: v => v + 'h', sel, week, h: 112, name: 'Sono no colo e no berço por dia', few: () => false, pick: 'psel', dates: false })
-    + bars({ its: h, series: [['ninar', 'tb-lull']], max: niceMax(Math.max(...h.map(x => x.ninar)), 60), step: niceMax(Math.max(...h.map(x => x.ninar)), 60), fmt: v => v ? v / 60 + 'h' : '0', sel, week, h: 64, name: 'Minutos ninando por dia', few: () => false, pick: 'psel' }), CAPI_ZZ);
+  const h = data.map(x => ({ ...x, colo: x.marked ? x.colo / HOUR : 0, berco: x.marked ? x.berco / HOUR : 0, sem: x.marked ? x.sem / HOUR : 0, ninar: x.ninar / MIN }));
+  const places = data.some(x => x.marked), lulls = data.some(x => x.ninar);
+  if (!places && !lulls) return '';
+  const step = niceMax(Math.max(...h.map(x => x.ninar)), 60);
+  const lullBars = bars({ its: h, series: [['ninar', 'tb-lull']], max: step, step, fmt: v => v ? v / 60 + 'h' : '0', sel, week, h: 64, name: 'Minutos ninando por dia', few: () => false, pick: 'psel' });
+  const keys = places ? null : ['ninar'];
+  return card('lugar', places ? 'Ninando, colo e berço' : 'Ninando', 'tb-night', `<div class="trd" aria-live="polite"><div class="trpair tpick">${placeCol('média por dia', avg, '', keys)}${cur ? placeCol(when, show, ' class="sel"', keys) : ''}</div></div>`
+    + (places ? bars({ its: h, series: [['colo', 'tb-lap'], ['berco', 'tb-crib'], ['sem', 'tb-nowhere']], max: niceMax(Math.max(...h.map(x => x.colo + x.berco + x.sem)), 6), step: 6, fmt: v => v + 'h', sel, week, h: 112, name: 'Sono no colo e no berço por dia', few: () => false, pick: 'psel', dates: false }) : '')
+    + lullBars, CAPI_ZZ);
 }
 
 /* ---------- Mamadas (item 59) ---------- */

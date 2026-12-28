@@ -3236,14 +3236,16 @@ const editEnd = () => { const e = editSleep(); return S.edit?.kind === 'wake' ? 
 const editPlaces = () => S.pl ?? (editSleep()?.places || []);
 const whole = p => editPlaces()[0]?.p === p;
 function placePick() {
-  const e = editSleep(); const lap = !editPlaces().length && !S.plDone && e?.lap_min;
-  return `<div class="g2 k-sleep" style="background:none">${opt('Colo' + (lap ? ' · ' + dur(lap * MIN) : ''), whole('colo') || !!lap, 'pw', 'colo', 1)}${opt('Berço', whole('berco'), 'pw', 'berco', 1)}</div>`;
+  return `<div class="g2 k-sleep" style="background:none">${opt('Colo', whole('colo'), 'pw', 'colo', 1)}${opt('Berço', whole('berco'), 'pw', 'berco', 1)}</div>`;
 }
 function placeBlock() {
   const e = editSleep(); if (!e) return '';
   const ps = editPlaces(), moved = ps.some(x => x.t > e.t + MIN), next = ps.at(-1)?.p === 'berco' ? 'colo' : 'berco';
   const add = `<button class="padd span2" data-act="padd">+ ${next === 'berco' ? 'Coloquei no berço' : 'Voltou para o colo'}</button>`;
-  if (!moved) return placePick() + (ps.length ? `<div class="g2">${add}</div>` : '');
+  if (!moved) {
+    const old = !ps.length && !S.pl && e.lap_min ? `<div class="g2"><div class="ptot span2"><small>no colo</small><b>${dur(e.lap_min * MIN)}</b></div></div>` : '';
+    return old + placePick() + `<div class="g2">${add}</div>`;
+  }
   const parts = placeParts(e, e.t, editEnd());
   const tot = (p, n) => `<div class="ptot"><small>${n}</small><b>${dur(placeSum(parts, p))}</b></div>`;
   return `<div class="g2">${tot('colo', 'no colo')}${tot('berco', 'no berço')}${ps.map((x, i) => x.t <= e.t + MIN ? '' :
@@ -3255,8 +3257,8 @@ function drawSleepEditCompact() {
   S.sfix = true;
   const tc = timeCells(' tbig span2', 'sleep');
   let h = editHead() + `<div class="sbody">${sleepSeg()}`;
-  h += placeBlock();
   h += `<div class="g2">${tc.cell}</div>`;
+  h += placeBlock();
   if (S.sk === 'sleep') h += `<div class="g2 k-sleep" style="background:none">${opt(aloneLabel(), S.alone, 'alone', 1, 1).replace('opt big', 'opt big span2')}</div>`;
   h += whoRows('sleep') + '</div>' + sfoot('sleep', 'Salvar') + tc.rest;
   openPanel(h); fitWho();
@@ -3586,7 +3588,10 @@ async function saveEntry(btn) {
   // No sono que pegou sozinho, o colo vai vazio.
   const lap = k === 'sleep' && lapShown() && S.dmin !== '';
   if (k === 'sleep' && (lap || S.edit?.lap_min)) ev.lap_min = lap ? dmin : null;
-  if (k === 'sleep' && S.plDone !== undefined && S.pl) { ev.places = S.pl; ev.lap_min = null; }
+  if (k === 'sleep' && S.pl) {
+    const e = editSleep(), lapMin = Math.round(placeSum(placeParts({ places: S.pl }, e.t, editEnd()), 'colo') / MIN);
+    ev.places = S.pl; ev.lap_min = S.pl.length && lapMin ? lapMin : null;
+  }
   // Quem fez e o "pegou no sono sozinha", do mesmo jeito: sem o 022, o resto continua salvando.
   const by = canBy() ? S.by : null, alone = k === 'sleep' && S.sk === 'sleep' && S.alone;
   if (by || S.edit?.done_by) ev.done_by = by;
@@ -6184,7 +6189,7 @@ $('sheetIn').addEventListener('click', async e => {
   else if (a === 'ninar') return ninarStart(b);
   else if (a === 'save') return saveEntry(b);
   else if (a === 'openO') S.openO = !S.openO;
-  else if (a === 'pw') { const e = editSleep(); S.plDone = true; S.pl = whole(v) ? [] : [{ t: e.t, p: v }]; }
+  else if (a === 'pw') { const e = editSleep(); S.pl = whole(v) ? (e.places?.length ? [] : null) : [{ t: e.t, p: v }]; }
   else if (a === 'padd') { const ps = editPlaces(); S.pl = [...ps, { t: Math.min(Date.now(), (ps.at(-1)?.t ?? editSleep().t) + 15 * MIN), p: ps.at(-1)?.p === 'berco' ? 'colo' : 'berco' }]; }
   else if (a === 'popen') { const t = editPlaces()[+v].t; S.tsnap = { time: S.time, base: S.base, dateSet: S.dateSet }; S.pk = +v; S.base = startOfDay(t); S.time = hm(t); S.openT = true; S.dm = 'h'; }
   else if (a === 'pdel') S.pl = editPlaces().filter((_, i) => i !== +v);

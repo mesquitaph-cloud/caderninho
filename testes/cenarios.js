@@ -864,6 +864,17 @@ if (CEN === 'berco') {
   const cur = entries.find(e => e.kind === 'sleep' && at(e) === dia(0, 13, 10));
   if (no === 'berco') cur.places = [{ t: dia(0, 13, 35), p: 'berco' }];
   if (no === 'colo') cur.places = [{ t: dia(0, 13, 35), p: 'berco' }, { t: dia(0, 14, 5), p: 'colo' }];
-  if (P.get('antigo')) { const a = entries.filter(e => e.kind === 'sleep' && at(e) < dia(0, 13, 0)).sort((x, y) => at(y) - at(x))[0]; a.places = undefined; a.lap_min = 30; }
+  const hoje = entries.filter(e => e.kind === 'sleep' && at(e) >= dia(0) && at(e) < dia(0, 13, 0)).sort((x, y) => at(y) - at(x));
+  const fim = e => entries.filter(x => x.kind === 'wake' && at(x) > at(e)).sort((x, y) => at(x) - at(y))[0];
+  const min = e => Math.round((at(fim(e)) - at(e)) / MIN);
+  if (P.get('lista')) {   // do mais novo ao mais antigo: antigo, todo colo, todo berço, com trocas
+    const [a1, a2, a3, a4] = hoje;
+    a1.places = undefined; a1.lap_min = 15;
+    a2.places = [{ t: at(a2), p: 'colo' }]; a2.lap_min = min(a2);
+    a3.places = [{ t: at(a3), p: 'berco' }]; a3.lap_min = null;
+    a4.places = [{ t: at(a4) + 20 * MIN, p: 'berco' }, { t: at(a4) + 50 * MIN, p: 'colo' }]; a4.lap_min = 20 + min(a4) - 50;
+  }
+  if (P.get('antigo')) { hoje[0].places = undefined; hoje[0].lap_min = 15; }
+  if (P.get('ninar') === '0') rmWhere(e => e.kind === 'ninar');
   entries.sort((a, b) => at(a) - at(b));
 }

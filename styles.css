@@ -2335,11 +2335,11 @@ i.tb-crib{background:var(--c-crib)}i.tb-lap{background:var(--c-lap)}i.tb-nowhere
 .pbtn{flex-basis:100%;position:relative;overflow:hidden;min-height:40px;border-radius:999px;box-shadow:inset 0 0 0 1px currentColor;color:inherit;background:none;font-weight:500;font-size:15px}
 .pbtn .sgi{display:block}.pbtn .sgok{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.pbtn .sgok svg{width:20px;height:20px}
 .ptot{display:flex;flex-direction:column;align-items:center;padding:4px 0}.ptot small{font-size:13px;color:var(--muted)}.ptot b{font-size:22px;font-weight:500;font-variant-numeric:tabular-nums}
-.pmove{display:flex;align-items:center;background:var(--surface2);border-radius:14px;padding-right:8px}
+.pmove{display:flex;align-items:center;background:var(--surface2);border-radius:14px}
 .pmove>button:first-child{flex:1;display:flex;align-items:center;gap:8px;background:none;color:var(--ink);padding:0 8px 0 16px;min-height:48px;text-align:left}
 .pmove b{margin-left:auto;font-weight:500;font-size:18px;font-variant-numeric:tabular-nums}
 .pmove .pen{display:grid;place-items:center;width:20px;height:20px;color:var(--muted)}.pmove .pen svg{width:18px;height:18px}
-.pmove .pdel{width:36px;align-self:stretch;color:var(--muted);font-size:22px;background:none}
+.pmove .pdel{width:44px;padding:0 16px 0 0;text-align:right;align-self:stretch;color:var(--muted);font-size:22px;background:none}
 .padd{min-height:44px;border-radius:14px;border:1.5px dashed var(--muted);background:none;color:var(--ink);font-weight:500;font-size:15px}
 .trk .trd .tpick .plr b,[data-quarto] .trk .trd .tpick .plr b{font-size:15px}
 .trpair .plr{gap:4px}
