@@ -2057,6 +2057,240 @@ Brasil. Ministério da Saúde. Saúde da criança: aleitamento materno e aliment
 
 ---
 
+## Calculadora de vacinas do bebê
+
+URL: https://soneca.app.br/ferramentas/vacinas-do-bebe
+
+Informe a data de nascimento e veja as próximas vacinas e as previstas até hoje, pelo calendário da Sociedade Brasileira de Pediatria (SBP).
+
+### Calendário completo
+
+- [Calendário de vacinas da SBP](https://soneca.app.br/guias/calendario-de-vacinas-sbp)
+- [Calendário de vacinas do SUS](https://soneca.app.br/guias/calendario-de-vacinas-sus)
+
+Prematuros e crianças com algumas condições de saúde têm calendários próprios, que não estão aqui.
+
+A data de nascimento não é enviada nem guardada. Não pedimos cadastro.
+
+### SUS e SBP: o que muda
+
+A maior parte das vacinas está nos dois calendários. As principais diferenças até os 5 anos:
+
+| Vacina | SUS | SBP |
+| Meningocócica B | Não está no calendário da criança | 3, 5 e 12 meses |
+| Meningocócica C e ACWY | C aos 3 e 5 meses; ACWY aos 12 meses | Prefere a ACWY em todas as doses, com reforço aos 5 anos |
+| Pneumocócica | 2, 4 e 12 meses | 2, 4, 6 e 12 meses |
+| Catapora | 15 meses e 4 anos | 12 e 15 meses |
+| Hepatite A | Dose única aos 15 meses | 12 e 18 meses |
+| Dengue | Dos 10 aos 14 anos | A partir dos 4 anos |
+| Rotavírus | 2 doses | 2 ou 3 doses, conforme a vacina |
+| Coqueluche | DTP, de células inteiras | Prefere a DTPa, acelular: eficácia parecida e menos reações |
+
+Fontes:
+
+Sociedade Brasileira de Pediatria, [Calendário de Vacinação da SBP 2026/2027](https://www.sbp.com.br/acervo/calendario-de-vacinacao-da-sbp-atualizacao-2026-2027/), 28/07/2026.
+
+Ministério da Saúde, [Calendário Nacional de Vacinação 2026, criança](https://www.gov.br/saude/pt-br/vacinacao/arquivos/calendario-nacional-de-vacinacao-crianca/view), 28/10/2026.
+
+Sociedade Brasileira de Pediatria, [notícia sobre o calendário 2024/2025](https://www.sbp.com.br/sbp-lanca-atualizacao-do-calendario-de-vacinacao-da-crianca-e-do-adolescente-para-2024-2025/), 20/12/2024.
+
+Conferido em 28/12/2026.
+
+### Perguntas frequentes
+
+#### A calculadora serve para bebê prematuro?
+
+Não. Prematuros têm calendário próprio.
+
+---
+
+## Calendário de vacinas da SBP: do nascimento aos 5 anos
+
+URL: https://soneca.app.br/guias/calendario-de-vacinas-sbp
+Revisado em: dez. 2026
+
+As vacinas por idade no calendário 2026/2027 da Sociedade Brasileira de Pediatria (SBP).
+
+Para ver as datas do seu bebê, use a [calculadora de vacinas](https://soneca.app.br/ferramentas/vacinas-do-bebe).
+
+SUS o SUS recomenda dar nesta idade
+
+#### Ao nascer
+
+- **BCG (tuberculose)** *dose única*SUS
+- **Hepatite B** *1ª dose*SUS
+
+#### 2 meses
+
+- **Penta** *1ª dose*SUSDifteria, tétano, coqueluche, Hib e hepatite B. Também pode ser DTPa.
+- **Poliomielite (VIP)** *1ª dose*SUS
+- **Rotavírus** *1ª dose*SUS1ª dose até 11 meses e 29 dias; última até 23 meses e 29 dias.
+- **Pneumocócica** *1ª dose*SUS
+
+#### 3 meses
+
+- **Meningocócica C** *1ª dose*SUSA SBP prefere a ACWY.
+- **Meningocócica B** *1ª dose*
+
+#### 4 meses
+
+- **Penta** *2ª dose*SUS
+- **Poliomielite (VIP)** *2ª dose*SUS
+- **Rotavírus** *2ª dose*SUS
+- **Pneumocócica** *2ª dose*SUSNo SUS, 10‑valente por enquanto.
+
+#### 5 meses
+
+- **Meningocócica C** *2ª dose*SUS
+- **Meningocócica B** *2ª dose*
+
+#### 6 meses
+
+- **Penta** *3ª dose*SUS
+- **Poliomielite (VIP)** *3ª dose*SUS
+- **Pneumocócica** *3ª dose*
+- **Rotavírus** *3ª dose*Só em alguns casosSó na vacina de 3 doses, da rede privada.
+- **Influenza (gripe)** *todo ano*SUS1ª vez: 2 doses, com 1 mês entre elas. SUS: até 5 anos e 11 meses.
+- **Covid-19** *1ª dose*SUSIdade da dose: Ministério da Saúde.
+- **Febre amarela**SUSSó em alguns casosSó em casos excepcionais, onde o vírus circula.
+
+#### 7 meses
+
+- **Covid-19** *2ª dose*SUSIdade da dose: Ministério da Saúde.
+
+#### 9 meses
+
+- **Covid-19** *3ª dose*SUSIdade da dose: Ministério da Saúde.
+- **Febre amarela** *1ª dose*SUS
+
+#### 12 meses
+
+- **Pneumocócica** *reforço*SUS
+- **Meningocócica ACWY**SUS
+- **Meningocócica B** *reforço*
+- **Tríplice viral (sarampo, caxumba, rubéola)** *1ª dose*SUS
+- **Varicela (catapora)** *1ª dose*SUS: aos 15 meses.
+- **Hepatite A** *1ª dose*SUS: dose única aos 15 meses.
+
+#### 15 meses
+
+- **DTP (difteria, tétano, coqueluche)** *1º reforço*SUS
+- **Poliomielite (VIP)** *1º reforço*SUS
+- **Hib** *reforço*Só em alguns casosPara quem tomou DTPa.
+- **Tríplice viral (sarampo, caxumba, rubéola)** *2ª dose*SUS
+- **Varicela (catapora)** *2ª dose*SUSNo SUS, é a 1ª dose.
+
+#### 18 meses
+
+- **Hepatite A** *2ª dose*
+
+#### 4 anos
+
+- **DTP (difteria, tétano, coqueluche)** *2º reforço*SUSDe 4 a 6 anos.
+- **Poliomielite (VIP)** *2º reforço*SUSDe 4 a 6 anos.
+- **Febre amarela** *reforço*SUS
+- **Dengue** *2 doses*3 meses entre uma dose e outra. No SUS, dos 10 aos 14 anos.
+
+#### 5 anos
+
+- **Meningocócica ACWY** *reforço*Só em alguns casosDe 5 a 6 anos, se tomou antes de 1 ano.
+
+Prematuros e crianças com algumas condições de saúde têm calendários próprios, que não estão aqui.
+
+Fonte:
+
+Sociedade Brasileira de Pediatria, [Calendário de Vacinação da SBP 2026/2027](https://www.sbp.com.br/acervo/calendario-de-vacinacao-da-sbp-atualizacao-2026-2027/), 28/07/2026.
+
+Idade das doses de covid-19 e marca do SUS: Ministério da Saúde, [Calendário Nacional de Vacinação 2026, criança](https://www.gov.br/saude/pt-br/vacinacao/arquivos/calendario-nacional-de-vacinacao-crianca/view), 28/10/2026.
+
+Conferido em 28/12/2026.
+
+---
+
+## Calendário de vacinas do SUS: do nascimento aos 5 anos
+
+URL: https://soneca.app.br/guias/calendario-de-vacinas-sus
+Revisado em: dez. 2026
+
+As vacinas por idade no Calendário Nacional de Vacinação 2026, do Ministério da Saúde.
+
+Para ver as datas do seu bebê, use a [calculadora de vacinas](https://soneca.app.br/ferramentas/vacinas-do-bebe).
+
+#### Ao nascer
+
+- **BCG (tuberculose)** *dose única*
+- **Hepatite B** *1ª dose*
+
+#### 2 meses
+
+- **Penta** *1ª dose*Difteria, tétano, coqueluche, Hib e hepatite B.
+- **Poliomielite (VIP)** *1ª dose*
+- **Rotavírus** *1ª dose*1ª dose até 11 meses e 29 dias; última até 23 meses e 29 dias.
+- **Pneumocócica** *1ª dose*20‑valente.
+
+#### 3 meses
+
+- **Meningocócica C** *1ª dose*
+
+#### 4 meses
+
+- **Penta** *2ª dose*
+- **Poliomielite (VIP)** *2ª dose*
+- **Rotavírus** *2ª dose*
+- **Pneumocócica** *2ª dose*10‑valente por enquanto.
+
+#### 5 meses
+
+- **Meningocócica C** *2ª dose*
+
+#### 6 meses
+
+- **Penta** *3ª dose*
+- **Poliomielite (VIP)** *3ª dose*
+- **Influenza (gripe)** *todo ano*1ª vez: 2 doses, com 1 mês entre elas. Até 5 anos e 11 meses.
+- **Covid-19** *1ª dose*
+- **Febre amarela**Só em alguns casosSó em casos excepcionais, onde o vírus circula.
+
+#### 7 meses
+
+- **Covid-19** *2ª dose*
+
+#### 9 meses
+
+- **Covid-19** *3ª dose*
+- **Febre amarela** *1ª dose*
+
+#### 12 meses
+
+- **Pneumocócica** *reforço*20‑valente.
+- **Meningocócica ACWY**
+- **Tríplice viral (sarampo, caxumba, rubéola)** *1ª dose*
+
+#### 15 meses
+
+- **DTP (difteria, tétano, coqueluche)** *1º reforço*
+- **Poliomielite (VIP)** *1º reforço*
+- **Tríplice viral (sarampo, caxumba, rubéola)** *2ª dose*
+- **Varicela (catapora)** *1ª dose*
+- **Hepatite A** *dose única*
+
+#### 4 anos
+
+- **DTP (difteria, tétano, coqueluche)** *2º reforço*
+- **Poliomielite (VIP)** *2º reforço*
+- **Varicela (catapora)** *2ª dose*
+- **Febre amarela** *reforço*
+
+Prematuros e crianças com algumas condições de saúde têm calendários próprios, que não estão aqui.
+
+Fonte:
+
+Ministério da Saúde, [Calendário Nacional de Vacinação 2026, criança](https://www.gov.br/saude/pt-br/vacinacao/arquivos/calendario-nacional-de-vacinacao-crianca/view), 28/10/2026.
+
+Conferido em 28/12/2026.
+
+---
+
 ## Marcos do desenvolvimento do bebê mês a mês
 
 URL: https://soneca.app.br/guias/marcos-do-desenvolvimento
