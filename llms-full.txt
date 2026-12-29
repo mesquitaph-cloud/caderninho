@@ -166,7 +166,7 @@ Se ele parece querer só sugar, a chupeta é uma opção. Para quem amamenta, o 
 - Se ele acordar, tudo bem pegar de novo e tentar depois.
 - Revezem o colo, se houver com quem.
 
-Não há um jeito que funcione com todo bebê.
+Não há um jeito que funcione com todo bebê. [Se quiser tentar, veja como fazer o charutinho.](https://soneca.app.br/guias/como-fazer-charutinho)
 
 ### Como dar colo com segurança?
 
@@ -513,7 +513,7 @@ O recém-nascido dorme em vários períodos curtos ao longo do dia e da noite, e
 
 **Ruído constante (ruído branco).** É um som contínuo e baixo, como o de um ventilador. Muitas famílias usam.
 
-**Enrolar em cueiro (o “charutinho”).** A AAP diz que não há evidência de que o cueiro proteja contra a morte súbita. Se enrolar, deite sempre de barriga para cima. Pare quando o bebê der sinais de querer rolar, o que costuma acontecer aos 3 ou 4 meses, às vezes antes.
+**Enrolar em cueiro (o “charutinho”).** A AAP diz que não há evidência de que o cueiro proteja contra a morte súbita. Se enrolar, deite sempre de barriga para cima. Pare quando o bebê der sinais de querer rolar, o que costuma acontecer aos 3 ou 4 meses, às vezes antes. [Veja como fazer o charutinho.](https://soneca.app.br/guias/como-fazer-charutinho)
 
 Não encontrei estudo que mostre que balanço, ruído ou colo façam o recém-nascido dormir mais. Isso vem da experiência de quem cuida de bebês, não de pesquisa.
 
@@ -562,6 +562,71 @@ Não. Ele adormece com facilidade no colo, na mamada ou no balanço. Quando cair
 #### Uma rotina antes de dormir ajuda?
 
 Numa pesquisa com mães de 10.085 crianças de 0 a 5 anos, as que tinham rotina consistente na hora de dormir adormeciam mais rápido, acordavam menos e dormiam mais. Por ser pesquisa de questionário, mostra associação e não prova que a rotina causa o sono melhor.
+
+---
+
+## Como fazer charutinho no bebê: passo a passo seguro
+
+URL: https://soneca.app.br/guias/como-fazer-charutinho
+Revisado em: dez. 2026
+
+Para fazer o charutinho, use um pano fino, envolva os braços e o tronco do bebê e deixe as pernas soltas para dobrar e abrir. Deite sempre de barriga para cima e pare assim que ele mostrar sinais de querer rolar.
+
+### Como fazer o charutinho?
+
+- Abra um cueiro ou manta fina e dobre um dos cantos de cima.
+- Deite o bebê de barriga para cima, com os ombros na altura da dobra.
+- Coloque o braço esquerdo ao longo do corpo, passe o pano por cima dele e do peito e prenda embaixo do lado direito.
+- Faça o mesmo com o braço direito, prendendo do lado esquerdo.
+- Torça ou dobre a ponta de baixo, sem apertar, e prenda atrás do bebê.
+- Confira: devem caber 2 ou 3 dedos entre o peito e o pano, e as pernas precisam se mexer, dobradas e abertas.
+
+### Precisa montar o cueiro toda vez?
+
+Não. Algumas lojas vendem charutinho pronto, com zíper, velcro ou botões, que dispensa as dobras. Ao escolher, procure o tamanho certo para o bebê, espaço folgado para quadris e pernas e nenhum peso no tecido. Mesmo os prontos podem prender as pernas se ficarem apertados nas coxas. As regras de parar e de deitar de barriga para cima são as mesmas.
+
+### Quais cuidados ter?
+
+- **Pernas soltas:** enrolar as pernas esticadas e apertadas pode causar problema no quadril.
+- **Calor:** vista o bebê com no máximo uma camada a mais do que você usaria, sem touca dentro de casa. Suor, cabelo úmido, bochechas vermelhas, brotoeja, peito quente ou respiração rápida são sinais de calor demais.
+- **Sem peso:** não use charutinho, saco ou manta com peso.
+- **Berço vazio:** colchão firme e plano, sem travesseiro, manta solta ou brinquedos.
+
+### Quando parar?
+
+Assim que o bebê der sinais de querer rolar. Costuma acontecer aos 3 ou 4 meses, mas pode começar aos 2. Depois disso, um saco de dormir que deixa os braços livres pode continuar. Veja [quando o bebê rola](https://soneca.app.br/guias/quando-o-bebe-rola).
+
+### O charutinho protege contra a morte súbita?
+
+Não. A Academia Americana de Pediatria diz que o cueiro não reduz esse risco. Veja também [como fazer o bebê dormir](https://soneca.app.br/guias/como-fazer-o-bebe-dormir).
+
+### Quando falar com o pediatra?
+
+- Antes de usar, se o bebê tem ou pode ter problema no quadril.
+- Se notar um estalo no quadril ou uma perna que abre menos que a outra.
+- Se o bebê tiver febre ou dificuldade para respirar: nesse caso, procure atendimento na hora.
+
+### Perguntas frequentes
+
+#### Charutinho com os braços para dentro ou para fora?
+
+O passo a passo acima deixa os braços ao longo do corpo. O que não muda: peito sem aperto e pernas livres.
+
+#### Recém-nascido pode usar?
+
+Pode, com os cuidados acima. Não é obrigatório: se o bebê não gosta, não precisa.
+
+#### Pode usar na creche?
+
+Algumas creches não permitem. Pergunte antes.
+
+Fontes:
+
+AAP. [Swaddling: Is it Safe for Your Baby?](https://www.healthychildren.org/English/ages-stages/baby/diapers-clothing/Pages/Swaddling-Is-it-Safe.aspx), HealthyChildren.org, 15/07/2022.
+
+AAP. [How to Keep Your Sleeping Baby Safe](https://www.healthychildren.org/English/ages-stages/baby/sleep/Pages/A-Parents-Guide-to-Safe-Sleep.aspx), HealthyChildren.org, 11/09/2026.
+
+International Hip Dysplasia Institute. [Hip-Healthy Swaddling](https://hipdysplasia.org/infant-child/hip-healthy-swaddling/).
 
 ---
 
@@ -889,7 +954,7 @@ São ideias, não regras.
 - **Deixar o quarto escuro e calmo** na hora de dormir.
 - **Olhar os sinais de sono**, como bocejar e desviar o olhar.
 - **Dormir de barriga para cima**, em berço firme e plano, sem objetos soltos. Com o cansaço, isso continua valendo.
-- **Parar o charutinho** assim que o bebê der sinais de querer rolar.
+- **Parar o [charutinho](https://soneca.app.br/guias/como-fazer-charutinho)** assim que o bebê der sinais de querer rolar.
 - **Revezar o cuidado**, quando der, para quem cuida descansar.
 
 Nessa idade, não é preciso ensinar o bebê a dormir sozinho. Colo e mamada continuam valendo.
@@ -2325,7 +2390,7 @@ Para quem nasceu antes de 37 semanas, use a idade corrigida até os 2 anos: a id
 
 Muitas famílias notam despertares quando o bebê aprende algo novo, como rolar ou ficar em pé no berço. Alguns cuidados ajudam:
 
-- **Começou a tentar rolar:** pare de enrolar o bebê no cueiro para dormir.
+- **Começou a tentar rolar:** pare de enrolar o bebê no [cueiro](https://soneca.app.br/guias/como-fazer-charutinho) para dormir.
 - **Já rola para os dois lados:** continue deitando de barriga para cima; ele pode ficar na posição que escolher.
 - **Começou a sentar:** abaixe o colchão do berço.
 - **Fica em pé:** colchão na altura mais baixa.
@@ -2517,7 +2582,7 @@ De bruços, acordado e com alguém olhando, o bebê fortalece o pescoço, os bra
 ### Ele rolou dormindo. E agora?
 
 - **Sempre deite o bebê de barriga para cima**, em qualquer idade, até 1 ano.
-- **Começou a tentar rolar:** pare de enrolar no cueiro para dormir.
+- **Começou a tentar rolar:** pare de enrolar no [cueiro](https://soneca.app.br/guias/como-fazer-charutinho) para dormir.
 - **Já rola para os dois lados:** pode deixá-lo na posição que ele escolher.
 - **Rola só para um lado e não volta:** vire-o de costas de novo.
 - Berço só com colchão firme e lençol justo: sem travesseiro, protetor, almofada ou posicionador.
