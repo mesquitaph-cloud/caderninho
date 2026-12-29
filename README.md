@@ -18,6 +18,10 @@ ficam gravadas no banco e não mudam (`node testes/vacinas.mjs`). O Patrick conf
 `Vacinas - conferência das fontes 2026-12-28`): saíram o VSR e a pneumocócica 20 de povos indígenas.
 **Antes de a 1.0.8 chegar às lojas:** a Política de Privacidade 1.9 precisa estar no ar.
 
+**No site (item 246):** `/ferramentas/vacinas-do-bebe` calcula, no aparelho, a próxima leva e as previstas até hoje (SBP).
+`/guias/calendario-de-vacinas-sbp` e `-sus` são geradas de `vacinas.js`: ao mudar a tabela, rodar
+`node --no-warnings scripts/calendario-vacinas.mjs`, rever à mão a tabela "SUS e SBP" da calculadora e testar com `node testes/vacinas-site.mjs`.
+
 ## Aba Diário ligada aos botões de registro (28/12, item 213, no código, falta publicar)
 
 No Diário, uma bandeja de madeira (`.tray`, atrás da fileira e da faixa) desce até a aba (`.liga`), com os cantos curvos da `.neck`; substitui a prateleira entre os botões e a barra e a pílula da aba Diário. A animação (`ligaTo`, no `app.js`) roda só na troca de aba e não roda com Reduzir Movimento. Com Outros aberto, o fundo some.

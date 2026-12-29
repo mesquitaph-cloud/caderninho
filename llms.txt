@@ -33,6 +33,9 @@
 - [Pico de crescimento do bebê: por que ele mama toda hora](https://soneca.app.br/guias/pico-de-crescimento): o que se sabe e o que a ciência ainda não tem certeza sobre mamadas seguidas e sono.
 - [Calculadora de mamadeira: quantos ml o bebê toma por dia e por mamada](https://soneca.app.br/ferramentas/ml-por-mamadeira): informe a idade, o peso e as mamadeiras por dia e veja os ml por dia e por mamada.
 - [Quantas fraldas o bebê usa por dia](https://soneca.app.br/guias/fraldas-por-dia): trocas por idade, fraldas molhadas, cocô no peito e na fórmula e quando falar com o pediatra.
+- [Calculadora de vacinas do bebê](https://soneca.app.br/ferramentas/vacinas-do-bebe): informe a data de nascimento e veja a próxima leva de vacinas e as previstas até hoje, com datas, pelo calendário da SBP.
+- [Calendário de vacinas da SBP: do nascimento aos 5 anos](https://soneca.app.br/guias/calendario-de-vacinas-sbp): as vacinas por idade no calendário 2026/2027 da Sociedade Brasileira de Pediatria, com a marca do que o SUS recomenda na mesma idade.
+- [Calendário de vacinas do SUS: do nascimento aos 5 anos](https://soneca.app.br/guias/calendario-de-vacinas-sus): as vacinas por idade no Calendário Nacional de Vacinação 2026, do Ministério da Saúde.
 - [Marcos do desenvolvimento do bebê mês a mês](https://soneca.app.br/guias/marcos-do-desenvolvimento): marcos dos 2 aos 18 meses: sorriso, pescoço firme, rolar, sentar, ficar em pé e andar.
 - [Quando o bebê firma o pescoço](https://soneca.app.br/guias/quando-o-bebe-firma-o-pescoco): com quantos meses o bebê firma o pescoço e como o tempo de bruços ajuda.
 - [Quando o bebê sorri](https://soneca.app.br/guias/quando-o-bebe-sorri): quando vem o primeiro sorriso de verdade e quando o bebê começa a rir alto.
